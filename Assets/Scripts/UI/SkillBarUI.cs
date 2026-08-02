@@ -200,6 +200,9 @@ public class SkillBarUI : MonoBehaviour
 
     public void SelectSkill(int skillIndex)
     {
+        // The legacy bar has a fixed number of buttons; ignore anything beyond it
+        if (skillIndex < 0 || skillIndex >= skillButtons.Count) return;
+
         // First check if the skill can be used
         if (currentCharacter == null || !currentCharacter.CanUseSkill(skillIndex))
         {

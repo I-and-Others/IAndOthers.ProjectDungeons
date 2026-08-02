@@ -1,0 +1,63 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 52117a8b78d168c44867e38605ad4227, type: 3}
+  m_Name: DireBear
+  m_EditorClassIdentifier: Assembly-CSharp::EnemyData
+  characterName: Dire Bear
+  characterType: 0
+  characterIcon: {fileID: 0}
+  characterPrefab: {fileID: 5150533249896944994, guid: a39bb97546c9e8143bb6b8826fd047da, type: 3}
+  strength: 14
+  finesse: 7
+  intelligence: 4
+  constitution: 13
+  memory: 5
+  wits: 6
+  level: 1
+  experience: 0
+  startingSkills: []
+  startingEquipped: []
+  startingMainHand: {fileID: 0}
+  startingOffHand: {fileID: 0}
+  startingHead: {fileID: 0}
+  startingChest: {fileID: 0}
+  startingFeet: {fileID: 0}
+  maxHealth: 160
+  maxPhysicalArmor: 20
+  maxMagicArmor: 12
+  movementPoints: 3
+  initiative: 5
+  attackName: Maul
+  attackDamage: 16
+  attackType: 0
+  attackIcon: {fileID: 0}
+  skill1Name: 
+  skill1Damage: 0
+  skill1Type: 0
+  skill1Icon: {fileID: 0}
+  skill1ActionPointCost: 2
+  skill1Cooldown: 2
+  skill2Name: 
+  skill2Damage: 0
+  skill2Type: 0
+  skill2Icon: {fileID: 0}
+  skill2ActionPointCost: 2
+  skill2Cooldown: 3
+  detectionRange: 5
+  preferredRange: 1
+  isAggressive: 1
+  skills:
+  - {fileID: 11400000, guid: a3f92116a731ac74a86b2b74731162f2, type: 2}
+  - {fileID: 11400000, guid: 6751433446b7cc04c9cca302c57bdc23, type: 2}
+  - {fileID: 11400000, guid: bcb69d51de6dc75489b8124e7454f3a8, type: 2}
+  xpReward: 40
+  goldReward: 30

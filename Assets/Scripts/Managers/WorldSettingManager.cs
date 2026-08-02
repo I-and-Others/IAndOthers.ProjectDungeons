@@ -12,7 +12,7 @@ public class WorldSettingManager : MonoBehaviour
     
     [Header("Character Spawning")]
     public CharacterData[] heroesToSpawn;
-    [SerializeField] private EnemyData[] enemiesToSpawn;
+    public EnemyData[] enemiesToSpawn;
     [SerializeField] private GameObject enemyPrefab;  // Base enemy prefab
     [SerializeField] private int minEnemyCount = 1;
     [SerializeField] private int maxEnemyCount = 3;
@@ -113,9 +113,10 @@ public class WorldSettingManager : MonoBehaviour
                 break;
             }
 
-            // Randomly select an enemy type
+            // Randomly select an enemy type; use its own model prefab when available
             EnemyData enemyData = enemiesToSpawn[Random.Range(0, enemiesToSpawn.Length)];
-            var enemy = SpawnCharacter(enemyData, availableTiles, enemyPrefab) as Enemy;
+            GameObject prefab = enemyData != null && enemyData.characterPrefab != null ? enemyData.characterPrefab : enemyPrefab;
+            var enemy = SpawnCharacter(enemyData, availableTiles, prefab) as Enemy;
             if (enemy != null && enemy.Stats != null)
             {
                 // Scale the enemy to the party (level + flat armor/health growth)

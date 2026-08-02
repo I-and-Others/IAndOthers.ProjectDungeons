@@ -1,4 +1,5 @@
 using UnityEngine;
+using System.Collections.Generic;
 
 [RequireComponent(typeof(Animator))]
 public class CharacterAnimator : MonoBehaviour
@@ -9,23 +10,32 @@ public class CharacterAnimator : MonoBehaviour
     // Animation parameter hashes
     private readonly int MovementSpeedHash = Animator.StringToHash("MovementSpeed");
     private readonly int AttackHash = Animator.StringToHash("Attack");
+    private readonly int HitHash = Animator.StringToHash("Hit");
     private readonly int DeathHash = Animator.StringToHash("Death");
 
     [SerializeField] private float rotationSpeed = 10f;
     [SerializeField] private float movementThreshold = 0.01f;
-    [SerializeField] private float speedMultiplier = 2f; // Adjusted to match animation thresholds
+    [SerializeField] private float speedMultiplier = 1f; // normalized 0..1 mapping
 
     private Vector3 lastPosition;
     private bool isDead;
     private Vector3 targetDirection;
     private float currentMovementSpeed;
 
+    private readonly HashSet<int> availableParameters = new HashSet<int>();
+
     private void Awake()
     {
         animator = GetComponent<Animator>();
-        characterModel = transform.GetChild(0);
+        characterModel = transform.childCount > 0 ? transform.GetChild(0) : transform;
         lastPosition = transform.position;
         targetDirection = characterModel.forward;
+
+        // Cache which parameters actually exist on this controller
+        // (the bear controller has no "Hit" parameter, for example)
+        availableParameters.Clear();
+        foreach (var parameter in animator.parameters)
+            availableParameters.Add(parameter.nameHash);
     }
 
     private void Update()
@@ -40,20 +50,18 @@ public class CharacterAnimator : MonoBehaviour
     {
         if (currentMovementSpeed > movementThreshold)
         {
-            Quaternion targetRotation = Quaternion.LookRotation(targetDirection);
-            characterModel.rotation = Quaternion.Slerp(
-                characterModel.rotation,
-                targetRotation,
-                Time.deltaTime * rotationSpeed
-            );
+            Quaternion targetRotation = Quaternion.LookRotation(targetDirection, Vector3.up);
+            characterModel.rotation = Quaternion.Slerp(characterModel.rotation, targetRotation, rotationSpeed * Time.deltaTime);
         }
     }
 
-    public void UpdateMovementSpeed(float normalizedSpeed) // 0-1 range
+    /// <summary>Drives the walk->run blend with a normalized 0..1 speed value.</summary>
+    public void UpdateMovementSpeed(float normalizedSpeed)
     {
         currentMovementSpeed = normalizedSpeed;
-        // Map the normalized speed (0-1) to animation blend values (0 = idle, 2 = walk, 6 = run)
-        float animationSpeed = normalizedSpeed * speedMultiplier * 6f; // Map to maximum blend value
+        if (animator == null || !availableParameters.Contains(MovementSpeedHash)) return;
+
+        float animationSpeed = Mathf.Clamp01(normalizedSpeed * speedMultiplier);
         animator.SetFloat(MovementSpeedHash, animationSpeed);
     }
 
@@ -67,9 +75,18 @@ public class CharacterAnimator : MonoBehaviour
 
     public void PlayAttack()
     {
-        if (!isDead)
+        if (!isDead && availableParameters.Contains(AttackHash))
         {
             animator.SetTrigger(AttackHash);
+        }
+    }
+
+    /// <summary>Played when the character takes damage (controllers with a Hit state).</summary>
+    public void PlayHit()
+    {
+        if (!isDead && availableParameters.Contains(HitHash))
+        {
+            animator.SetTrigger(HitHash);
         }
     }
 
@@ -78,7 +95,8 @@ public class CharacterAnimator : MonoBehaviour
         if (!isDead)
         {
             isDead = true;
-            animator.SetTrigger(DeathHash);
+            if (availableParameters.Contains(DeathHash))
+                animator.SetTrigger(DeathHash);
         }
     }
-} 
+}

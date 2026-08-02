@@ -1,6 +1,8 @@
 using UnityEngine;
 using System.Collections.Generic;
 using UnityEngine.EventSystems;
+using ProjectDungeons.RPG;
+using ProjectDungeons.UI;
 
 public enum SelectionMode
 {
@@ -54,6 +56,8 @@ public class SelectionManager : MonoBehaviour
 
     private void Update()
     {
+        UpdateHoverMarker();
+
         if (Input.GetMouseButtonDown(0))
         {
             // Check if the pointer is over a UI element
@@ -62,6 +66,28 @@ public class SelectionManager : MonoBehaviour
                 HandleSelection();
             }
         }
+    }
+
+    /// <summary>Pointer marker that follows the mouse over hexes (move + targeting).</summary>
+    private void UpdateHoverMarker()
+    {
+        if (selectedCharacter == null || EventSystem.current.IsPointerOverGameObject())
+        {
+            if (HexMarkerManager.Instance != null) HexMarkerManager.Instance.ClearHover();
+            return;
+        }
+
+        Ray ray = mainCamera.ScreenPointToRay(Input.mousePosition);
+        if (Physics.Raycast(ray, out RaycastHit hit, Mathf.Infinity, hexLayer))
+        {
+            var cell = hit.collider.GetComponent<HexCell>();
+            if (cell != null)
+            {
+                HexMarkerManager.Instance.ShowHover(cell);
+                return;
+            }
+        }
+        HexMarkerManager.Instance.ClearHover();
     }
 
     private void HandleSelection()
@@ -123,7 +149,7 @@ public class SelectionManager : MonoBehaviour
 
     private void HighlightReachableCells()
     {
-        ClearHexHighlights();
+        HexMarkerManager.Instance.Clear();
 
         if (selectedCharacter == null) return;
 
@@ -132,30 +158,27 @@ public class SelectionManager : MonoBehaviour
             ? movement.FindReachableCells() 
             : movement.FindCellsInRange(currentRange);
 
-        foreach (var cell in reachableCells)
+        // Pooled marker VFX instead of outline components on every hex.
+        // Move mode: every reachable hex. Attack mode: only hexes with enemies.
+        if (currentMode == SelectionMode.Move)
         {
-            Outline outline = cell.GetComponent<Outline>();
-            if (outline == null)
-                outline = cell.gameObject.AddComponent<Outline>();
-
-            outline.enabled = true;
-            outline.OutlineColor = currentMode == SelectionMode.Move ? validMoveColor : selectedCharacterColor;
-            highlightedCells.Add(cell);
+            HexMarkerManager.Instance.ShowMove(reachableCells);
+        }
+        else
+        {
+            var targetCells = new List<HexCell>();
+            foreach (var cell in reachableCells)
+            {
+                if (CombatSystem.FindCharactersOn(cell).Count > 0)
+                    targetCells.Add(cell);
+            }
+            HexMarkerManager.Instance.ShowAttack(targetCells);
         }
     }
 
     private void ClearHexHighlights()
     {
-        foreach (var cell in highlightedCells)
-        {
-            if (cell != null)
-            {
-                var outline = cell.GetComponent<Outline>();
-                if (outline != null)
-                    outline.enabled = false;
-            }
-        }
-        highlightedCells.Clear();
+        HexMarkerManager.Instance.Clear();
     }
 
     private void TryMoveCharacter(HexCell targetCell)
@@ -190,7 +213,11 @@ public class SelectionManager : MonoBehaviour
         if (mode == SelectionMode.TargetSelect)
         {
             Character activeCharacter = GameManager.Instance.GetActiveCharacter();
-            if (activeCharacter != null && !activeCharacter.CanUseSkill(skillBarUI.GetSelectedSkillIndex()))
+            // The OneJS HUD owns selection state when present; fall back to the legacy bar
+            int selectedIndex = UIBridge.Instance != null
+                ? UIBridge.Instance.GetSelectedSkillIndex()
+                : skillBarUI != null ? skillBarUI.GetSelectedSkillIndex() : -1;
+            if (activeCharacter != null && !activeCharacter.CanUseSkill(selectedIndex))
             {
                 // If skill can't be used (on cooldown), don't change mode
                 return;
@@ -211,7 +238,12 @@ public class SelectionManager : MonoBehaviour
         }
         else if (currentMode == SelectionMode.TargetSelect)
         {
-            skillBarUI.TryUseSkillOnCell(cell);
+            // The OneJS HUD owns skill selection when present; fall back to the
+            // legacy UGUI skill bar otherwise.
+            if (UIBridge.Instance != null)
+                UIBridge.Instance.TryUseSkillOnCell(cell);
+            else if (skillBarUI != null)
+                skillBarUI.TryUseSkillOnCell(cell);
         }
     }
 } 

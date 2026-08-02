@@ -15089,7 +15089,13 @@ var __exports = (() => {
 
   // index.tsx
   var import_jsx_runtime4 = __toESM(require_jsx_runtime(), 1);
-  var bridge = () => CS.ProjectDungeons.UI.TownBridge.Instance;
+  var bridge = () => {
+    try {
+      return CS.ProjectDungeons.UI.TownBridge.Instance;
+    } catch {
+      return null;
+    }
+  };
   var ATTR_NAMES = ["STR", "FIN", "INT", "CON", "MEM", "WIT"];
   var SLOT_NAMES = ["Main Hand", "Off Hand", "Head", "Chest", "Feet"];
   var SPRITE_CACHE = {};
@@ -15138,7 +15144,7 @@ var __exports = (() => {
       {
         onClick,
         className: "flex flex-row items-center rounded-md px-[8] py-[6] mb-[5]",
-        style: { backgroundColor: "rgba(20,26,42,0.85)", borderWidth: 1, borderColor: item.qualityColor, cursor: onClick ? "pointer" : "default" },
+        style: { backgroundColor: "rgba(20,26,42,0.85)", borderWidth: 1, borderColor: item.qualityColor },
         children: [
           /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(View, { style: { width: 30, height: 30, borderRadius: 6, overflow: "hidden", backgroundColor: "rgba(0,0,0,0.5)", alignItems: "center", justifyContent: "center", marginRight: 8 }, children: sprite ? /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Image, { sprite, style: { width: 28, height: 28 } }) : /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Text, { className: "text-white text-[12px] font-bold", children: item.name.charAt(0) }) }),
           /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)(View, { className: "flex-1", children: [
@@ -15238,7 +15244,7 @@ var __exports = (() => {
         {
           onClick: () => onSelect(i),
           className: "rounded-md px-[8] py-[6] mb-[6]",
-          style: { backgroundColor: i === selected ? "rgba(60,70,100,0.95)" : "rgba(20,26,42,0.85)", cursor: "pointer", borderWidth: 1, borderColor: i === selected ? "rgba(255,215,80,0.8)" : "rgba(255,255,255,0.1)" },
+          style: { backgroundColor: i === selected ? "rgba(60,70,100,0.95)" : "rgba(20,26,42,0.85)", borderWidth: 1, borderColor: i === selected ? "rgba(255,215,80,0.8)" : "rgba(255,255,255,0.1)" },
           children: [
             /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Label, { className: "text-white font-bold text-[12px]", text: m.name }),
             /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Label, { className: "text-gray-400 text-[9px]", text: `${m.characterClass} \xB7 Lv ${m.level}` }),
@@ -15276,7 +15282,7 @@ var __exports = (() => {
           {
             onClick: () => item && bridge() && bridge().UnequipItem(selected, slot),
             className: "rounded-md px-[8] py-[6] mr-[6] mb-[6]",
-            style: { backgroundColor: "rgba(20,26,42,0.85)", borderWidth: 1, borderColor: item ? item.qualityColor : "rgba(255,255,255,0.1)", cursor: item ? "pointer" : "default", minWidth: 110 },
+            style: { backgroundColor: "rgba(20,26,42,0.85)", borderWidth: 1, borderColor: item ? item.qualityColor : "rgba(255,255,255,0.1)", minWidth: 110 },
             children: [
               /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Text, { className: "text-gray-500 text-[8px]", children: SLOT_NAMES[slot] }),
               item ? /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Text, { className: "text-[11px] font-bold", style: { color: item.qualityColor }, children: item.name }) : /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Text, { className: "text-gray-500 text-[10px]", children: "Empty" })
@@ -15290,7 +15296,7 @@ var __exports = (() => {
           {
             onClick: () => bridge() && bridge().UnequipSkill(selected, i),
             className: "rounded-md px-[8] py-[6] mr-[6] mb-[6]",
-            style: { backgroundColor: "rgba(20,26,42,0.85)", borderWidth: 1, borderColor: "rgba(120,220,160,0.5)", cursor: "pointer" },
+            style: { backgroundColor: "rgba(20,26,42,0.85)", borderWidth: 1, borderColor: "rgba(120,220,160,0.5)" },
             children: [
               /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Label, { className: "text-white text-[11px] font-bold", text: skill.name }),
               /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Label, { className: "text-gray-400 text-[9px]", text: `${skill.apCost} AP \xB7 ${skill.range} range` })
@@ -15306,7 +15312,7 @@ var __exports = (() => {
             {
               onClick: () => !equipped && bridge() && bridge().EquipSkill(selected, i),
               className: "rounded-md px-[8] py-[6] mr-[6] mb-[6]",
-              style: { backgroundColor: "rgba(20,26,42,0.85)", borderWidth: 1, borderColor: equipped ? "rgba(120,220,160,0.9)" : "rgba(120,170,255,0.4)", cursor: equipped ? "default" : "pointer", opacity: equipped ? 0.55 : 1 },
+              style: { backgroundColor: "rgba(20,26,42,0.85)", borderWidth: 1, borderColor: equipped ? "rgba(120,220,160,0.9)" : "rgba(120,170,255,0.4)", opacity: equipped ? 0.55 : 1 },
               children: [
                 /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Label, { className: "text-white text-[11px] font-bold", text: `${skill.name}${equipped ? " \u2713" : ""}` }),
                 /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Label, { className: "text-gray-400 text-[9px]", text: `${skill.apCost} AP \xB7 ${skill.range} range` })
@@ -15367,11 +15373,12 @@ var __exports = (() => {
     if (!state) {
       return /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(View, { className: "flex-1 items-center justify-center", style: { backgroundColor: "rgba(10,14,24,0.9)" }, children: /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Label, { className: "text-gray-300 text-[16px]", text: "Press Play to enter the town..." }) });
     }
-    return /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)(View, { className: "flex-1", style: { backgroundColor: "rgba(12,16,26,0.88)" }, children: [
+    return /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)(View, { className: "flex-1", pickingMode: "Ignore", style: { backgroundColor: "rgba(12,16,26,0.88)" }, children: [
       /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)(
         View,
         {
           className: "flex flex-row items-center justify-between px-[20] py-[10]",
+          pickingMode: "Ignore",
           style: { borderBottomWidth: 1, borderBottomColor: "rgba(255,255,255,0.08)" },
           children: [
             /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)(View, { children: [

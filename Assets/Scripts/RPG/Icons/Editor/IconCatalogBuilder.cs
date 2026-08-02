@@ -19,17 +19,43 @@ namespace ProjectDungeons.RPG.EditorTools
     {
         public const string CatalogPath = "Assets/Resources/IconCatalog.asset";
 
-        private static readonly string[] Roots =
+        /// <summary>Folder names to scan for icons (located by name, so moves like
+        /// 6000FantasyIcons -> Assets/AssetPacks keep working).</summary>
+        private static readonly string[] RootNames =
         {
-            "Assets/6000FantasyIcons",
-            "Assets/AssetPacks/GUI_Parts"
+            "6000FantasyIcons",
+            "GUI_Parts"
         };
+
+        /// <summary>Resolves a root folder by name: preferred locations first,
+        /// then any folder with that name anywhere under Assets.</summary>
+        private static string ResolveRoot(string folderName)
+        {
+            string[] candidates =
+            {
+                $"Assets/{folderName}",
+                $"Assets/AssetPacks/{folderName}",
+                $"Assets/AssetPacks/Assets/{folderName}",
+                $"Assets/AssetPacks/6000FantasyIcons/{folderName}"
+            };
+            foreach (var candidate in candidates)
+            {
+                if (Directory.Exists(candidate)) return candidate;
+            }
+            foreach (var dir in Directory.GetDirectories("Assets", folderName, SearchOption.AllDirectories))
+            {
+                return dir;
+            }
+            return null;
+        }
 
         [MenuItem("Tools/Project Dungeons/Rebuild Icon Catalog")]
         public static void RebuildCatalog()
         {
+            var roots = ResolveRoots();
+
             string[] pngs = Array.Empty<string>();
-            foreach (var root in Roots)
+            foreach (var root in roots)
                 pngs = Concat(pngs, Directory.GetFiles(root, "*.png", SearchOption.AllDirectories));
 
             var entries = new List<IconCatalog.Entry>();
@@ -109,11 +135,28 @@ namespace ProjectDungeons.RPG.EditorTools
             Debug.Log($"[IconCatalog] Auto-assigned icons to {assigned} assets. Review unassigned assets in the inspector.");
         }
 
+        /// <summary>All icon roots resolved by name (missing folders are warned and skipped).</summary>
+        private static List<string> ResolveRoots()
+        {
+            var roots = new List<string>();
+            foreach (var name in RootNames)
+            {
+                var root = ResolveRoot(name);
+                if (root == null)
+                {
+                    Debug.LogWarning($"[IconCatalog] Folder '{name}' not found under Assets — skipping.");
+                    continue;
+                }
+                roots.Add(root);
+            }
+            return roots;
+        }
+
         #region Key Building
 
         internal static string BuildFullKey(string assetPath)
         {
-            foreach (var root in Roots)
+            foreach (var root in ResolveRoots())
             {
                 if (assetPath.StartsWith(root, StringComparison.OrdinalIgnoreCase))
                 {

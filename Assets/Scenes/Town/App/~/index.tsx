@@ -27,7 +27,11 @@ type TownState = {
     party: MemberInfo[]; inventory: ItemInfo[]; stock: ItemInfo[];
 }
 
-const bridge = () => CS.ProjectDungeons.UI.TownBridge.Instance
+const bridge = () => {
+    // In edit-mode preview the game assemblies aren't reachable from QuickJS —
+    // swallow that so the HUD renders its "Press Play" state instead of erroring.
+    try { return CS.ProjectDungeons.UI.TownBridge.Instance } catch { return null }
+}
 const ATTR_NAMES = ["STR", "FIN", "INT", "CON", "MEM", "WIT"]
 const SLOT_NAMES = ["Main Hand", "Off Hand", "Head", "Chest", "Feet"]
 
@@ -67,7 +71,7 @@ function ItemCard({ item, onClick, rightLabel, rightColor }: {
     return (
         <View onClick={onClick}
             className="flex flex-row items-center rounded-md px-[8] py-[6] mb-[5]"
-            style={{ backgroundColor: "rgba(20,26,42,0.85)", borderWidth: 1, borderColor: item.qualityColor, cursor: onClick ? "pointer" : "default" }}>
+            style={{ backgroundColor: "rgba(20,26,42,0.85)", borderWidth: 1, borderColor: item.qualityColor }}>
             <View style={{ width: 30, height: 30, borderRadius: 6, overflow: "hidden", backgroundColor: "rgba(0,0,0,0.5)", alignItems: "center", justifyContent: "center", marginRight: 8 }}>
                 {sprite ? <Image sprite={sprite} style={{ width: 28, height: 28 }} /> : <Text className="text-white text-[12px] font-bold">{item.name.charAt(0)}</Text>}
             </View>
@@ -151,7 +155,7 @@ function CampPanel({ state, selected, onSelect }: { state: TownState; selected: 
                 {state.party.map((m, i) => (
                     <View key={i} onClick={() => onSelect(i)}
                         className="rounded-md px-[8] py-[6] mb-[6]"
-                        style={{ backgroundColor: i === selected ? "rgba(60,70,100,0.95)" : "rgba(20,26,42,0.85)", cursor: "pointer", borderWidth: 1, borderColor: i === selected ? "rgba(255,215,80,0.8)" : "rgba(255,255,255,0.1)" }}>
+                        style={{ backgroundColor: i === selected ? "rgba(60,70,100,0.95)" : "rgba(20,26,42,0.85)", borderWidth: 1, borderColor: i === selected ? "rgba(255,215,80,0.8)" : "rgba(255,255,255,0.1)" }}>
                         <Label className="text-white font-bold text-[12px]" text={m.name} />
                         <Label className="text-gray-400 text-[9px]" text={`${m.characterClass} · Lv ${m.level}`} />
                         <Label className="text-gray-400 text-[9px]" text={`${m.xp}/${m.xpToNext} XP · ${m.attributePoints} pts`} />
@@ -180,7 +184,7 @@ function CampPanel({ state, selected, onSelect }: { state: TownState; selected: 
                     {member.equipment.map((item, slot) => (
                         <View key={slot} onClick={() => item && bridge() && bridge().UnequipItem(selected, slot)}
                             className="rounded-md px-[8] py-[6] mr-[6] mb-[6]"
-                            style={{ backgroundColor: "rgba(20,26,42,0.85)", borderWidth: 1, borderColor: item ? item.qualityColor : "rgba(255,255,255,0.1)", cursor: item ? "pointer" : "default", minWidth: 110 }}>
+                            style={{ backgroundColor: "rgba(20,26,42,0.85)", borderWidth: 1, borderColor: item ? item.qualityColor : "rgba(255,255,255,0.1)", minWidth: 110 }}>
                             <Text className="text-gray-500 text-[8px]">{SLOT_NAMES[slot]}</Text>
                             {item ? <Text className="text-[11px] font-bold" style={{ color: item.qualityColor }}>{item.name}</Text> : <Text className="text-gray-500 text-[10px]">Empty</Text>}
                         </View>
@@ -192,7 +196,7 @@ function CampPanel({ state, selected, onSelect }: { state: TownState; selected: 
                     {member.equippedSkills.map((skill, i) => (
                         <View key={skill.id} onClick={() => bridge() && bridge().UnequipSkill(selected, i)}
                             className="rounded-md px-[8] py-[6] mr-[6] mb-[6]"
-                            style={{ backgroundColor: "rgba(20,26,42,0.85)", borderWidth: 1, borderColor: "rgba(120,220,160,0.5)", cursor: "pointer" }}>
+                            style={{ backgroundColor: "rgba(20,26,42,0.85)", borderWidth: 1, borderColor: "rgba(120,220,160,0.5)" }}>
                             <Label className="text-white text-[11px] font-bold" text={skill.name} />
                             <Label className="text-gray-400 text-[9px]" text={`${skill.apCost} AP · ${skill.range} range`} />
                         </View>
@@ -207,7 +211,7 @@ function CampPanel({ state, selected, onSelect }: { state: TownState; selected: 
                             <View key={skill.id}
                                 onClick={() => !equipped && bridge() && bridge().EquipSkill(selected, i)}
                                 className="rounded-md px-[8] py-[6] mr-[6] mb-[6]"
-                                style={{ backgroundColor: "rgba(20,26,42,0.85)", borderWidth: 1, borderColor: equipped ? "rgba(120,220,160,0.9)" : "rgba(120,170,255,0.4)", cursor: equipped ? "default" : "pointer", opacity: equipped ? 0.55 : 1 }}>
+                                style={{ backgroundColor: "rgba(20,26,42,0.85)", borderWidth: 1, borderColor: equipped ? "rgba(120,220,160,0.9)" : "rgba(120,170,255,0.4)", opacity: equipped ? 0.55 : 1 }}>
                                 <Label className="text-white text-[11px] font-bold" text={`${skill.name}${equipped ? " ✓" : ""}`} />
                                 <Label className="text-gray-400 text-[9px]" text={`${skill.apCost} AP · ${skill.range} range`} />
                             </View>
@@ -272,10 +276,10 @@ function App() {
     }
 
     return (
-        <View className="flex-1" style={{ backgroundColor: "rgba(12,16,26,0.88)" }}>
+        <View className="flex-1" pickingMode="Ignore" style={{ backgroundColor: "rgba(12,16,26,0.88)" }}>
 
             {/* Header */}
-            <View className="flex flex-row items-center justify-between px-[20] py-[10]"
+            <View className="flex flex-row items-center justify-between px-[20] py-[10]" pickingMode="Ignore"
                 style={{ borderBottomWidth: 1, borderBottomColor: "rgba(255,255,255,0.08)" }}>
                 <View>
                     <Label className="text-amber-300 font-bold text-[20px]" text="WELCOME TO THE TOWN" />

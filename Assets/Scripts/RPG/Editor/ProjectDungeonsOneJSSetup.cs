@@ -14,13 +14,13 @@ namespace ProjectDungeons.RPG.EditorTools
     /// </summary>
     public static class ProjectDungeonsOneJSSetup
     {
-        public const string SampleScenePath = "Assets/Scenes/SampleScene.unity";
+        public const string BattlePath = "Assets/Scenes/Battle.unity";
         public const string TownScenePath = "Assets/Scenes/Town.unity";
 
         [MenuItem("Tools/Project Dungeons/Setup OneJS UI")]
         public static void SetupOneJS()
         {
-            SetupOneJSForScene(SampleScenePath);
+            SetupOneJSForScene(BattlePath);
         }
 
         public static void SetupOneJSForTown()

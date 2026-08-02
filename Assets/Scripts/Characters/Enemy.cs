@@ -16,6 +16,9 @@ public class Enemy : Character
         movement = GetComponent<CharacterMovement>();
     }
 
+    /// <summary>Ranged enemies (archers/mages) can basic-attack at their preferred range.</summary>
+    public override int BasicAttackRange => Mathf.Max(1, enemyData != null ? enemyData.preferredRange : 1);
+
     public void StartTurn()
     {
         base.StartTurn();
@@ -49,6 +52,7 @@ public class Enemy : Character
         {
             // Calculate distance to target
             int distanceToTarget = HexDistance(CurrentTile, targetCharacter.CurrentTile);
+            Debug.Log($"[EnemyAI] {data.characterName}: target={targetCharacter.data.characterName}, dist={distanceToTarget}, preferredRange={enemyData.preferredRange}");
             
             // If target is within attack range, attack
             if (distanceToTarget <= enemyData.preferredRange)
@@ -70,6 +74,7 @@ public class Enemy : Character
     {
         // Choose a skill to use based on cooldowns and target
         int skillToUse = ChooseSkill();
+        Debug.Log($"[EnemyAI] {data.characterName} attacking {targetCharacter.data.characterName} with skillIndex={skillToUse} (0=basic)");
         
         if (skillToUse >= 0)
         {
@@ -103,11 +108,13 @@ public class Enemy : Character
         {
             if (!CanUseSkill(i)) continue;
 
-            int score = 1;
             var skill = GetEquippedSkill(i - 1);
 
             if (skill != null)
             {
+                // Skills outrank the basic attack; element/surface bonuses add on top
+                int score = 2;
+
                 // Fire on oil surfaces explodes — very attractive
                 if (skill.element == SkillElement.Fire && targetCharacter != null &&
                     targetCharacter.CurrentTile != null && targetCharacter.CurrentTile.surface == SurfaceType.Oil)
@@ -125,11 +132,16 @@ public class Enemy : Character
                     int hitCount = CountHeroesInRadius(targetCharacter.CurrentTile, skill.aoeRadius);
                     if (hitCount >= 2) score += hitCount * 2;
                 }
-            }
 
-            if (score > bestScore)
+                if (score > bestScore)
+                {
+                    bestScore = score;
+                    bestIndex = i;
+                }
+            }
+            else if (1 > bestScore) // basic attack fallback
             {
-                bestScore = score;
+                bestScore = 1;
                 bestIndex = i;
             }
         }

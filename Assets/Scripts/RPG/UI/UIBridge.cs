@@ -4,6 +4,7 @@ using ProjectDungeons.RPG;
 using Scripts.Entities.Class;
 using UnityEngine;
 using UnityEngine.Events;
+using UnityEngine.UI;
 
 namespace ProjectDungeons.UI
 {
@@ -65,6 +66,8 @@ namespace ProjectDungeons.UI
     {
         public string name;
         public bool isActive;
+        public bool isEnemy;
+        public string portraitKey;
     }
 
     /// <summary>
@@ -107,6 +110,10 @@ namespace ProjectDungeons.UI
         private readonly Dictionary<string, Sprite> iconCache = new Dictionary<string, Sprite>();
         private UnityAction<string, float> gameOverHandler;
 
+        // OneJS HUD owns the skill-selection state (the legacy UGUI skill bar
+        // only has 3 buttons and can't represent the full loadout).
+        private int selectedSkillIndex = -1;
+
         #region Unity lifecycle
 
         private void Awake()
@@ -117,6 +124,18 @@ namespace ProjectDungeons.UI
                 return;
             }
             instance = this;
+
+            // The OneJS HUD replaces the legacy UGUI canvas: disable its
+            // rendering + raycasting so it neither draws over the new UI nor
+            // eats pointer events. Keep the GameObject ACTIVE — the SkillBarUI
+            // logic lives under the canvas and must keep running.
+            var legacyCanvas = FindAnyObjectByType<Canvas>();
+            if (legacyCanvas != null)
+            {
+                legacyCanvas.enabled = false;
+                var raycaster = legacyCanvas.GetComponent<GraphicRaycaster>();
+                if (raycaster != null) raycaster.enabled = false;
+            }
 
             // Mark dirty on every meaningful battle event
             if (GameManager.Instance != null)
@@ -187,7 +206,9 @@ namespace ProjectDungeons.UI
                 snapshot.turnOrder.Add(new TurnEntry
                 {
                     name = turnOrder[i].data != null ? turnOrder[i].data.characterName : turnOrder[i].name,
-                    isActive = i == GameManager.Instance.CurrentTurnIndex
+                    isActive = i == GameManager.Instance.CurrentTurnIndex,
+                    isEnemy = turnOrder[i] is Enemy,
+                    portraitKey = turnOrder[i].data != null ? "portrait." + turnOrder[i].data.characterName.ToLowerInvariant() : ""
                 });
             }
 
@@ -224,6 +245,9 @@ namespace ProjectDungeons.UI
                 isEnemy = character is Enemy,
                 portraitKey = character.data != null ? "portrait." + character.data.characterName.ToLowerInvariant() : ""
             };
+
+            // Register the assigned portrait sprite (if any) for the icon cache
+            RegisterIcon(snap.portraitKey, character.data != null ? character.data.characterIcon : null);
 
             foreach (var status in character.Statuses)
                 snap.statuses.Add(status.effect.ToString());
@@ -271,15 +295,46 @@ namespace ProjectDungeons.UI
         /// <summary>Selects a skill slot on the active character (0 = basic attack).</summary>
         public void SelectSkill(int index)
         {
-            var skillBar = FindSkillBar();
-            if (skillBar != null) skillBar.SelectSkill(index);
+            var character = GameManager.Instance != null ? GameManager.Instance.GetActiveCharacter() : null;
+            if (character == null || character.IsDead || !character.CanUseSkill(index)) return;
+
+            if (selectedSkillIndex == index)
+            {
+                CancelSkill();
+                return;
+            }
+
+            selectedSkillIndex = index;
+            int range = index == 0 ? character.BasicAttackRange : character.GetEquippedSkill(index - 1) != null ? character.GetEquippedSkill(index - 1).range : 0;
+            SelectionManager.Instance.SetSelectionMode(SelectionMode.TargetSelect, range);
         }
 
         /// <summary>Cancels the current skill selection / targeting mode.</summary>
         public void CancelSkill()
         {
-            var skillBar = FindSkillBar();
-            if (skillBar != null) skillBar.CancelSkillSelection();
+            selectedSkillIndex = -1;
+            if (SelectionManager.Instance != null)
+                SelectionManager.Instance.SetSelectionMode(SelectionMode.Move);
+        }
+
+        /// <summary>The currently selected skill slot (-1 = none). Used by SelectionManager.</summary>
+        public int GetSelectedSkillIndex() => selectedSkillIndex;
+
+        /// <summary>Resolves a click on a hex while a skill is selected (called by SelectionManager).</summary>
+        public void TryUseSkillOnCell(HexCell targetCell)
+        {
+            var character = GameManager.Instance != null ? GameManager.Instance.GetActiveCharacter() : null;
+            if (character == null || targetCell == null || selectedSkillIndex == -1) return;
+
+            int range = selectedSkillIndex == 0 ? character.BasicAttackRange : character.GetEquippedSkill(selectedSkillIndex - 1) != null ? character.GetEquippedSkill(selectedSkillIndex - 1).range : 0;
+            if (Character.HexDistance(character.CurrentTile, targetCell) > range) return;
+
+            if (character.UseSkillOnCell(selectedSkillIndex, targetCell))
+            {
+                selectedSkillIndex = -1;
+                if (SelectionManager.Instance != null)
+                    SelectionManager.Instance.SetSelectionMode(SelectionMode.Move);
+            }
         }
 
         /// <summary>Ends the active character's turn.</summary>
@@ -292,6 +347,23 @@ namespace ProjectDungeons.UI
         /// <summary>Returns to the town hub after a battle (victory button).</summary>
         public void ReturnToTown()
         {
+            if (Application.CanStreamedLevelBeLoaded("Town"))
+                UnityEngine.SceneManagement.SceneManager.LoadScene("Town");
+        }
+
+        /// <summary>Retreats to town: no rewards, no penalty — the party just leaves.</summary>
+        public void RetreatToTown()
+        {
+            if (GameManager.Instance == null || GameManager.Instance.IsGameOver) return;
+
+            var state = GameState.Instance;
+            if (state != null)
+            {
+                state.lastJourneyVictory = false;
+                state.lastJourneyResult = "The party retreated from the journey — no rewards earned.";
+                state.NotifyChanged();
+            }
+
             if (Application.CanStreamedLevelBeLoaded("Town"))
                 UnityEngine.SceneManagement.SceneManager.LoadScene("Town");
         }
@@ -332,10 +404,58 @@ namespace ProjectDungeons.UI
 
             var catalog = IconCatalog.Instance;
             var sprite = catalog != null ? catalog.Get(key) : null;
+
+            // Portraits: no exact catalog key exists ("portrait.rogue"), so resolve
+            // by name-matching against the avatar/character icon folders.
+            if (sprite == null && key.StartsWith("portrait."))
+                sprite = ResolvePortraitFromCatalog(key.Substring("portrait.".Length));
+
             if (sprite == null) return null;
 
             iconCache[key] = sprite;
             return sprite;
+        }
+
+        /// <summary>
+        /// Finds a portrait by fuzzy name matching: tries the full name, then
+        /// each word, scoring avatar/character/no-background keys above armor,
+        /// weapon and other icon categories.
+        /// </summary>
+        private static Sprite ResolvePortraitFromCatalog(string name)
+        {
+            var catalog = IconCatalog.Instance;
+            if (catalog == null) return null;
+
+            var tokens = new List<string> { name };
+            foreach (var word in name.Split(new[] { ' ', '_', '-', '.' }, StringSplitOptions.RemoveEmptyEntries))
+            {
+                if (word.Length >= 3 && !tokens.Contains(word)) tokens.Add(word);
+            }
+
+            foreach (var token in tokens)
+            {
+                var keys = catalog.FindKeys(token, 60);
+                string best = null;
+                int bestScore = -1;
+                foreach (var key in keys)
+                {
+                    int score = 0;
+                    if (key.Contains("avatar")) score += 4;
+                    if (key.Contains("character")) score += 3;
+                    if (key.Contains("nobg")) score += 2;
+                    if (key.Contains("withbackground") || key.Contains("standart")) score -= 2;
+                    if (key.Contains("armoricons") || key.Contains("weaponicons") || key.Contains("skillsicons") ||
+                        key.Contains("medievalicons") || key.Contains("professionicons") || key.Contains("buildingicons"))
+                        score -= 4;
+                    if (score > bestScore)
+                    {
+                        bestScore = score;
+                        best = key;
+                    }
+                }
+                if (best != null) return catalog.Get(best);
+            }
+            return null;
         }
 
         private void RegisterIcon(string key, Sprite sprite)
@@ -349,7 +469,7 @@ namespace ProjectDungeons.UI
         private SkillBarUI FindSkillBar()
         {
             if (cachedSkillBar == null)
-                cachedSkillBar = FindAnyObjectByType<SkillBarUI>();
+                cachedSkillBar = FindAnyObjectByType<SkillBarUI>(FindObjectsInactive.Include);
             return cachedSkillBar;
         }
     }

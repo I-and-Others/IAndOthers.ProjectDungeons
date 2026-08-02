@@ -12,7 +12,7 @@ namespace ProjectDungeons.RPG.EditorTools
     /// One-click project setup: rebuilds the icon catalog, materializes every
     /// skill/item definition from SkillLibrary/ItemLibrary as .asset files,
     /// creates the four party characters (Rogue, Mage, Priest, Warrior), and
-    /// wires them into the SampleScene's WorldSettingManager. Also runnable
+    /// wires them into the Battle's WorldSettingManager. Also runnable
     /// headless via -executeMethod (batchmode CI).
     /// </summary>
     public static class ProjectDungeonsSetup
@@ -21,7 +21,7 @@ namespace ProjectDungeons.RPG.EditorTools
         private const string SkillsDir = RootDir + "/Skills";
         private const string ItemsDir = RootDir + "/Items";
         private const string CharactersDir = RootDir + "/Characters";
-        private const string ScenePath = "Assets/Scenes/SampleScene.unity";
+        private const string ScenePath = "Assets/Scenes/Battle.unity";
 
         /// <summary>Catalog rebuild only (used by diagnostics).</summary>
         public static void RebuildCatalogOnly()
@@ -51,8 +51,14 @@ namespace ProjectDungeons.RPG.EditorTools
             Debug.Log("[Setup] Creating character assets...");
             var characters = CreateCharacterAssets(skills, items);
 
-            Debug.Log("[Setup] Wiring SampleScene WorldSettingManager...");
-            WireScene(characters);
+            Debug.Log("[Setup] Creating enemy assets...");
+            var enemies = EnemyFactory.CreateEnemyAssets();
+
+            Debug.Log("[Setup] Rebuilding animations (KayKit Rig_Medium)...");
+            AnimationRebuilder.RebuildAll();
+
+            Debug.Log("[Setup] Wiring Battle WorldSettingManager...");
+            WireScene(characters, enemies);
 
             Debug.Log("[Setup] Auto-assigning icons...");
             IconCatalogBuilder.AutoAssignIcons();
@@ -218,8 +224,8 @@ namespace ProjectDungeons.RPG.EditorTools
 
         #region Scene wiring
 
-        /// <summary>Sets the SampleScene WorldSettingManager heroesToSpawn to the new party.</summary>
-        public static void WireScene(Dictionary<CharacterType, CharacterData> characters)
+        /// <summary>Sets the Battle scene WorldSettingManager heroes + enemy pool.</summary>
+        public static void WireScene(Dictionary<CharacterType, CharacterData> characters, Dictionary<string, EnemyData> enemies = null)
         {
             if (!File.Exists(ScenePath))
             {
@@ -251,6 +257,13 @@ namespace ProjectDungeons.RPG.EditorTools
             // Direct field assignment (no SerializedObject), then dirty + save.
             worldSettings.heroesToSpawn = new[] { rogue, priest, mage, warrior };
 
+            if (enemies != null && enemies.Count > 0)
+            {
+                var enemyList = new List<EnemyData>();
+                enemyList.AddRange(enemies.Values);
+                worldSettings.enemiesToSpawn = enemyList.ToArray();
+            }
+
             EditorUtility.SetDirty(worldSettings);
             EditorSceneManager.MarkSceneDirty(scene);
             AssetDatabase.SaveAssets();
@@ -270,7 +283,7 @@ namespace ProjectDungeons.RPG.EditorTools
             }
 
             EditorSceneManager.SaveScene(verifyScene);
-            Debug.Log("[Setup] SampleScene heroesToSpawn -> Rogue, Priest, Mage, Warrior.");
+            Debug.Log($"[Setup] Battle heroesToSpawn -> Rogue, Priest, Mage, Warrior; enemies -> {enemies?.Count ?? 0} types");
         }
 
         #endregion
@@ -293,6 +306,12 @@ namespace ProjectDungeons.RPG.EditorTools
         /// </summary>
         private static void CreateOrReplace(ScriptableObject instance, string path)
         {
+            if (instance == null)
+            {
+                Debug.LogWarning($"[Setup] Skipping destroyed instance for {path}");
+                return;
+            }
+
             var existing = AssetDatabase.LoadAssetAtPath<ScriptableObject>(path);
             if (existing != null && existing.GetType() == instance.GetType())
             {
@@ -338,7 +357,7 @@ namespace ProjectDungeons.RPG.EditorTools
             // Register both scenes in Build Settings (SceneManager.LoadScene by name)
             EditorBuildSettings.scenes = new[]
             {
-                new EditorBuildSettingsScene(ProjectDungeonsOneJSSetup.SampleScenePath, true),
+                new EditorBuildSettingsScene(ProjectDungeonsOneJSSetup.BattlePath, true),
                 new EditorBuildSettingsScene(ProjectDungeonsOneJSSetup.TownScenePath, true)
             };
 

@@ -194,6 +194,9 @@ public class Character : MonoBehaviour
         MovementPoints = currentMovementPoints;
     }
 
+    /// <summary>Range of the basic attack (melee 1; ranged enemies use their preferred range).</summary>
+    public virtual int BasicAttackRange => 1;
+
     /// <summary>
     /// Uses the skill at the given loadout index on a target. Index 0 is the
     /// basic attack; indices 1+ map to <see cref="EquippedSkills"/>. Spends AP,
@@ -215,12 +218,24 @@ public class Character : MonoBehaviour
     /// </summary>
     public bool UseSkillOnCell(int skillIndex, HexCell targetCell, bool delayImpact = true)
     {
-        if (targetCell == null || IsDead || CurrentTile == null) return false;
-        if (!CanUseSkill(skillIndex)) return false;
+        if (targetCell == null || IsDead || CurrentTile == null)
+        {
+            Debug.LogWarning($"[Combat] {data.characterName}: UseSkillOnCell rejected (null target/tile/dead)");
+            return false;
+        }
+        if (!CanUseSkill(skillIndex))
+        {
+            Debug.LogWarning($"[Combat] {data.characterName}: CanUseSkill({skillIndex}) = false (AP={ActionPoints})");
+            return false;
+        }
 
         SkillDefinition skill = skillIndex == 0 ? null : GetEquippedSkill(skillIndex - 1);
-        int range = skillIndex == 0 ? 1 : skill.range;
-        if (HexDistance(CurrentTile, targetCell) > range) return false;
+        int range = skillIndex == 0 ? BasicAttackRange : skill.range;
+        if (HexDistance(CurrentTile, targetCell) > range)
+        {
+            Debug.LogWarning($"[Combat] {data.characterName}: target out of range ({HexDistance(CurrentTile, targetCell)} > {range})");
+            return false;
+        }
 
         int apCost = GetSkillActionPointCost(skillIndex);
         if (!TrySpendActionPoints(apCost)) return false;
@@ -234,12 +249,46 @@ public class Character : MonoBehaviour
         var animator = GetComponent<CharacterAnimator>();
         if (animator != null && !IsDead) animator.PlayAttack();
 
+        // Presentation: cast VFX at the caster, projectile during the cast window
+        if (VfxManager.Instance != null && skill != null)
+        {
+            VfxManager.Instance.PlayBest(
+                new[] { $"skill.{skill.skillId}.cast", ElementVfxKey(skill) },
+                transform.position + Vector3.up * 0.8f, 1.2f);
+        }
+
         float delay = skillIndex == 0 ? 0.35f : skill != null ? skill.castTime : 0.35f;
         if (delayImpact && delay > 0f)
+        {
+            if (VfxManager.Instance != null && skill != null && skill.aoeRadius == 0 && targetCell != null)
+            {
+                VfxManager.Instance.PlayProjectile(
+                    new[] { $"skill.{skill.skillId}.projectile" },
+                    transform.position, targetCell.transform.position, delay);
+            }
             StartCoroutine(ExecuteSkillDelayed(skillIndex, targetCell, skill, delay));
+        }
         else
+        {
             ExecuteSkillNow(skillIndex, targetCell, skill);
+        }
         return true;
+    }
+
+    private static string ElementVfxKey(SkillDefinition skill)
+    {
+        if (skill == null) return "explosion";
+        switch (skill.element)
+        {
+            case SkillElement.Fire: return "fire";
+            case SkillElement.Water: return "water";
+            case SkillElement.Air: return "air";
+            case SkillElement.Earth: return "earth";
+            case SkillElement.Poison: return "poison";
+            case SkillElement.Holy: return "heal";
+            case SkillElement.Shadow: return "shadow";
+            default: return "explosion";
+        }
     }
 
     private System.Collections.IEnumerator ExecuteSkillDelayed(int skillIndex, HexCell targetCell, SkillDefinition skill, float delay)

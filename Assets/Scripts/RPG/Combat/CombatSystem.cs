@@ -39,7 +39,7 @@ namespace ProjectDungeons.RPG
 
             // Resolve the set of affected hexes (single target or AoE radius)
             var affectedCells = new List<HexCell>();
-            if (skill.aoeRadius > 0)
+            if (skill != null && skill.aoeRadius > 0)
             {
                 foreach (var cell in GetCellsInRadius(targetCell, skill.aoeRadius))
                     affectedCells.Add(cell);
@@ -99,27 +99,32 @@ namespace ProjectDungeons.RPG
         {
             if (cell == null || VfxManager.Instance == null) return;
 
-            string key;
-            if (skill == null)
-                key = "explosion"; // basic attack impact
-            else if (skill.powerType == SkillPowerType.Heal)
-                key = "heal";
-            else
+            // Per-skill hit effect first, element key as fallback
+            if (skill != null)
             {
-                switch (skill.element)
-                {
-                    case SkillElement.Fire: key = "fire"; break;
-                    case SkillElement.Water: key = "water"; break;
-                    case SkillElement.Air: key = "air"; break;
-                    case SkillElement.Earth: key = "earth"; break;
-                    case SkillElement.Poison: key = "poison"; break;
-                    case SkillElement.Holy: key = "heal"; break;
-                    case SkillElement.Shadow: key = "shadow"; break;
-                    default: key = "explosion"; break;
-                }
+                VfxManager.Instance.PlayBest(
+                    new[] { $"skill.{skill.skillId}.hit", ElementKey(skill) },
+                    cell.transform.position + Vector3.up * 0.4f, 2f);
+                return;
             }
 
-            VfxManager.Instance.Play(key, cell.transform.position + Vector3.up * 0.4f, 2f);
+            VfxManager.Instance.Play("explosion", cell.transform.position + Vector3.up * 0.4f, 2f);
+        }
+
+        private static string ElementKey(SkillDefinition skill)
+        {
+            if (skill == null) return "explosion";
+            switch (skill.element)
+            {
+                case SkillElement.Fire: return "fire";
+                case SkillElement.Water: return "water";
+                case SkillElement.Air: return "air";
+                case SkillElement.Earth: return "earth";
+                case SkillElement.Poison: return "poison";
+                case SkillElement.Holy: return "heal";
+                case SkillElement.Shadow: return "shadow";
+                default: return "explosion";
+            }
         }
 
         /// <summary>Damage application against armor pools (DOS2-style overflow).</summary>
@@ -160,6 +165,12 @@ namespace ProjectDungeons.RPG
 
             if (target.CurrentHealth <= 0)
                 target.Die();
+
+            Debug.Log($"[Combat] {DisplayName(caster)} dealt {amount} to {DisplayName(target)} (phy armor {target.CurrentPhysicalArmor}, mag armor {target.CurrentMagicArmor})");
+
+            // Hit reaction animation
+            var hitAnimator = target.GetComponent<CharacterAnimator>();
+            if (hitAnimator != null) hitAnimator.PlayHit();
 
             // Heavy hits shake the camera (presentation)
             if (amount >= 25 && CameraController.Instance != null)

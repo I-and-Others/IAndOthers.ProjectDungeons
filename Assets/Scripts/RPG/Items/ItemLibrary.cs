@@ -29,7 +29,19 @@ namespace ProjectDungeons.RPG
 
         private static void EnsureBuilt()
         {
-            if (weapons != null) return;
+            // Scene loads / play-mode sessions destroy UNSAVED ScriptableObject
+            // instances (Unity behavior). If the cached instances were destroyed,
+            // rebuild the whole table from scratch.
+            if (weapons != null)
+            {
+                bool alive = weapons.Count > 0 && weapons[0] != null;
+                if (alive) return;
+                weapons = null;
+                armors = null;
+                consumables = null;
+                scrolls = null;
+                starterGear = null;
+            }
 
             weapons = new List<WeaponData>();
             armors = new List<ArmorData>();

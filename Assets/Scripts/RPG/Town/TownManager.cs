@@ -18,7 +18,7 @@ namespace ProjectDungeons.Town
         [Tooltip("The four hero data assets used to seed the party on a new game.")]
         public CharacterData[] heroRoster;
 
-        public const string BattleSceneName = "SampleScene";
+        public const string BattleSceneName = "Battle";
         public const string TownSceneName = "Town";
 
         // Inn services

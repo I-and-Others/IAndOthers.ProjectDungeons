@@ -266,8 +266,51 @@ namespace ProjectDungeons.UI
 
             var catalog = IconCatalog.Instance;
             var sprite = catalog != null ? catalog.Get(key) : null;
+
+            // Portraits: fuzzy name-match against avatar/character folders
+            if (sprite == null && key.StartsWith("portrait."))
+                sprite = ResolvePortraitFromCatalog(key.Substring("portrait.".Length));
+
             if (sprite != null) iconCache[key] = sprite;
             return sprite;
+        }
+
+        /// <summary>Fuzzy portrait lookup (same scoring as UIBridge).</summary>
+        private static Sprite ResolvePortraitFromCatalog(string name)
+        {
+            var catalog = IconCatalog.Instance;
+            if (catalog == null) return null;
+
+            var tokens = new List<string> { name };
+            foreach (var word in name.Split(new[] { ' ', '_', '-', '.' }, StringSplitOptions.RemoveEmptyEntries))
+            {
+                if (word.Length >= 3 && !tokens.Contains(word)) tokens.Add(word);
+            }
+
+            foreach (var token in tokens)
+            {
+                var keys = catalog.FindKeys(token, 60);
+                string best = null;
+                int bestScore = -1;
+                foreach (var key in keys)
+                {
+                    int score = 0;
+                    if (key.Contains("avatar")) score += 4;
+                    if (key.Contains("character")) score += 3;
+                    if (key.Contains("nobg")) score += 2;
+                    if (key.Contains("withbackground") || key.Contains("standart")) score -= 2;
+                    if (key.Contains("armoricons") || key.Contains("weaponicons") || key.Contains("skillsicons") ||
+                        key.Contains("medievalicons") || key.Contains("professionicons") || key.Contains("buildingicons"))
+                        score -= 4;
+                    if (score > bestScore)
+                    {
+                        bestScore = score;
+                        best = key;
+                    }
+                }
+                if (best != null) return catalog.Get(best);
+            }
+            return null;
         }
 
         private static void RegisterItemIcon(string key, Sprite sprite)

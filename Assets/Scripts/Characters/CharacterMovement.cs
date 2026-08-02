@@ -209,13 +209,20 @@ public class CharacterMovement : MonoBehaviour
             float distance = Vector3.Distance(startPos, targetPos);
             float duration = Mathf.Max(0.05f, distance / moveSpeed);
             float t = 0f;
+            Vector3 previousFramePos = startPos;
             
             while (t < 1f)
             {
                 t += Time.deltaTime / duration;
                 float eased = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t));
                 transform.position = Vector3.Lerp(startPos, targetPos, eased);
-                characterAnimator.UpdateMovementSpeed(1f);
+
+                // Feed the real per-frame speed into the animator (normalized 0..1)
+                float frameDistance = Vector3.Distance(transform.position, previousFramePos);
+                float frameSpeed = Time.deltaTime > 0f ? frameDistance / Time.deltaTime / moveSpeed : 0f;
+                characterAnimator.UpdateMovementSpeed(Mathf.Clamp01(frameSpeed));
+                previousFramePos = transform.position;
+
                 characterAnimator.UpdateMoveDirection(moveDirection);
                 yield return null;
             }

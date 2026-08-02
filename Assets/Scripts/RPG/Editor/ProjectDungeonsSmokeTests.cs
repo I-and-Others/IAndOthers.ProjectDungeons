@@ -32,6 +32,77 @@ namespace ProjectDungeons.RPG.EditorTools
             VerifyOneJS();
             VerifyTown();
             VerifyVfxCatalog();
+            VerifyAnimations();
+        }
+
+        /// <summary>Validates the rebuilt animation controllers + prefab assignments.</summary>
+        public static void VerifyAnimations()
+        {
+            // Clip enumeration from the Rig_Medium pack
+            AnimationRebuilder.EnumAndClassifyClips();
+            Check(AnimationRebuilder.Clips.Count >= 20,
+                $"Rig_Medium should expose >= 20 clips, got {AnimationRebuilder.Clips.Count}");
+            foreach (var kvp in AnimationRebuilder.Clips)
+            {
+                Check(!kvp.Key.StartsWith("__preview__"), $"Preview clip leaked into enumeration: {kvp.Key}");
+                Check(kvp.Key != "T-Pose", "T-Pose clip leaked into enumeration");
+            }
+            foreach (var role in new[] { AnimRole.Idle, AnimRole.Walk, AnimRole.Run, AnimRole.Attack1H, AnimRole.Hit, AnimRole.Death })
+            {
+                bool has = false;
+                foreach (var kvp in AnimationRebuilder.ClipRoles)
+                {
+                    if (kvp.Value == role) { has = true; break; }
+                }
+                Check(has, $"Rig_Medium clips should include role {role}");
+            }
+
+            // Controllers exist and every state has a motion
+            var controllers = new[]
+            {
+                "Assets/Prefabs/Character/Controllers/MeleeAnimator.controller",
+                "Assets/Prefabs/Character/Controllers/RangedAnimator.controller",
+                "Assets/Prefabs/Character/Controllers/CasterAnimator.controller"
+            };
+            foreach (var path in controllers)
+            {
+                Check(System.IO.File.Exists(path), $"Missing controller: {path}");
+                var controller = UnityEditor.AssetDatabase.LoadAssetAtPath<UnityEditor.Animations.AnimatorController>(path);
+                if (controller == null) continue;
+
+                var states = controller.layers[0].stateMachine.states;
+                var byName = new System.Collections.Generic.Dictionary<string, UnityEditor.Animations.AnimatorState>();
+                foreach (var state in states) byName[state.state.name] = state.state;
+
+                foreach (var required in new[] { "Idle", "Move", "Attack", "Hit", "Death" })
+                {
+                    Check(byName.TryGetValue(required, out var state) && state.motion != null,
+                        $"{System.IO.Path.GetFileName(path)}: state '{required}' missing or without motion");
+                }
+            }
+
+            // Prefab -> controller assignments
+            var expected = new (string prefab, string controller)[]
+            {
+                ("Assets/Prefabs/Character/Knight.prefab", "MeleeAnimator.controller"),
+                ("Assets/Prefabs/Character/Archer.prefab", "MeleeAnimator.controller"),
+                ("Assets/Prefabs/Character/Cleric.prefab", "CasterAnimator.controller"),
+                ("Assets/Prefabs/Enemy/Skeleton_Warrior.prefab", "MeleeAnimator.controller"),
+                ("Assets/Prefabs/Enemy/Skeleton_Archer.prefab", "RangedAnimator.controller"),
+                ("Assets/Prefabs/Enemy/Skeleton_Mage.prefab", "CasterAnimator.controller"),
+            };
+            foreach (var (prefabPath, controllerName) in expected)
+            {
+                var prefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
+                Check(prefab != null, $"Prefab missing: {prefabPath}");
+                if (prefab == null) continue;
+                var animator = prefab.GetComponentInChildren<Animator>();
+                Check(animator != null && animator.runtimeAnimatorController != null &&
+                      animator.runtimeAnimatorController.name == controllerName,
+                    $"{prefabPath}: expected controller '{controllerName}', got '{animator?.runtimeAnimatorController?.name ?? "none"}'");
+            }
+
+            Debug.Log("[SmokeTests] Animation verification OK");
         }
 
         /// <summary>Validates the Town scene, its manager wiring and OneJS scaffold.</summary>
@@ -47,10 +118,10 @@ namespace ProjectDungeons.RPG.EditorTools
             bool hasSample = false, hasTown = false;
             foreach (var s in settings)
             {
-                if (s.path.EndsWith("SampleScene.unity")) hasSample = true;
+                if (s.path.EndsWith("Battle.unity")) hasSample = true;
                 if (s.path.EndsWith("Town.unity")) hasTown = true;
             }
-            Check(hasSample && hasTown, "Build Settings must include SampleScene + Town");
+            Check(hasSample && hasTown, "Build Settings must include Battle + Town");
 
             var scene = UnityEditor.SceneManagement.EditorSceneManager.OpenScene(townScenePath, UnityEditor.SceneManagement.OpenSceneMode.Single);
             var manager = UnityEngine.Object.FindAnyObjectByType<TownManager>();
@@ -78,13 +149,13 @@ namespace ProjectDungeons.RPG.EditorTools
         /// <summary>Validates the OneJS scaffolding + built HUD bundle.</summary>
         public static void VerifyOneJS()
         {
-            const string appDir = "Assets/Scenes/SampleScene/App";
+            const string appDir = "Assets/Scenes/Battle/App";
 
             // Scene wiring
             var scene = UnityEditor.SceneManagement.EditorSceneManager.OpenScene(ScenePath, UnityEditor.SceneManagement.OpenSceneMode.Single);
             var runner = UnityEngine.Object.FindAnyObjectByType<JSRunner>();
-            Check(runner != null, "JSRunner component missing in SampleScene");
-            Check(GameObject.Find("App") != null, "'App' GameObject missing in SampleScene");
+            Check(runner != null, "JSRunner component missing in Battle");
+            Check(GameObject.Find("App") != null, "'App' GameObject missing in Battle");
             UnityEditor.SceneManagement.EditorSceneManager.SaveScene(scene);
 
             // Assets
@@ -117,6 +188,25 @@ namespace ProjectDungeons.RPG.EditorTools
             foreach (var required in new[] { "fire", "water", "heal", "explosion" })
             {
                 Check(catalog != null && catalog.Get(required) != null, $"VfxCatalog missing key '{required}'");
+            }
+
+            // Per-skill coverage: every skill must resolve cast + hit (builder materializes fallbacks)
+            if (catalog != null)
+            {
+                var allSkills = new List<SkillDefinition>();
+                foreach (var type in new[] { CharacterType.Warrior, CharacterType.Rogue, CharacterType.Mage, CharacterType.Priest })
+                    allSkills.AddRange(SkillLibrary.GetClassSkills(type));
+
+                Check(allSkills.Count == 24, $"Expected 24 skills, got {allSkills.Count}");
+                foreach (var skill in allSkills)
+                {
+                    Check(catalog.Get($"skill.{skill.skillId}.cast") != null, $"skill.{skill.skillId}.cast missing");
+                    Check(catalog.Get($"skill.{skill.skillId}.hit") != null, $"skill.{skill.skillId}.hit missing");
+                }
+
+                // Marker keys (Hovl Map track markers)
+                foreach (var marker in new[] { "marker.move", "marker.attack", "marker.target", "marker.range" })
+                    Check(catalog.Get(marker) != null, $"VfxCatalog missing marker key '{marker}'");
             }
 
             Debug.Log("[SmokeTests] VFX catalog verification OK");
@@ -195,6 +285,34 @@ namespace ProjectDungeons.RPG.EditorTools
             hero.CurrentHealth = hero.MaxHealth - 50;
             CombatSystem.Heal(hero, 30);
             Check(hero.CurrentHealth == hero.MaxHealth - 20, $"Heal 30 should restore 30, got {hero.CurrentHealth}/{hero.MaxHealth}");
+
+            // --- Basic attack through ExecuteSkill (null skill path — regression) ---
+            var basicTarget = MakeEnemy(health: 100, physArmor: 20, magicArmor: 20);
+            var basicTile = MakeCell(4, 0);
+            HexGrid.Register(basicTile);
+            basicTarget.CurrentTile = basicTile;
+            int armorBefore = basicTarget.CurrentPhysicalArmor;
+            CombatSystem.ExecuteSkill(hero, basicTile, null, 30);
+            Check(basicTarget.CurrentPhysicalArmor == Mathf.Max(0, armorBefore - 30),
+                $"Basic attack (null skill) should hit physical armor: {basicTarget.CurrentPhysicalArmor} vs {Mathf.Max(0, armorBefore - 30)}");
+            Check(basicTarget.CurrentHealth < basicTarget.MaxHealth,
+                "Basic attack overflow should damage health");
+
+            // --- Enemy basic attack through the full Character path (regression) ---
+            var attacker = MakeEnemy(health: 100, physArmor: 0, magicArmor: 0);
+            var victim = MakeCharacter(health: 100, physArmor: 25, magicArmor: 25);
+            var attackerTile = MakeCell(5, 0);
+            var victimTile = MakeCell(6, 0);
+            HexGrid.Register(attackerTile);
+            HexGrid.Register(victimTile);
+            attacker.CurrentTile = attackerTile;
+            victim.CurrentTile = victimTile;
+
+            int victimArmorBefore = victim.CurrentPhysicalArmor;
+            attacker.UseSkill(0, victim); // basic attack, instant (enemy path)
+            Check(victim.CurrentPhysicalArmor < victimArmorBefore,
+                $"Enemy basic attack should damage hero armor ({victimArmorBefore} -> {victim.CurrentPhysicalArmor})");
+            Check(!attacker.IsDead && !victim.IsDead, "No one should die from one basic attack");
 
             // --- Seeded biome determinism: same seed -> same biome ---
             var generator = new GameObject("GenTest").AddComponent<WorldGenerator>();
@@ -297,12 +415,24 @@ namespace ProjectDungeons.RPG.EditorTools
                     $"heroesToSpawn should have 4 entries, got {manager?.heroesToSpawn?.Length}");
                 for (int i = 0; i < manager.heroesToSpawn.Length; i++)
                     Check(manager.heroesToSpawn[i] != null, $"heroesToSpawn[{i}] is null in the saved scene");
+
+                Check(manager.enemiesToSpawn != null && manager.enemiesToSpawn.Length >= 4,
+                    $"enemiesToSpawn should have >= 4 types, got {manager?.enemiesToSpawn?.Length}");
+                for (int i = 0; i < manager.enemiesToSpawn.Length; i++)
+                {
+                    Check(manager.enemiesToSpawn[i] != null, $"enemiesToSpawn[{i}] is null in the saved scene");
+                    if (manager.enemiesToSpawn[i] != null)
+                    {
+                        Check(manager.enemiesToSpawn[i].characterPrefab != null, $"enemy '{manager.enemiesToSpawn[i].characterName}' has no prefab");
+                        Check(manager.enemiesToSpawn[i].skills.Count >= 2, $"enemy '{manager.enemiesToSpawn[i].characterName}' should have >= 2 skills, got {manager.enemiesToSpawn[i].skills.Count}");
+                    }
+                }
             }
 
             Debug.Log("[SmokeTests] Disk verification OK");
         }
 
-        private const string ScenePath = "Assets/Scenes/SampleScene.unity";
+        private const string ScenePath = "Assets/Scenes/Battle.unity";
 
         [MenuItem("Tools/Project Dungeons/Run Smoke Tests")]
         public static void Run()

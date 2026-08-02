@@ -21,7 +21,17 @@ namespace ProjectDungeons.RPG
 
         private static void EnsureBuilt()
         {
-            if (classSkills != null) return;
+            // Scene loads / play-mode sessions destroy UNSAVED ScriptableObject
+            // instances (Unity behavior). If the cached instances were destroyed,
+            // rebuild the whole table from scratch.
+            if (classSkills != null)
+            {
+                bool alive = classSkills.TryGetValue(CharacterType.Warrior, out var list)
+                             && list != null && list.Count > 0 && list[0] != null;
+                if (alive) return;
+                classSkills = null;
+                startingSkills = null;
+            }
 
             classSkills = new Dictionary<CharacterType, List<SkillDefinition>>();
             startingSkills = new Dictionary<CharacterType, List<SkillDefinition>>();

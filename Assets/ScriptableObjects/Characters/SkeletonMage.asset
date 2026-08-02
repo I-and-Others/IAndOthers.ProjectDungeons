@@ -1,0 +1,63 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 52117a8b78d168c44867e38605ad4227, type: 3}
+  m_Name: SkeletonMage
+  m_EditorClassIdentifier: Assembly-CSharp::EnemyData
+  characterName: Skeleton Mage
+  characterType: 0
+  characterIcon: {fileID: 0}
+  characterPrefab: {fileID: 2458538378776071249, guid: e152a3f048abfeb4d871ae372d65c336, type: 3}
+  strength: 6
+  finesse: 8
+  intelligence: 12
+  constitution: 8
+  memory: 8
+  wits: 8
+  level: 1
+  experience: 0
+  startingSkills: []
+  startingEquipped: []
+  startingMainHand: {fileID: 0}
+  startingOffHand: {fileID: 0}
+  startingHead: {fileID: 0}
+  startingChest: {fileID: 0}
+  startingFeet: {fileID: 0}
+  maxHealth: 65
+  maxPhysicalArmor: 5
+  maxMagicArmor: 16
+  movementPoints: 3
+  initiative: 7
+  attackName: Soul Bolt
+  attackDamage: 9
+  attackType: 0
+  attackIcon: {fileID: 0}
+  skill1Name: 
+  skill1Damage: 0
+  skill1Type: 0
+  skill1Icon: {fileID: 0}
+  skill1ActionPointCost: 2
+  skill1Cooldown: 2
+  skill2Name: 
+  skill2Damage: 0
+  skill2Type: 0
+  skill2Icon: {fileID: 0}
+  skill2ActionPointCost: 2
+  skill2Cooldown: 3
+  detectionRange: 5
+  preferredRange: 4
+  isAggressive: 1
+  skills:
+  - {fileID: 11400000, guid: 11c990dfc5af8c44abf4f9a534d9894f, type: 2}
+  - {fileID: 11400000, guid: 62be4cba59790fd41b35ebcf1cf713c3, type: 2}
+  - {fileID: 11400000, guid: 269cc61264c0da6429b21d7fef9d8bba, type: 2}
+  xpReward: 25
+  goldReward: 16
