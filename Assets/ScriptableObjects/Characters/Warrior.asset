@@ -1,0 +1,60 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 519825a006f6d4a4ca05b6fa3ab5836f, type: 3}
+  m_Name: Warrior
+  m_EditorClassIdentifier: Assembly-CSharp::CharacterData
+  characterName: Warrior
+  characterType: 6
+  characterIcon: {fileID: 0}
+  characterPrefab: {fileID: 2283711221953611619, guid: bb528b98c224a9e4995bd2a9e8d16092, type: 3}
+  strength: 12
+  finesse: 8
+  intelligence: 8
+  constitution: 12
+  memory: 8
+  wits: 8
+  level: 1
+  experience: 0
+  startingSkills:
+  - {fileID: 11400000, guid: a3f92116a731ac74a86b2b74731162f2, type: 2}
+  - {fileID: 11400000, guid: bd5d4721f336b1949972d90c6cbf2ee4, type: 2}
+  - {fileID: 11400000, guid: fe642f187732c0f4dbcc62d3ba890f7f, type: 2}
+  startingEquipped:
+  - {fileID: 11400000, guid: a3f92116a731ac74a86b2b74731162f2, type: 2}
+  - {fileID: 11400000, guid: bd5d4721f336b1949972d90c6cbf2ee4, type: 2}
+  - {fileID: 11400000, guid: fe642f187732c0f4dbcc62d3ba890f7f, type: 2}
+  startingMainHand: {fileID: 11400000, guid: b0c45e453d625e6409d4afbdfcc5f98b, type: 2}
+  startingOffHand: {fileID: 11400000, guid: 0cdcb487ff5478542bd0384da4f4f009, type: 2}
+  startingHead: {fileID: 11400000, guid: f087fe3b345dde54ca9a44bb33e91573, type: 2}
+  startingChest: {fileID: 11400000, guid: e192a7afc465a0a45baac2d860d585b4, type: 2}
+  startingFeet: {fileID: 11400000, guid: 1793dab342ebee84db8b7ce96ffa8e52, type: 2}
+  maxHealth: 100
+  maxPhysicalArmor: 50
+  maxMagicArmor: 50
+  movementPoints: 4
+  initiative: 5
+  attackName: Attack
+  attackDamage: 8
+  attackType: 0
+  attackIcon: {fileID: 0}
+  skill1Name: 
+  skill1Damage: 0
+  skill1Type: 0
+  skill1Icon: {fileID: 0}
+  skill1ActionPointCost: 2
+  skill1Cooldown: 2
+  skill2Name: 
+  skill2Damage: 0
+  skill2Type: 0
+  skill2Icon: {fileID: 0}
+  skill2ActionPointCost: 2
+  skill2Cooldown: 3

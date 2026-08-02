@@ -1,0 +1,283 @@
+using System;
+using System.Collections.Generic;
+using ProjectDungeons.RPG;
+using ProjectDungeons.Town;
+using UnityEngine;
+
+namespace ProjectDungeons.UI
+{
+    // ----- Town snapshot DTOs -----
+
+    [Serializable]
+    public class TownSnapshot
+    {
+        public int gold;
+        public List<string> buffs = new List<string>();
+        public string lastResult = "";
+        public bool lastVictory;
+        public List<MemberInfo> party = new List<MemberInfo>();
+        public List<ItemInfo> inventory = new List<ItemInfo>();
+        public List<ItemInfo> stock = new List<ItemInfo>();
+    }
+
+    [Serializable]
+    public class MemberInfo
+    {
+        public int memberIndex;
+        public string name;
+        public string characterClass;
+        public int level;
+        public int xp;
+        public int xpToNext;
+        public int attributePoints;
+        public int[] attributes = new int[6];
+        public string portraitKey;
+        public List<ItemInfo> equipment = new List<ItemInfo>(); // 5 entries (MainHand..Feet), null-safe
+        public List<SkillInfo> learnedSkills = new List<SkillInfo>();
+        public List<SkillInfo> equippedSkills = new List<SkillInfo>();
+    }
+
+    [Serializable]
+    public class ItemInfo
+    {
+        public string name;
+        public string quality;
+        public string qualityColor;
+        public string iconKey;
+        public int value;
+        public int sellValue;
+        public string kind;         // weapon/armor/consumable/scroll
+        public string modifiers;    // human-readable modifier summary
+    }
+
+    [Serializable]
+    public class SkillInfo
+    {
+        public string id;
+        public string name;
+        public string iconKey;
+        public int apCost;
+        public int range;
+        public string description;
+    }
+
+    /// <summary>
+    /// OneJS bridge for the town UI. Reads town state as JSON (pushed on
+    /// change, pollable) and forwards player actions to TownManager.
+    /// </summary>
+    public class TownBridge : MonoBehaviour
+    {
+        private static TownBridge instance;
+
+        public static TownBridge Instance
+        {
+            get
+            {
+                if (instance == null && Application.isPlaying)
+                {
+                    var go = new GameObject("TownBridge");
+                    instance = go.AddComponent<TownBridge>();
+                }
+                return instance;
+            }
+        }
+
+        public event Action<string> OnStateChanged;
+
+        private bool dirty = true;
+        private float lastPushTime;
+        private const float PushInterval = 0.1f;
+        private static readonly Dictionary<string, Sprite> iconCache = new Dictionary<string, Sprite>();
+
+        private void Awake()
+        {
+            if (instance != null && instance != this)
+            {
+                Destroy(gameObject);
+                return;
+            }
+            instance = this;
+
+            if (GameState.Instance != null)
+                GameState.Instance.OnStateChanged += OnGameStateChanged;
+        }
+
+        private void OnDestroy()
+        {
+            if (instance == this) instance = null;
+            if (GameState.Instance != null)
+                GameState.Instance.OnStateChanged -= OnGameStateChanged;
+        }
+
+        private void OnGameStateChanged() => dirty = true;
+
+        private void Update()
+        {
+            if (!dirty) return;
+            if (Time.time - lastPushTime < PushInterval) return;
+
+            lastPushTime = Time.time;
+            dirty = false;
+            OnStateChanged?.Invoke(GetTownStateJson());
+        }
+
+        #region Snapshot
+
+        public string GetTownStateJson()
+        {
+            var snapshot = new TownSnapshot();
+            var state = GameState.Instance;
+            if (state == null) return JsonUtility.ToJson(snapshot);
+
+            snapshot.gold = state.inventory.gold;
+            snapshot.buffs = new List<string>(state.journeyBuffs);
+            snapshot.lastResult = state.lastJourneyResult;
+            snapshot.lastVictory = state.lastJourneyVictory;
+
+            for (int i = 0; i < state.party.Count; i++)
+            {
+                var member = state.party[i];
+                if (member == null || member.data == null) continue;
+
+                var info = new MemberInfo
+                {
+                    memberIndex = i,
+                    name = member.data.characterName,
+                    characterClass = member.data.characterType.ToString(),
+                    level = member.level,
+                    xp = member.xp,
+                    xpToNext = CharacterStats.XpRequiredForLevel(member.level),
+                    attributePoints = member.attributePoints,
+                    portraitKey = "portrait." + member.data.characterName.ToLowerInvariant(),
+                };
+
+                for (int a = 0; a < 6; a++)
+                    info.attributes[a] = member.data.GetBaseAttributeValue((AttributeType)a) + member.attributeBonuses[a];
+
+                var equipment = member.BuildEquipment();
+                for (int slot = 0; slot < 5; slot++)
+                {
+                    var item = equipment.GetItem((ItemSlot)slot);
+                    info.equipment.Add(item != null ? BuildItemInfo(item, includeValues: false) : null);
+                }
+
+                foreach (var skill in member.learnedSkills)
+                {
+                    if (skill == null) continue;
+                    info.learnedSkills.Add(new SkillInfo
+                    {
+                        id = skill.skillId,
+                        name = skill.skillName,
+                        iconKey = "skill." + skill.skillId,
+                        apCost = skill.apCost,
+                        range = skill.range,
+                        description = skill.description
+                    });
+                }
+                foreach (var skill in member.equippedSkills)
+                {
+                    if (skill == null) continue;
+                    info.equippedSkills.Add(new SkillInfo
+                    {
+                        id = skill.skillId,
+                        name = skill.skillName,
+                        iconKey = "skill." + skill.skillId,
+                        apCost = skill.apCost,
+                        range = skill.range,
+                        description = skill.description
+                    });
+                }
+
+                snapshot.party.Add(info);
+            }
+
+            foreach (var item in state.inventory.Items)
+            {
+                if (item != null) snapshot.inventory.Add(BuildItemInfo(item, includeValues: true));
+            }
+            foreach (var item in state.marketStock)
+            {
+                if (item != null) snapshot.stock.Add(BuildItemInfo(item, includeValues: true));
+            }
+
+            return JsonUtility.ToJson(snapshot);
+        }
+
+        private static ItemInfo BuildItemInfo(ItemInstance item, bool includeValues)
+        {
+            var info = new ItemInfo
+            {
+                name = item.DisplayName,
+                quality = ItemQualityInfo.GetDisplayName(item.quality),
+                qualityColor = "#" + ColorUtility.ToHtmlStringRGB(ItemQualityInfo.GetColor(item.quality)),
+                iconKey = item.definition != null ? "item." + item.definition.itemId : "",
+                kind = item.definition is WeaponData ? "weapon" :
+                       item.definition is ArmorData ? "armor" :
+                       item.definition is ConsumableData ? "consumable" :
+                       item.definition is ScrollData ? "scroll" : "misc",
+                modifiers = BuildModifierSummary(item)
+            };
+
+            if (item.definition != null)
+                RegisterItemIcon("item." + item.definition.itemId, item.definition.icon);
+
+            if (includeValues)
+            {
+                info.value = item.GetValue();
+                info.sellValue = item.GetSellValue();
+            }
+            return info;
+        }
+
+        private static string BuildModifierSummary(ItemInstance item)
+        {
+            if (item == null || item.modifiers == null || item.modifiers.Count == 0) return "";
+            var parts = new List<string>();
+            foreach (var modifier in item.modifiers)
+                parts.Add(modifier.ToString());
+            return string.Join(", ", parts);
+        }
+
+        #endregion
+
+        #region Actions
+
+        public void BuyItem(int stockIndex) => TownManager.Instance?.BuyItem(stockIndex);
+        public void SellItem(int inventoryIndex) => TownManager.Instance?.SellItem(inventoryIndex);
+        public void HealAtInn() => TownManager.Instance?.HealAtInn();
+        public void BuyBuff(string buffId) => TownManager.Instance?.BuyBuff(buffId);
+        public void UseScroll(int memberIndex, int inventoryIndex) => TownManager.Instance?.UseScroll(memberIndex, inventoryIndex);
+        public void EquipItem(int memberIndex, int inventoryIndex) => TownManager.Instance?.EquipItem(memberIndex, inventoryIndex);
+        public void UnequipItem(int memberIndex, int slotIndex) => TownManager.Instance?.UnequipItem(memberIndex, slotIndex);
+        public void EquipSkill(int memberIndex, int learnedIndex) => TownManager.Instance?.EquipSkill(memberIndex, learnedIndex);
+        public void UnequipSkill(int memberIndex, int equippedIndex) => TownManager.Instance?.UnequipSkill(memberIndex, equippedIndex);
+        public void SpendAttributePoint(int memberIndex, int attributeIndex) => TownManager.Instance?.SpendAttributePoint(memberIndex, attributeIndex);
+        public void StartJourney() => TownManager.Instance?.StartJourney();
+
+        #endregion
+
+        #region Icons
+
+        /// <summary>Resolves a Sprite by catalog key (shared cache with UIBridge).</summary>
+        public static Sprite ResolveIcon(string key)
+        {
+            if (string.IsNullOrEmpty(key)) return null;
+            if (iconCache.TryGetValue(key, out var cached) && cached != null) return cached;
+
+            var catalog = IconCatalog.Instance;
+            var sprite = catalog != null ? catalog.Get(key) : null;
+            if (sprite != null) iconCache[key] = sprite;
+            return sprite;
+        }
+
+        private static void RegisterItemIcon(string key, Sprite sprite)
+        {
+            if (sprite != null && !iconCache.ContainsKey(key))
+                iconCache[key] = sprite;
+        }
+
+        public Sprite GetIcon(string key) => ResolveIcon(key);
+
+        #endregion
+    }
+}

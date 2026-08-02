@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d2e712c03aeb3ad4c9dc7fc9c112686d, type: 3}
+  m_Name: VfxCatalog
+  m_EditorClassIdentifier: Assembly-CSharp::ProjectDungeons.RPG.VfxCatalog
+  entries:
+  - key: earth
+    prefab: {fileID: 7907260701345176331, guid: d901313d00610f14981ccc932d3d95f7, type: 3}
+  - key: fire
+    prefab: {fileID: 5971203435228136222, guid: 3223bec477ea3f44eb28a6c62236e3da, type: 3}
+  - key: water
+    prefab: {fileID: 6426699771996326788, guid: e9e2c43baa7907e4cabcde0e77e62fa2, type: 3}
+  - key: air
+    prefab: {fileID: 3398366222349601506, guid: 3af328b9a7e29044bade7641dd722166, type: 3}
+  - key: heal
+    prefab: {fileID: 2987979887945417987, guid: 30311f0e7d5b3e04f9d1d9b728e6642c, type: 3}
+  - key: explosion
+    prefab: {fileID: 4830294202082529915, guid: 04e8b0b6ae02ffb419cc12f41626e4e5, type: 3}

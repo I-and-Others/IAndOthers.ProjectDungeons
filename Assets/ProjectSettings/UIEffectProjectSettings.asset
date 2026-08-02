@@ -8,19 +8,6 @@ ShaderVariantCollection:
   m_PrefabAsset: {fileID: 0}
   m_Name: ShaderVariants
   m_Shaders:
-  - first: {fileID: 4800000, guid: b875fa74fa43a4c48a44634d5f3e6d3d, type: 3}
-    second:
-      variants:
-      - keywords: SAMPLING_PIXELATION TONE_RETRO
-        passType: 0
-      - keywords: TRANSITION_BURN TRANSITION_COLOR_MULTIPLY_ADDITIVE
-        passType: 0
-      - keywords: TRANSITION_COLOR_MULTIPLY_ADDITIVE TRANSITION_DISSOLVE
-        passType: 0
-      - keywords: TRANSITION_COLOR_MULTIPLY_ADDITIVE TRANSITION_MELT
-        passType: 0
-      - keywords: TRANSITION_COLOR_MULTIPLY_ADDITIVE TRANSITION_SHINY
-        passType: 0
   - first: {fileID: 4800000, guid: 96246b1ead49a4c5a996fd477bc5a117, type: 3}
     second:
       variants:
@@ -93,6 +80,8 @@ ShaderVariantCollection:
       - keywords: EDGE_COLOR_REPLACE EDGE_SHINY TONE_SEPIA TRANSITION_COLOR_MULTIPLY TRANSITION_PATTERN
         passType: 0
       - keywords: EDGE_COLOR_REPLACE EDGE_SHINY TRANSITION_COLOR_MULTIPLY TRANSITION_PATTERN
+        passType: 0
+      - keywords: EDGE_SHINY
         passType: 0
       - keywords: SAMPLING_BLUR_DETAIL
         passType: 0
@@ -189,6 +178,19 @@ ShaderVariantCollection:
       - keywords: TRANSITION_CUTOFF
         passType: 0
       - keywords: TRANSITION_FADE
+        passType: 0
+  - first: {fileID: 4800000, guid: b875fa74fa43a4c48a44634d5f3e6d3d, type: 3}
+    second:
+      variants:
+      - keywords: SAMPLING_PIXELATION TONE_RETRO
+        passType: 0
+      - keywords: TRANSITION_BURN TRANSITION_COLOR_MULTIPLY_ADDITIVE
+        passType: 0
+      - keywords: TRANSITION_COLOR_MULTIPLY_ADDITIVE TRANSITION_DISSOLVE
+        passType: 0
+      - keywords: TRANSITION_COLOR_MULTIPLY_ADDITIVE TRANSITION_MELT
+        passType: 0
+      - keywords: TRANSITION_COLOR_MULTIPLY_ADDITIVE TRANSITION_SHINY
         passType: 0
 --- !u!114 &11400000
 MonoBehaviour:

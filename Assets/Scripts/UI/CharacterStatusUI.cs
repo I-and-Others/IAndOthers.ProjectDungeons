@@ -63,9 +63,9 @@ public class CharacterStatusUI : MonoBehaviour
         if (targetCharacter == null) return;
 
         // Update bars
-        healthBarFill.fillAmount = (float)targetCharacter.CurrentHealth / targetCharacter.data.maxHealth;
-        physicalArmorBarFill.fillAmount = (float)targetCharacter.CurrentPhysicalArmor / targetCharacter.data.maxPhysicalArmor;
-        magicalArmorBarFill.fillAmount = (float)targetCharacter.CurrentMagicArmor / targetCharacter.data.maxMagicArmor;
+        healthBarFill.fillAmount = (float)targetCharacter.CurrentHealth / targetCharacter.MaxHealth;
+        physicalArmorBarFill.fillAmount = (float)targetCharacter.CurrentPhysicalArmor / targetCharacter.MaxPhysicalArmor;
+        magicalArmorBarFill.fillAmount = (float)targetCharacter.CurrentMagicArmor / targetCharacter.MaxMagicArmor;
 
         // Update movement points text
         movementPointsText.text = $"{targetCharacter.MovementPoints}";
@@ -83,9 +83,9 @@ public class CharacterStatusUI : MonoBehaviour
         characterIcon.sprite = character.data.characterIcon;
 
         // Update bars
-        healthBarFill.fillAmount = (float)character.CurrentHealth / character.data.maxHealth;
-        physicalArmorBarFill.fillAmount = (float)character.CurrentPhysicalArmor / character.data.maxPhysicalArmor;
-        magicalArmorBarFill.fillAmount = (float)character.CurrentMagicArmor / character.data.maxMagicArmor;
+        healthBarFill.fillAmount = (float)character.CurrentHealth / character.MaxHealth;
+        physicalArmorBarFill.fillAmount = (float)character.CurrentPhysicalArmor / character.MaxPhysicalArmor;
+        magicalArmorBarFill.fillAmount = (float)character.CurrentMagicArmor / character.MaxMagicArmor;
 
         // Update movement points text
         movementPointsText.text = $"{character.MovementPoints}";

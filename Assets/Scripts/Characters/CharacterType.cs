@@ -1,6 +1,13 @@
 public enum CharacterType
 {
+    // Legacy (kept in order so existing assets keep their values)
     Knight,
     Archer,
-    Cleric
-} 
+    Cleric,
+
+    // New party classes
+    Rogue,
+    Mage,
+    Priest,
+    Warrior
+}

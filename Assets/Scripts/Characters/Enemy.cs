@@ -2,6 +2,7 @@ using UnityEngine;
 using System.Linq;
 using System.Collections.Generic;
 using Scripts.Entities.Class;
+using ProjectDungeons.RPG;
 
 public class Enemy : Character
 {
@@ -9,8 +10,9 @@ public class Enemy : Character
     private CharacterMovement movement;
     private EnemyData enemyData => (EnemyData)data;
 
-    private void Awake()
+    protected override void Awake()
     {
+        base.Awake();
         movement = GetComponent<CharacterMovement>();
     }
 
@@ -18,6 +20,24 @@ public class Enemy : Character
     {
         base.StartTurn();
         ExecuteTurn();
+    }
+
+    /// <summary>Equips the enemy's skill list after the base loadout is built.</summary>
+    public override void InitializeCharacter()
+    {
+        base.InitializeCharacter();
+        var enemyData = data as EnemyData;
+        if (enemyData != null && enemyData.skills != null)
+        {
+            var skills = new List<SkillDefinition>();
+            foreach (var skill in enemyData.skills)
+            {
+                if (skill == null) continue;
+                LearnSkill(skill);
+                if (skills.Count < MaxEquippedSkills) skills.Add(skill);
+            }
+            SetEquippedSkills(skills);
+        }
     }
 
     public void ExecuteTurn()
@@ -73,33 +93,71 @@ public class Enemy : Character
 
     private int ChooseSkill()
     {
-        // Try to use skills in priority order (skill2 > skill1 > basic attack)
-        if (CanUseSkill(2)) return 2;
-        if (CanUseSkill(1)) return 1;
-        if (CanUseSkill(0)) return 0;
-        return -1;
+        // Score every usable skill: prefer elemental skills that exploit the
+        // target's surface/status, and AoE skills that hit multiple heroes.
+        int bestIndex = -1;
+        int bestScore = -1;
+
+        int maxSkillIndex = Mathf.Min(MaxEquippedSkills, 2); // AI reads slots 1..2 (index 0 = basic)
+        for (int i = 0; i <= maxSkillIndex; i++)
+        {
+            if (!CanUseSkill(i)) continue;
+
+            int score = 1;
+            var skill = GetEquippedSkill(i - 1);
+
+            if (skill != null)
+            {
+                // Fire on oil surfaces explodes — very attractive
+                if (skill.element == SkillElement.Fire && targetCharacter != null &&
+                    targetCharacter.CurrentTile != null && targetCharacter.CurrentTile.surface == SurfaceType.Oil)
+                    score += 4;
+
+                // Lightning on wet/water targets deals double damage
+                if (skill.element == SkillElement.Air && targetCharacter != null &&
+                    (targetCharacter.HasStatus(StatusEffect.Wet) ||
+                     (targetCharacter.CurrentTile != null && targetCharacter.CurrentTile.surface == SurfaceType.Water)))
+                    score += 4;
+
+                // AoE skills are great when heroes cluster
+                if (skill.aoeRadius > 0 && targetCharacter != null)
+                {
+                    int hitCount = CountHeroesInRadius(targetCharacter.CurrentTile, skill.aoeRadius);
+                    if (hitCount >= 2) score += hitCount * 2;
+                }
+            }
+
+            if (score > bestScore)
+            {
+                bestScore = score;
+                bestIndex = i;
+            }
+        }
+
+        return bestIndex;
+    }
+
+    private int CountHeroesInRadius(HexCell center, int radius)
+    {
+        int count = 0;
+        foreach (var cell in CombatSystem.GetCellsInRadius(center, radius))
+        {
+            var occupant = CombatSystem.FindCharacterOn(cell);
+            if (occupant != null && !(occupant is Enemy) && !occupant.IsDead) count++;
+        }
+        return count;
     }
 
     private int GetSkillDamage(int skillIndex)
     {
-        switch (skillIndex)
-        {
-            case 0: return data.attackDamage;
-            case 1: return data.skill1Damage;
-            case 2: return data.skill2Damage;
-            default: return 0;
-        }
+        if (skillIndex == 0) return GetBasicAttackPower();
+        return GetSkillPower(GetEquippedSkill(skillIndex - 1));
     }
 
     private SkillType GetSkillType(int skillIndex)
     {
-        switch (skillIndex)
-        {
-            case 0: return data.attackType;
-            case 1: return data.skill1Type;
-            case 2: return data.skill2Type;
-            default: return SkillType.PhysicalAttack;
-        }
+        if (skillIndex == 0) return data.attackType;
+        return Character.GetSkillDamageType(GetEquippedSkill(skillIndex - 1));
     }
 
     private Character FindClosestHero()

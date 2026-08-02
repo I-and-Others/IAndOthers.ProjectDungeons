@@ -1,0 +1,264 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using ProjectDungeons.RPG;
+using UnityEditor;
+using UnityEngine;
+
+namespace ProjectDungeons.RPG.EditorTools
+{
+    /// <summary>
+    /// Editor tools for the icon catalog:
+    ///   - Rebuild Icon Catalog: scans 6000FantasyIcons + GUI_Parts, sets PNGs
+    ///     to Sprite import mode, and writes Assets/Resources/IconCatalog.asset
+    ///     with full-path keys plus short filename aliases.
+    ///   - Auto-Assign Icons: walks all SkillDefinition / Item / CharacterData
+    ///     assets and assigns icons by name matching against catalog keys.
+    /// </summary>
+    public static class IconCatalogBuilder
+    {
+        public const string CatalogPath = "Assets/Resources/IconCatalog.asset";
+
+        private static readonly string[] Roots =
+        {
+            "Assets/6000FantasyIcons",
+            "Assets/AssetPacks/GUI_Parts"
+        };
+
+        [MenuItem("Tools/Project Dungeons/Rebuild Icon Catalog")]
+        public static void RebuildCatalog()
+        {
+            string[] pngs = Array.Empty<string>();
+            foreach (var root in Roots)
+                pngs = Concat(pngs, Directory.GetFiles(root, "*.png", SearchOption.AllDirectories));
+
+            var entries = new List<IconCatalog.Entry>();
+            var seenShortNames = new HashSet<string>();
+
+            AssetDatabase.StartAssetEditing();
+            try
+            {
+                for (int i = 0; i < pngs.Length; i++)
+                {
+                    string assetPath = pngs[i].Replace('\\', '/');
+
+                    // Ensure the texture imports as a Sprite (required for UI Toolkit/UGUI)
+                    var importer = AssetImporter.GetAtPath(assetPath) as TextureImporter;
+                    if (importer != null && importer.textureType != TextureImporterType.Sprite)
+                    {
+                        importer.textureType = TextureImporterType.Sprite;
+                        importer.spriteImportMode = SpriteImportMode.Single;
+                        importer.SaveAndReimport();
+                    }
+
+                    var sprite = AssetDatabase.LoadAssetAtPath<Sprite>(assetPath);
+                    if (sprite == null) continue;
+
+                    string fullKey = BuildFullKey(assetPath);
+                    entries.Add(new IconCatalog.Entry { key = fullKey, sprite = sprite });
+
+                    string shortKey = BuildShortKey(assetPath);
+                    if (!string.IsNullOrEmpty(shortKey) && seenShortNames.Add(shortKey))
+                        entries.Add(new IconCatalog.Entry { key = shortKey, sprite = sprite });
+
+                    if ((i + 1) % 100 == 0)
+                        EditorUtility.DisplayProgressBar("Icon Catalog", $"Scanning {i + 1}/{pngs.Length}", (i + 1f) / pngs.Length);
+                }
+            }
+            finally
+            {
+                AssetDatabase.StopAssetEditing();
+                EditorUtility.ClearProgressBar();
+            }
+
+            var catalog = AssetDatabase.LoadAssetAtPath<IconCatalog>(CatalogPath);
+            if (catalog == null)
+            {
+                catalog = ScriptableObject.CreateInstance<IconCatalog>();
+                AssetDatabase.CreateAsset(catalog, CatalogPath);
+            }
+
+            catalog.SetEntries(entries);
+            EditorUtility.SetDirty(catalog);
+            AssetDatabase.SaveAssets();
+            AssetDatabase.Refresh();
+
+            Debug.Log($"[IconCatalog] Built {entries.Count} entries from {pngs.Length} files -> {CatalogPath}");
+        }
+
+        [MenuItem("Tools/Project Dungeons/Auto-Assign Icons To Assets")]
+        public static void AutoAssignIcons()
+        {
+            var catalog = AssetDatabase.LoadAssetAtPath<IconCatalog>(CatalogPath);
+            if (catalog == null)
+            {
+                Debug.LogError("[IconCatalog] Catalog not found. Run 'Rebuild Icon Catalog' first.");
+                return;
+            }
+
+            var keys = catalog.GetAllKeys();
+            int assigned = 0;
+
+            assigned += AssignForType<SkillDefinition>(catalog, keys, skill => SkillTokens(skill));
+            assigned += AssignForType<WeaponData>(catalog, keys, item => Tokenize(item.itemName));
+            assigned += AssignForType<ArmorData>(catalog, keys, item => Tokenize(item.itemName));
+            assigned += AssignForType<ConsumableData>(catalog, keys, item => Tokenize(item.itemName));
+            assigned += AssignForType<CharacterData>(catalog, keys, data => Tokenize(data.characterName));
+
+            AssetDatabase.SaveAssets();
+            Debug.Log($"[IconCatalog] Auto-assigned icons to {assigned} assets. Review unassigned assets in the inspector.");
+        }
+
+        #region Key Building
+
+        internal static string BuildFullKey(string assetPath)
+        {
+            foreach (var root in Roots)
+            {
+                if (assetPath.StartsWith(root, StringComparison.OrdinalIgnoreCase))
+                {
+                    string relative = assetPath.Substring(root.Length).TrimStart('/');
+                    // drop the file extension (keeps the directory path)
+                    int lastDot = relative.LastIndexOf('.');
+                    if (lastDot > 0)
+                        relative = relative.Substring(0, lastDot);
+                    return Sanitize(relative);
+                }
+            }
+            return Sanitize(Path.GetFileNameWithoutExtension(assetPath));
+        }
+
+        internal static string BuildShortKey(string assetPath)
+        {
+            return Sanitize(Path.GetFileNameWithoutExtension(assetPath));
+        }
+
+        /// <summary>Lowercases and maps non-alphanumeric characters to dots (collapsed).</summary>
+        internal static string Sanitize(string value)
+        {
+            var chars = new System.Text.StringBuilder(value.Length);
+            bool lastWasDot = false;
+            foreach (char c in value)
+            {
+                if (char.IsLetterOrDigit(c))
+                {
+                    chars.Append(char.ToLowerInvariant(c));
+                    lastWasDot = false;
+                }
+                else if (!lastWasDot)
+                {
+                    chars.Append('.');
+                    lastWasDot = true;
+                }
+            }
+            string result = chars.ToString().Trim('.');
+            return result;
+        }
+
+        #endregion
+
+        #region Auto-Assign
+
+        private static int AssignForType<T>(IconCatalog catalog, List<string> keys, Func<T, List<string>> tokenProvider) where T : UnityEngine.Object
+        {
+            int assigned = 0;
+            foreach (var guid in AssetDatabase.FindAssets($"t:{typeof(T).Name}"))
+            {
+                string path = AssetDatabase.GUIDToAssetPath(guid);
+                var asset = AssetDatabase.LoadAssetAtPath<T>(path);
+                if (asset == null) continue;
+
+                var serialized = new SerializedObject(asset);
+                var iconProp = serialized.FindProperty("icon");
+                if (iconProp == null || iconProp.objectReferenceValue != null) continue;
+
+                var tokens = tokenProvider(asset);
+                string bestKey = FindBestKey(keys, tokens);
+                if (bestKey == null) continue;
+
+                var sprite = catalog.Get(bestKey);
+                if (sprite == null) continue;
+
+                iconProp.objectReferenceValue = sprite;
+                serialized.ApplyModifiedPropertiesWithoutUndo();
+                EditorUtility.SetDirty(asset);
+                assigned++;
+            }
+            return assigned;
+        }
+
+        private static List<string> SkillTokens(SkillDefinition skill)
+        {
+            var tokens = Tokenize(skill.skillName);
+            // Element keywords widen the match surface for spells
+            switch (skill.element)
+            {
+                case SkillElement.Fire: tokens.AddRange(new[] { "fire", "flame", "burn", "ember", "blast" }); break;
+                case SkillElement.Water: tokens.AddRange(new[] { "water", "wave", "tide", "ice", "frost", "snow", "blizzard" }); break;
+                case SkillElement.Air: tokens.AddRange(new[] { "lightning", "thunder", "storm", "electric", "spark" }); break;
+                case SkillElement.Earth: tokens.AddRange(new[] { "earth", "rock", "stone", "quake", "boulder" }); break;
+                case SkillElement.Poison: tokens.AddRange(new[] { "poison", "venom", "toxic", "plague" }); break;
+                case SkillElement.Holy: tokens.AddRange(new[] { "holy", "heal", "light", "bless", "divine", "prayer" }); break;
+                case SkillElement.Shadow: tokens.AddRange(new[] { "shadow", "dark", "stealth", "assassin", "night" }); break;
+            }
+            return tokens;
+        }
+
+        private static List<string> Tokenize(string name)
+        {
+            var tokens = new List<string>();
+            if (string.IsNullOrEmpty(name)) return tokens;
+            foreach (var word in name.Split(new[] { ' ', '_', '-', '.' }, StringSplitOptions.RemoveEmptyEntries))
+            {
+                if (word.Length >= 3)
+                    tokens.Add(word.ToLowerInvariant());
+            }
+            return tokens;
+        }
+
+        /// <summary>
+        /// Scores every key against the tokens: each matching token adds 10
+        /// (longer tokens weigh more). Clean "nobg" variants are preferred,
+        /// background variants are penalized. Returns the best key or null.
+        /// </summary>
+        internal static string FindBestKey(List<string> keys, List<string> tokens)
+        {
+            if (keys == null || tokens == null || tokens.Count == 0) return null;
+
+            string best = null;
+            int bestScore = 0;
+
+            foreach (var key in keys)
+            {
+                int score = 0;
+                foreach (var token in tokens)
+                {
+                    if (key.Contains(token))
+                        score += Mathf.Min(20, 4 + token.Length);
+                }
+                if (score == 0) continue;
+
+                if (key.Contains("nobg")) score += 2;
+                if (key.Contains("withbackground") || key.Contains("standart")) score -= 3;
+
+                if (score > bestScore)
+                {
+                    bestScore = score;
+                    best = key;
+                }
+            }
+
+            return best;
+        }
+
+        #endregion
+
+        private static string[] Concat(string[] a, string[] b)
+        {
+            var result = new string[a.Length + b.Length];
+            Array.Copy(a, 0, result, 0, a.Length);
+            Array.Copy(b, 0, result, a.Length, b.Length);
+            return result;
+        }
+    }
+}

@@ -1,0 +1,22 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ffb4c36f3a9b6a64ab64cd789035ac55, type: 3}
+  m_Name: Plate Boots
+  m_EditorClassIdentifier: Assembly-CSharp::ProjectDungeons.RPG.ArmorData
+  itemId: arm_plate_boots
+  itemName: Plate Boots
+  icon: {fileID: 21300000, guid: ce7a6e264cc86ef45a379fd02a32af3c, type: 3}
+  category: 1
+  baseValue: 14
+  slot: 4
+  physicalArmor: 3
+  magicArmor: 2

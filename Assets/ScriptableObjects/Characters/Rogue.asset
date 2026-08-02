@@ -1,0 +1,60 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 519825a006f6d4a4ca05b6fa3ab5836f, type: 3}
+  m_Name: Rogue
+  m_EditorClassIdentifier: Assembly-CSharp::CharacterData
+  characterName: Rogue
+  characterType: 3
+  characterIcon: {fileID: 0}
+  characterPrefab: {fileID: 1005824932370710125, guid: 85c889674f6658a4fadbec8620514676, type: 3}
+  strength: 8
+  finesse: 14
+  intelligence: 8
+  constitution: 10
+  memory: 8
+  wits: 10
+  level: 1
+  experience: 0
+  startingSkills:
+  - {fileID: 11400000, guid: d99cfdd990a0713408b4ff230e8e7ff6, type: 2}
+  - {fileID: 11400000, guid: b69f7c37a4b432145a5bb1d6ac69ed80, type: 2}
+  - {fileID: 11400000, guid: 32fed40e552da9c489639f405a8bad18, type: 2}
+  startingEquipped:
+  - {fileID: 11400000, guid: d99cfdd990a0713408b4ff230e8e7ff6, type: 2}
+  - {fileID: 11400000, guid: b69f7c37a4b432145a5bb1d6ac69ed80, type: 2}
+  - {fileID: 11400000, guid: 32fed40e552da9c489639f405a8bad18, type: 2}
+  startingMainHand: {fileID: 11400000, guid: 848755245b95ecf429b11ee7f8d968e9, type: 2}
+  startingOffHand: {fileID: 11400000, guid: 5395485d3714f5543bff34e0644586a0, type: 2}
+  startingHead: {fileID: 11400000, guid: 327f6293d7421f34dac70601dd16bf17, type: 2}
+  startingChest: {fileID: 11400000, guid: d3279036c47b6b341892207aa20f817e, type: 2}
+  startingFeet: {fileID: 11400000, guid: 07bff815f7d200b42ae66e4139d01b82, type: 2}
+  maxHealth: 100
+  maxPhysicalArmor: 50
+  maxMagicArmor: 50
+  movementPoints: 4
+  initiative: 5
+  attackName: Attack
+  attackDamage: 8
+  attackType: 0
+  attackIcon: {fileID: 0}
+  skill1Name: 
+  skill1Damage: 0
+  skill1Type: 0
+  skill1Icon: {fileID: 0}
+  skill1ActionPointCost: 2
+  skill1Cooldown: 2
+  skill2Name: 
+  skill2Damage: 0
+  skill2Type: 0
+  skill2Icon: {fileID: 0}
+  skill2ActionPointCost: 2
+  skill2Cooldown: 3

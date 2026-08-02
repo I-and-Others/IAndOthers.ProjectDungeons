@@ -1,6 +1,7 @@
 using UnityEngine;
 using System.Collections.Generic;
 using System.Linq;
+using ProjectDungeons.RPG;
 
 [RequireComponent(typeof(Character))]
 public class CharacterMovement : MonoBehaviour
@@ -24,7 +25,9 @@ public class CharacterMovement : MonoBehaviour
     private void Start()
     {
         character = GetComponent<Character>();
-        character.InitializeCharacter();
+        // NOTE: character initialization is owned by the spawn flow
+        // (WorldSettingManager applies data + PartyMemberState). Do not call
+        // InitializeCharacter() here — it would wipe persisted state.
         characterAnimator = GetComponent<CharacterAnimator>();
         if (characterAnimator == null)
         {
@@ -57,27 +60,29 @@ public class CharacterMovement : MonoBehaviour
             return new List<HexCell>();
         }
 
+        // Dijkstra-style BFS honoring per-hex movement costs (ice/forest cost more)
         var reachable = new List<HexCell>();
-        var visited = new HashSet<HexCell>();
-        var queue = new Queue<(HexCell cell, int distance)>();
+        var bestCost = new Dictionary<HexCell, int>();
+        var queue = new Queue<(HexCell cell, int cost)>();
 
         queue.Enqueue((character.CurrentTile, 0));
-        visited.Add(character.CurrentTile);
+        bestCost[character.CurrentTile] = 0;
 
         while (queue.Count > 0)
         {
-            var (current, distance) = queue.Dequeue();
+            var (current, cost) = queue.Dequeue();
             reachable.Add(current);
 
-            if (distance >= character.MovementPoints) continue;
-
-            foreach (var neighbor in GetNeighbors(current))
+            foreach (var neighbor in HexGrid.GetNeighbors(current))
             {
-                if (!visited.Contains(neighbor) && IsWalkable(neighbor))
-                {
-                    visited.Add(neighbor);
-                    queue.Enqueue((neighbor, distance + 1));
-                }
+                if (!IsWalkable(neighbor)) continue;
+
+                int newCost = cost + neighbor.EffectiveMovementCost;
+                if (newCost > character.MovementPoints) continue;
+                if (bestCost.TryGetValue(neighbor, out int known) && known <= newCost) continue;
+
+                bestCost[neighbor] = newCost;
+                queue.Enqueue((neighbor, newCost));
             }
         }
 
@@ -91,34 +96,8 @@ public class CharacterMovement : MonoBehaviour
 
     private List<HexCell> GetNeighbors(HexCell cell)
     {
-        List<HexCell> neighbors = new List<HexCell>();
-        // Hex directions (axial coordinates)
-        Vector2Int[] directions = new Vector2Int[]
-        {
-            new Vector2Int(1, 0),   // Right
-            new Vector2Int(1, -1),  // Bottom Right
-            new Vector2Int(0, -1),  // Bottom Left
-            new Vector2Int(-1, 0),  // Left
-            new Vector2Int(-1, 1),  // Top Left
-            new Vector2Int(0, 1)    // Top Right
-        };
-
-        foreach (var dir in directions)
-        {
-            int neighborQ = cell.q + dir.x;
-            int neighborR = cell.r + dir.y;
-
-            // Find the hex at these coordinates
-            HexCell neighbor = FindObjectsOfType<HexCell>()
-                .FirstOrDefault(h => h.q == neighborQ && h.r == neighborR);
-
-            if (neighbor != null)
-            {
-                neighbors.Add(neighbor);
-            }
-        }
-
-        return neighbors;
+        // Fast static-registry lookup (was FindObjectsOfType per neighbor — O(n) hot path)
+        return HexGrid.GetNeighbors(cell);
     }
 
     private List<HexCell> FindPath(HexCell start, HexCell goal)
@@ -147,7 +126,7 @@ public class CharacterMovement : MonoBehaviour
             {
                 if (!IsWalkable(next)) continue;
 
-                int newCost = pathCosts[currentCell] + 1; // Assuming each step costs 1
+                int newCost = pathCosts[currentCell] + next.EffectiveMovementCost;
                 if (!pathCosts.ContainsKey(next) || newCost < pathCosts[next])
                 {
                     pathCosts[next] = newCost;
@@ -198,9 +177,12 @@ public class CharacterMovement : MonoBehaviour
             return;
         }
 
-        if (path.Count > character.MovementPoints)
+        // The path is only affordable if its total movement cost fits the budget
+        int totalCost = 0;
+        foreach (var cell in path) totalCost += cell.EffectiveMovementCost;
+        if (totalCost > character.MovementPoints)
         {
-            // Debug.Log($"Path too long: {path.Count} steps but only {character.MovementPoints} movement points available");
+            // Debug.Log($"Path too long: {totalCost} cost but only {character.MovementPoints} movement points available");
             return;
         }
 
@@ -224,29 +206,41 @@ public class CharacterMovement : MonoBehaviour
             characterAnimator.UpdateMoveDirection(moveDirection);
             yield return null;
             
-            // Debug.Log($"Moving to cell: {cell.q}, {cell.r}. Direction: {moveDirection}");
-            
             float distance = Vector3.Distance(startPos, targetPos);
+            float duration = Mathf.Max(0.05f, distance / moveSpeed);
+            float t = 0f;
             
-            while (Vector3.Distance(transform.position, targetPos) > 0.01f)
+            while (t < 1f)
             {
-                transform.position = Vector3.MoveTowards(transform.position, targetPos, moveSpeed * Time.deltaTime);
+                t += Time.deltaTime / duration;
+                float eased = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t));
+                transform.position = Vector3.Lerp(startPos, targetPos, eased);
                 characterAnimator.UpdateMovementSpeed(1f);
                 characterAnimator.UpdateMoveDirection(moveDirection);
                 yield return null;
             }
 
             transform.position = targetPos;
+
+            // Maintain hex occupancy
+            if (character.CurrentTile != null && character.CurrentTile.occupant == gameObject)
+                character.CurrentTile.occupant = null;
+            cell.occupant = gameObject;
             character.CurrentTile = cell;
-            character.MovementPoints--;
+            character.MovementPoints -= cell.EffectiveMovementCost;
+            
+            // Slippery surfaces (ice): chance to end movement early
+            if (cell.SlipChance > 0f && Random.value <= cell.SlipChance)
+            {
+                Debug.Log($"{character.data.characterName} slipped on the ice!");
+                break;
+            }
             
             // Notify camera of movement
             CameraController.Instance.OnCharacterMoved(character);
             
             GameManager.Instance.uiManager.UpdateCharacterInfo(character);
             SelectionManager.Instance.UpdateHighlights();
-            
-            yield return new WaitForSeconds(0.1f);
         }
 
         characterAnimator.UpdateMovementSpeed(0);

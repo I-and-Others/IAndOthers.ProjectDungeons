@@ -2,10 +2,51 @@ using UnityEngine;
 using System;
 using Scripts.Entities.Class;
 using System.Collections.Generic;
+using ProjectDungeons.RPG;
 
 public class Character : MonoBehaviour
 {
     public CharacterData data;
+
+    // Registry of all live characters (avoids FindObjectsOfType in hot paths)
+    private static readonly List<Character> allCharacters = new List<Character>();
+    public static IReadOnlyList<Character> All => allCharacters;
+
+    /// <summary>Active status effects (burn, wet, stun...).</summary>
+    public List<StatusEffectInstance> Statuses { get; } = new List<StatusEffectInstance>();
+
+    public bool HasStatus(StatusEffect effect) => Statuses.Exists(s => s.effect == effect);
+
+    public void AddStatus(StatusEffect effect, int duration, int intensity)
+    {
+        if (effect == StatusEffect.None) return;
+        var existing = Statuses.Find(s => s.effect == effect);
+        if (existing != null)
+        {
+            existing.remainingTurns = Mathf.Max(existing.remainingTurns, duration);
+            existing.intensity = Mathf.Max(existing.intensity, intensity);
+        }
+        else
+        {
+            Statuses.Add(new StatusEffectInstance { effect = effect, remainingTurns = duration, intensity = intensity });
+        }
+    }
+
+    /// <summary>Per-instance DOS2-style stat block (attributes, XP, gear modifiers).</summary>
+    public CharacterStats Stats { get; private set; }
+
+    /// <summary>Stats-only equipment (two weapon slots + three armor pieces).</summary>
+    public Equipment Equipment { get; set; }
+
+    // Skill knowledge & loadout (Phase 1 data model; execution lands in combat v2)
+    private readonly List<SkillDefinition> learnedSkills = new List<SkillDefinition>();
+    private readonly List<SkillDefinition> equippedSkills = new List<SkillDefinition>();
+
+    /// <summary>Every skill this character knows.</summary>
+    public IReadOnlyList<SkillDefinition> LearnedSkills => learnedSkills;
+
+    /// <summary>Skills currently equipped in the loadout (max <see cref="MaxEquippedSkills"/>).</summary>
+    public IReadOnlyList<SkillDefinition> EquippedSkills => equippedSkills;
     
     // Current stats with properties to handle UI updates
     private int currentHealth;
@@ -15,12 +56,9 @@ public class Character : MonoBehaviour
     private int currentMovementPoints;
     private int maxMovementPoints;  // Store the max movement points
     
-    // Skill cooldowns
-    private int skill1CurrentCooldown;
-    private int skill2CurrentCooldown;
-
-    // Add the private field for basic attack cooldown
+    // Skill cooldowns (index 0 = basic attack, equipped skills use the dictionary)
     private int basicAttackCurrentCooldown;
+    private readonly Dictionary<SkillDefinition, int> skillCooldowns = new Dictionary<SkillDefinition, int>();
 
     public bool IsDead { get; private set; }
 
@@ -36,30 +74,67 @@ public class Character : MonoBehaviour
 
     public int MaxMovementPoints => maxMovementPoints;  // Add getter for max movement points
 
+    // Progression passthrough to the DOS2-style stat block
+    public int Level => Stats != null ? Stats.Level : data != null ? data.level : 1;
+    public int XP => Stats != null ? Stats.Experience : 0;
+    public int XpToNextLevel => Stats != null ? Stats.XpToNextLevel : 1;
+    public int AttributePoints => Stats != null ? Stats.AttributePoints : 0;
+
+    public int ActionPoints
+    {
+        get => currentActionPoints;
+        set => currentActionPoints = Mathf.Clamp(value, 0, MaxActionPoints);
+    }
+
+    // Derived max stats come from the DOS2-style stat block
+    public int MaxHealth => Stats != null ? Stats.MaxVitality : data != null ? data.maxHealth : 1;
+    public int MaxPhysicalArmor => Stats != null ? Stats.TotalPhysicalArmor + data.maxPhysicalArmor : data.maxPhysicalArmor;
+    public int MaxMagicArmor => Stats != null ? Stats.TotalMagicArmor + data.maxMagicArmor : data.maxMagicArmor;
+    public int Initiative => Stats != null ? Stats.Initiative : data.initiative;
+    public int MaxActionPoints => Stats != null ? Stats.MaxActionPoints : 4;
+    public int MaxEquippedSkills => Stats != null ? Stats.MaxEquippedSkills : 3;
+
     // Public properties with UI update triggers
     public int CurrentHealth
     {
         get => currentHealth;
-        set => currentHealth = Mathf.Clamp(value, 0, data.maxHealth);
+        set => currentHealth = Mathf.Clamp(value, 0, MaxHealth);
     }
 
     public int CurrentPhysicalArmor
     {
         get => currentPhysicalArmor;
-        set => currentPhysicalArmor = Mathf.Clamp(value, 0, data.maxPhysicalArmor);
+        set => currentPhysicalArmor = Mathf.Clamp(value, 0, MaxPhysicalArmor);
     }
 
     public int CurrentMagicArmor
     {
         get => currentMagicArmor;
-        set => currentMagicArmor = Mathf.Clamp(value, 0, data.maxMagicArmor);
+        set => currentMagicArmor = Mathf.Clamp(value, 0, MaxMagicArmor);
     }
 
     private const int MOVEMENT_POINTS_PER_TURN = 2; // Now characters can only move 2 hexes per turn
 
-    void Awake()
+    protected virtual void Awake()
     {
         InitializeCharacter();
+    }
+
+    private void OnEnable()
+    {
+        // Registry lives in OnEnable so derived classes that define their own
+        // Awake (e.g. Enemy) cannot hide it.
+        if (!allCharacters.Contains(this)) allCharacters.Add(this);
+    }
+
+    private void OnDisable()
+    {
+        allCharacters.Remove(this);
+    }
+
+    private void OnDestroy()
+    {
+        allCharacters.Remove(this);
     }
 
     public virtual void Initialize(CharacterData characterData)
@@ -68,20 +143,49 @@ public class Character : MonoBehaviour
         InitializeCharacter();
     }
 
-    public void InitializeCharacter()
+    public virtual void InitializeCharacter()
     {
+        if (data == null)
+        {
+            Debug.LogWarning($"{name}: CharacterData is null, skipping initialization.", this);
+            return;
+        }
+
+        // Build a fresh per-instance stat block (never mutate the shared asset)
+        Stats = data.CreateStats();
+
+        // Equipment: keep existing gear if already initialized (runtime-safe), else apply starting gear
+        if (Equipment == null)
+        {
+            Equipment = new Equipment();
+            EquipStartingGear();
+        }
+        RefreshStatsFromEquipment();
+
+        // Apply the starting skill loadout from the data asset
+        learnedSkills.Clear();
+        equippedSkills.Clear();
+        foreach (var skill in data.startingSkills)
+        {
+            if (skill != null) learnedSkills.Add(skill);
+        }
+        foreach (var skill in data.startingEquipped)
+        {
+            if (skill != null && learnedSkills.Contains(skill) && equippedSkills.Count < MaxEquippedSkills)
+                equippedSkills.Add(skill);
+        }
+
         // Initialize all stats first
-        currentHealth = data.maxHealth;
-        currentPhysicalArmor = data.maxPhysicalArmor;
-        currentMagicArmor = data.maxMagicArmor;
+        currentHealth = MaxHealth;
+        currentPhysicalArmor = MaxPhysicalArmor;
+        currentMagicArmor = MaxMagicArmor;
         maxMovementPoints = data.movementPoints;
         currentMovementPoints = maxMovementPoints;
-        currentActionPoints = 4;
+        currentActionPoints = MaxActionPoints;
         
         // Initialize all cooldowns
         basicAttackCurrentCooldown = 0;
-        skill1CurrentCooldown = 0;
-        skill2CurrentCooldown = 0;
+        skillCooldowns.Clear();
 
         // Then update the properties to ensure proper clamping
         CurrentHealth = currentHealth;
@@ -90,99 +194,149 @@ public class Character : MonoBehaviour
         MovementPoints = currentMovementPoints;
     }
 
+    /// <summary>
+    /// Uses the skill at the given loadout index on a target. Index 0 is the
+    /// basic attack; indices 1+ map to <see cref="EquippedSkills"/>. Spends AP,
+    /// applies damage scaled by the skill's attribute, and puts the skill on
+    /// cooldown.
+    /// </summary>
     public void UseSkill(int skillIndex, Character target)
     {
-        switch (skillIndex)
-        {
-            case 0: // Basic attack
-                Debug.Log($"Using basic attack: {data.attackName}");
-                basicAttackCurrentCooldown = 1;
-                ApplyDamage(target, data.attackDamage, data.attackType);
-                break;
-            case 1:
-                Debug.Log($"Using skill 1: {data.skill1Name}");
-                skill1CurrentCooldown = data.skill1Cooldown;
-                ApplyDamage(target, data.skill1Damage, data.skill1Type);
-                break;
-            case 2:
-                Debug.Log($"Using skill 2: {data.skill2Name}");
-                skill2CurrentCooldown = data.skill2Cooldown;
-                ApplyDamage(target, data.skill2Damage, data.skill2Type);
-                break;
-        }
-    }
-
-    private void ApplyDamage(Character target, int amount, SkillType type)
-    {
         if (target == null) return;
-
-        switch (type)
-        {
-            case SkillType.PhysicalAttack:
-                if (target.CurrentPhysicalArmor > 0)
-                {
-                    target.CurrentPhysicalArmor -= amount;
-                    if (target.CurrentPhysicalArmor < 0)
-                    {
-                        target.CurrentHealth += target.CurrentPhysicalArmor; // Apply overflow damage to health
-                        target.CurrentPhysicalArmor = 0;
-                    }
-                }
-                else
-                {
-                    target.CurrentHealth -= amount;
-                }
-                break;
-
-            case SkillType.MagicalAttack:
-                if (target.CurrentMagicArmor > 0)
-                {
-                    target.CurrentMagicArmor -= amount;
-                    if (target.CurrentMagicArmor < 0)
-                    {
-                        target.CurrentHealth += target.CurrentMagicArmor; // Apply overflow damage to health
-                        target.CurrentMagicArmor = 0;
-                    }
-                }
-                else
-                {
-                    target.CurrentHealth -= amount;
-                }
-                break;
-
-            case SkillType.Heal:
-                target.CurrentHealth = Mathf.Min(target.CurrentHealth + amount, data.maxHealth);
-                break;
-
-            case SkillType.Debuff:
-                target.CurrentPhysicalArmor = Mathf.Max(0, target.CurrentPhysicalArmor - amount);
-                break;
-        }
-
-        // Log the damage application for debugging
-        Debug.Log($"{name} used {type} on {target.name} for {amount} damage/effect");
-
-        // Check for death
-        if (target.CurrentHealth <= 0)
-        {
-            target.Die();
-        }
-
-        // Trigger stat change event to update UI
-        EventManager.Instance.Trigger(GameEvents.ON_CHARACTER_STAT_INFO_CHANGED, this, EventArgs.Empty);
+        // Enemies resolve instantly — their turn ends right after the action.
+        UseSkillOnCell(skillIndex, target.CurrentTile, delayImpact: false);
     }
 
-    private void Die()
+    /// <summary>
+    /// Executes a skill (or basic attack) at a target hex through the combat
+    /// system: range check, AP spend, cooldown, attack animation, then a
+    /// short cast delay before the damage lands (impact timing). Pass
+    /// delayImpact:false for instant resolution (AI).
+    /// </summary>
+    public bool UseSkillOnCell(int skillIndex, HexCell targetCell, bool delayImpact = true)
     {
-        if (IsDead) return; // Prevent multiple deaths
+        if (targetCell == null || IsDead || CurrentTile == null) return false;
+        if (!CanUseSkill(skillIndex)) return false;
+
+        SkillDefinition skill = skillIndex == 0 ? null : GetEquippedSkill(skillIndex - 1);
+        int range = skillIndex == 0 ? 1 : skill.range;
+        if (HexDistance(CurrentTile, targetCell) > range) return false;
+
+        int apCost = GetSkillActionPointCost(skillIndex);
+        if (!TrySpendActionPoints(apCost)) return false;
+
+        if (skillIndex == 0)
+            basicAttackCurrentCooldown = 1;
+        else
+            skillCooldowns[skill] = skill.cooldown;
+
+        // Attack animation + impact timing
+        var animator = GetComponent<CharacterAnimator>();
+        if (animator != null && !IsDead) animator.PlayAttack();
+
+        float delay = skillIndex == 0 ? 0.35f : skill != null ? skill.castTime : 0.35f;
+        if (delayImpact && delay > 0f)
+            StartCoroutine(ExecuteSkillDelayed(skillIndex, targetCell, skill, delay));
+        else
+            ExecuteSkillNow(skillIndex, targetCell, skill);
+        return true;
+    }
+
+    private System.Collections.IEnumerator ExecuteSkillDelayed(int skillIndex, HexCell targetCell, SkillDefinition skill, float delay)
+    {
+        yield return new WaitForSeconds(delay);
+        ExecuteSkillNow(skillIndex, targetCell, skill);
+    }
+
+    private void ExecuteSkillNow(int skillIndex, HexCell targetCell, SkillDefinition skill)
+    {
+        if (IsDead || targetCell == null) return;
+        if (skillIndex == 0)
+            CombatSystem.ExecuteSkill(this, targetCell, null, GetBasicAttackPower());
+        else
+            CombatSystem.ExecuteSkill(this, targetCell, skill);
+    }
+
+    /// <summary>Axial hex distance between two cells.</summary>
+    public static int HexDistance(HexCell a, HexCell b)
+    {
+        if (a == null || b == null) return int.MaxValue;
+        return (Mathf.Abs(a.q - b.q)
+                + Mathf.Abs(a.q + a.r - b.q - b.r)
+                + Mathf.Abs(a.r - b.r)) / 2;
+    }
+
+    /// <summary>Basic attack power: weapon damage scaled by the weapon's attribute.</summary>
+    public int GetBasicAttackPower()
+    {
+        float baseDamage = data != null ? data.attackDamage : 5;
+        if (Equipment != null)
+        {
+            var weapon = Equipment.GetPrimaryWeapon();
+            if (weapon != null) baseDamage = weapon.baseDamage;
+        }
+        var scaling = Equipment != null && Equipment.GetPrimaryWeapon() != null
+            ? Equipment.GetPrimaryWeapon().scalingAttribute
+            : AttributeType.Strength;
+        return Mathf.Max(1, Mathf.RoundToInt(baseDamage * (Stats != null ? Stats.GetDamageMultiplier(scaling) : 1f)));
+    }
+
+    /// <summary>Skill power: basePower * (1 + 5% * scalingAttribute) — DOS2-style.</summary>
+    public int GetSkillPower(SkillDefinition skill)
+    {
+        if (skill == null) return 0;
+        return Mathf.Max(1, Mathf.RoundToInt(skill.basePower * (Stats != null ? Stats.GetDamageMultiplier(skill.scalingAttribute) : 1f)));
+    }
+
+    /// <summary>Which armor pool a skill hits (Physical => phys armor, elements => magic armor, Heal => heals).</summary>
+    public static SkillType GetSkillDamageType(SkillDefinition skill)
+    {
+        if (skill == null) return SkillType.PhysicalAttack;
+        if (skill.powerType == SkillPowerType.Heal) return SkillType.Heal;
+        return skill.element == SkillElement.Physical ? SkillType.PhysicalAttack : SkillType.MagicalAttack;
+    }
+
+    /// <summary>Spends action points if enough are available.</summary>
+    public bool TrySpendActionPoints(int cost)
+    {
+        if (cost < 0 || currentActionPoints < cost) return false;
+        currentActionPoints -= cost;
+        EventManager.Instance.Trigger(GameEvents.ON_CHARACTER_STAT_INFO_CHANGED, this, EventArgs.Empty);
+        return true;
+    }
+
+    /// <summary>
+    /// Explicit registry registration for headless tests/tools. In play mode
+    /// characters register themselves via OnEnable.
+    /// </summary>
+    public void RegisterInRegistry()
+    {
+        if (!allCharacters.Contains(this)) allCharacters.Add(this);
+    }
+
+    /// <summary>Kills the character (public so the combat system can resolve death).</summary>
+    public void Die()
+    {        if (IsDead) return; // Prevent multiple deaths
         
         IsDead = true;
+
+        // Free the hex
+        if (CurrentTile != null && CurrentTile.occupant == gameObject)
+            CurrentTile.occupant = null;
 
         // Play death animation if available
         CharacterAnimator animator = GetComponent<CharacterAnimator>();
         if (animator != null)
         {
             animator.Die();
+        }
+
+        // Fade the model out while the death animation plays (no rotation hack —
+        // the animator already handles the death pose)
+        Transform modelTransform = transform.childCount > 0 ? transform.GetChild(0) : null;
+        if (modelTransform != null)
+        {
+            StartCoroutine(FadeOutModel(modelTransform.gameObject));
         }
 
         // Disable character components but keep the GameObject
@@ -205,19 +359,9 @@ public class Character : MonoBehaviour
             outline.enabled = false;
         }
 
-        // Notify GameManager about death
-        GameManager.Instance.HandleCharacterDeath(this);
-
-        // Set a death visual state (e.g., make the character lie down or fade out)
-        Transform modelTransform = transform.GetChild(0); // Assuming the model is the first child
-        if (modelTransform != null)
-        {
-            // Rotate the model to lie down
-            modelTransform.localRotation = Quaternion.Euler(90, 0, 0);
-            
-            // Optional: Start a coroutine to fade out the model
-            StartCoroutine(FadeOutModel(modelTransform.gameObject));
-        }
+        // Notify GameManager about death (guarded for headless/tests)
+        if (GameManager.Instance != null)
+            GameManager.Instance.HandleCharacterDeath(this);
     }
 
     private System.Collections.IEnumerator FadeOutModel(GameObject model)
@@ -272,33 +416,169 @@ public class Character : MonoBehaviour
     public void StartTurn()
     {
         MovementPoints = maxMovementPoints;
-        
+        ActionPoints = MaxActionPoints;
+
+        // Tick DoTs/statuses; a stunned character loses their turn
+        bool stunned = CombatSystem.TickStatuses(this);
+        if (stunned)
+        {
+            ActionPoints = 0;
+            MovementPoints = 0;
+        }
+
         // Reduce cooldowns
         if (basicAttackCurrentCooldown > 0) basicAttackCurrentCooldown--;
-        if (skill1CurrentCooldown > 0) skill1CurrentCooldown--;
-        if (skill2CurrentCooldown > 0) skill2CurrentCooldown--;
+        foreach (var key in new List<SkillDefinition>(skillCooldowns.Keys))
+        {
+            skillCooldowns[key] = Mathf.Max(0, skillCooldowns[key] - 1);
+            if (skillCooldowns[key] <= 0) skillCooldowns.Remove(key);
+        }
     }
 
     public bool CanUseSkill(int skillNumber)
     {
+        if (IsDead) return false;
         if (skillNumber == 0) return currentActionPoints >= 2 && basicAttackCurrentCooldown <= 0;
-        if (skillNumber == 1) return currentActionPoints >= data.skill1ActionPointCost && skill1CurrentCooldown <= 0;
-        if (skillNumber == 2) return currentActionPoints >= data.skill2ActionPointCost && skill2CurrentCooldown <= 0;
-        return false;
+
+        SkillDefinition skill = GetEquippedSkill(skillNumber - 1);
+        if (skill == null) return false;
+        return currentActionPoints >= skill.apCost && GetSkillCooldown(skillNumber) <= 0;
     }
 
     public int GetSkillCooldown(int skillIndex)
     {
-        switch (skillIndex)
+        if (skillIndex == 0) return basicAttackCurrentCooldown;
+        SkillDefinition skill = GetEquippedSkill(skillIndex - 1);
+        return skill != null && skillCooldowns.TryGetValue(skill, out int cooldown) ? cooldown : 0;
+    }
+
+    /// <summary>The AP cost of the skill at a loadout index (2 for basic attack).</summary>
+    public int GetSkillActionPointCost(int skillIndex)
+    {
+        if (skillIndex == 0) return 2;
+        SkillDefinition skill = GetEquippedSkill(skillIndex - 1);
+        return skill != null ? skill.apCost : 0;
+    }
+
+    #region Skill Knowledge & Loadout
+    /// <summary>Adds a skill to the character's learned list (no duplicates).</summary>
+    public bool LearnSkill(SkillDefinition skill)
+    {
+        if (skill == null || learnedSkills.Contains(skill)) return false;
+        learnedSkills.Add(skill);
+        return true;
+    }
+
+    /// <summary>Replaces the learned skill list (state restore).</summary>
+    public void SetLearnedSkills(IEnumerable<SkillDefinition> skills)
+    {
+        learnedSkills.Clear();
+        if (skills == null) return;
+        foreach (var skill in skills)
         {
-            case 0:
-                return basicAttackCurrentCooldown;
-            case 1:
-                return skill1CurrentCooldown;
-            case 2:
-                return skill2CurrentCooldown;
-            default:
-                return 0;
+            if (skill != null && !learnedSkills.Contains(skill)) learnedSkills.Add(skill);
         }
     }
+
+    /// <summary>Replaces the equipped loadout, clamped to the slot cap (state restore).</summary>
+    public void SetEquippedSkills(IEnumerable<SkillDefinition> skills)
+    {
+        equippedSkills.Clear();
+        if (skills == null) return;
+        foreach (var skill in skills)
+        {
+            if (skill != null && learnedSkills.Contains(skill) && equippedSkills.Count < MaxEquippedSkills)
+                equippedSkills.Add(skill);
+        }
+    }
+
+    /// <summary>Restores vitals; -1 means full (state restore).</summary>
+    public void RestoreVitals(int health, int physicalArmor, int magicArmor)
+    {
+        CurrentHealth = health >= 0 ? health : MaxHealth;
+        CurrentPhysicalArmor = physicalArmor >= 0 ? physicalArmor : MaxPhysicalArmor;
+        CurrentMagicArmor = magicArmor >= 0 ? magicArmor : MaxMagicArmor;
+    }
+
+    /// <summary>Equips a learned skill into a free loadout slot.</summary>
+    public bool EquipSkill(SkillDefinition skill)
+    {
+        if (skill == null || !learnedSkills.Contains(skill)) return false;
+        if (equippedSkills.Contains(skill)) return true;
+        if (equippedSkills.Count >= MaxEquippedSkills) return false;
+        equippedSkills.Add(skill);
+        return true;
+    }
+
+    /// <summary>Removes a skill from the loadout (stays learned).</summary>
+    public bool UnequipSkill(SkillDefinition skill)
+    {
+        return equippedSkills.Remove(skill);
+    }
+
+    /// <summary>Returns the equipped skill at the given loadout index, or null.</summary>
+    public SkillDefinition GetEquippedSkill(int index)
+    {
+        return index >= 0 && index < equippedSkills.Count ? equippedSkills[index] : null;
+    }
+
+    #endregion
+
+    #region Progression
+
+    /// <summary>Adds experience; levels up as needed. Returns levels gained.</summary>
+    public int AddExperience(int amount)
+    {
+        if (Stats == null) return 0;
+        int levels = Stats.AddExperience(amount);
+        if (levels > 0)
+        {
+            // Level-ups fully restore vitals (fresh power, DOS2-style).
+            RestoreVitals(-1, -1, -1);
+        }
+        EventManager.Instance.Trigger(GameEvents.ON_CHARACTER_STAT_INFO_CHANGED, this, EventArgs.Empty);
+        return levels;
+    }
+
+    /// <summary>Spends one unspent attribute point on an attribute.</summary>
+    public bool SpendAttributePoint(AttributeType type)
+    {
+        if (Stats == null || !Stats.SpendAttributePoint(type)) return false;
+        EventManager.Instance.Trigger(GameEvents.ON_CHARACTER_STAT_INFO_CHANGED, this, EventArgs.Empty);
+        return true;
+    }
+
+    #endregion
+
+    #region Equipment
+
+    /// <summary>
+    /// Re-applies all gear stat modifiers to the stat block. Call after any
+    /// equip/unequip so derived stats (armor, damage, initiative...) update.
+    /// </summary>
+    public void RefreshStatsFromEquipment()
+    {
+        if (Stats == null || Equipment == null) return;
+        Stats.ClearModifiers();
+        foreach (var modifier in Equipment.GetAllModifiers())
+        {
+            Stats.AddModifier(modifier);
+        }
+    }
+
+    private void EquipStartingGear()
+    {
+        if (data.startingMainHand != null)
+            Equipment.EquipDirect(new ItemInstance { definition = data.startingMainHand, quality = ItemQuality.Common });
+        if (data.startingOffHand != null)
+            Equipment.EquipDirect(new ItemInstance { definition = data.startingOffHand, quality = ItemQuality.Common });
+        if (data.startingHead != null)
+            Equipment.EquipDirect(new ItemInstance { definition = data.startingHead, quality = ItemQuality.Common });
+        if (data.startingChest != null)
+            Equipment.EquipDirect(new ItemInstance { definition = data.startingChest, quality = ItemQuality.Common });
+        if (data.startingFeet != null)
+            Equipment.EquipDirect(new ItemInstance { definition = data.startingFeet, quality = ItemQuality.Common });
+    }
+
+    #endregion
 } 

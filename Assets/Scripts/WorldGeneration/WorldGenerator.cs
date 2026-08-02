@@ -1,6 +1,7 @@
 using UnityEngine;
 using System.Collections.Generic;
 using System.Linq;
+using ProjectDungeons.RPG;
 
 public class WorldGenerator : MonoBehaviour
 {
@@ -43,14 +44,28 @@ public class WorldGenerator : MonoBehaviour
         GenerateMap();
     }
 
+    /// <summary>Regenerates the map with the current radius setting.</summary>
+    public void GenerateMap()
+    {
+        GenerateMap(mapRadius);
+    }
+
+    /// <summary>Regenerates the map with a custom radius (battle maps, Phase 4).</summary>
+    public void GenerateMap(int radius)
+    {
+        mapRadius = Mathf.Max(3, radius);
+        GenerateMapInternal();
+    }
+
     public void ClearMap()
     {
         foreach (Transform child in transform)
             DestroyImmediate(child.gameObject);
         mapCells.Clear();
+        HexGrid.Clear();
     }
 
-    private void GenerateMap()
+    private void GenerateMapInternal()
     {
         ClearMap();
 
@@ -83,7 +98,7 @@ public class WorldGenerator : MonoBehaviour
                 int s = -q - r;
                 if (Mathf.Abs(s) <= mapRadius)
                 {
-                    GenerateHexAt(q, r);
+                    GenerateHexAt(q, r, rng);
                 }
             }
         }
@@ -97,7 +112,7 @@ public class WorldGenerator : MonoBehaviour
             GenerateMountainRanges();
     }
 
-    private void GenerateHexAt(int q, int r)
+    private void GenerateHexAt(int q, int r, System.Random rng)
     {
         Vector3 worldPos = AxialToWorldPosition(q, r);
         
@@ -105,8 +120,8 @@ public class WorldGenerator : MonoBehaviour
         float temperature = GetTemperature(q, r);
         float moisture = GetMoisture(q, r);
 
-        // Determine biome based on settings and noise values
-        BiomeDefinition biome = DetermineBiome(elevation, temperature, moisture);
+        // Determine biome based on settings and noise values (seeded RNG — reproducible maps)
+        BiomeDefinition biome = DetermineBiome(rng, elevation, temperature, moisture);
         
         // Instantiate hex
         GameObject hexGO = Instantiate(biome.prefab, worldPos, Quaternion.identity, transform);
@@ -117,13 +132,19 @@ public class WorldGenerator : MonoBehaviour
             cell = hexGO.AddComponent<HexCell>();
         
         cell.Initialize(q, r, biome.terrainType, biome.movementCost);
+        HexGrid.Register(cell);
         mapCells.Add(cell);
     }
 
-    private BiomeDefinition DetermineBiome(float elevation, float temperature, float moisture)
+    /// <summary>
+    /// Picks a biome from the distribution table using the SEEDED rng, so the
+    /// same seed always produces the same map.
+    /// </summary>
+    public BiomeDefinition DetermineBiome(System.Random rng, float elevation, float temperature, float moisture)
     {
         BiomeDefinition result = new BiomeDefinition();
-        
+        if (rng == null) rng = new System.Random();
+
         // First check if we should force water based on biome settings
         if (elevation < seaLevel || (biomeSettings.enableSeaBorder && GetDistanceFromMapEdge(0, 0) < biomeSettings.coastalBiomeWidth))
         {
@@ -169,11 +190,10 @@ public class WorldGenerator : MonoBehaviour
             weights[biome.biomeType] = weight;
             totalWeight += weight;
         }
-        
         // Normalize weights
         if (totalWeight > 0)
         {
-            float random = Random.value * totalWeight;
+            float random = (float)rng.NextDouble() * totalWeight;
             float currentSum = 0f;
             
             foreach (var kvp in weights)
@@ -322,6 +342,8 @@ public class WorldGenerator : MonoBehaviour
                 
                 mapCells.Remove(cell);
                 mapCells.Add(newCell);
+                HexGrid.Unregister(cell);
+                HexGrid.Register(newCell);
                 
                 DestroyImmediate(oldHex);
             }
@@ -359,6 +381,8 @@ public class WorldGenerator : MonoBehaviour
         // Update map cells list
         mapCells.Remove(cell);
         mapCells.Add(newCell);
+        HexGrid.Unregister(cell);
+        HexGrid.Register(newCell);
         
         // Destroy old hex
         DestroyImmediate(oldHex);
@@ -377,6 +401,8 @@ public class WorldGenerator : MonoBehaviour
         
         mapCells.Remove(cell);
         mapCells.Add(newCell);
+        HexGrid.Unregister(cell);
+        HexGrid.Register(newCell);
         
         DestroyImmediate(oldHex);
     }

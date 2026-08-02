@@ -1,0 +1,33 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a14737c0d8b86b14b823258e71b9a343, type: 3}
+  m_Name: Crippling Strike
+  m_EditorClassIdentifier: Assembly-CSharp::ProjectDungeons.RPG.SkillDefinition
+  skillId: rog_cripple
+  skillName: Crippling Strike
+  description: Hamstring the target, chilling its movement.
+  icon: {fileID: 21300000, guid: 3c6fa935e3bfb824abf52132bf9cfeef, type: 3}
+  apCost: 2
+  cooldown: 2
+  castTime: 0.55
+  range: 1
+  aoeRadius: 0
+  targetRule: 0
+  powerType: 0
+  basePower: 8
+  element: 0
+  scalingAttribute: 1
+  statusChance: 1
+  statusesApplied: 03000000i
+  surfaceApplied: 0
+  vfxKey: 
+  animTrigger: Attack

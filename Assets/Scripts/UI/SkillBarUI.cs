@@ -4,6 +4,7 @@ using TMPro;
 using System.Collections.Generic;
 using UnityEngine.InputSystem;
 using System.Linq;
+using ProjectDungeons.RPG;
 
 public class SkillBarUI : MonoBehaviour
 {
@@ -20,7 +21,14 @@ public class SkillBarUI : MonoBehaviour
     [SerializeField] private List<SkillButton> skillButtons;
     private Character currentCharacter;
     private int selectedSkillIndex = -1;
-    private const int SKILL_RANGE = 3; // 3 hex range for all skills for now
+
+    private int GetSelectedSkillRange()
+    {
+        if (currentCharacter == null) return 0;
+        if (selectedSkillIndex == 0) return 1; // basic attack
+        var skill = currentCharacter.GetEquippedSkill(selectedSkillIndex - 1);
+        return skill != null ? skill.range : 0;
+    }
 
     private void Start()
     {
@@ -65,12 +73,14 @@ public class SkillBarUI : MonoBehaviour
 
         // Basic Attack (Skill 0)
         skillButtons[0].skillIcon.sprite = character.data.attackIcon;
-        
-        // Skill 1
-        skillButtons[1].skillIcon.sprite = character.data.skill1Icon;
-        
-        // Skill 2
-        skillButtons[2].skillIcon.sprite = character.data.skill2Icon;
+
+        // Skills 1+ come from the equipped loadout
+        for (int i = 1; i < skillButtons.Count; i++)
+        {
+            var skill = character.GetEquippedSkill(i - 1);
+            skillButtons[i].skillIcon.sprite = skill != null ? skill.icon : null;
+            skillButtons[i].button.interactable = skill != null;
+        }
 
         UpdateCooldowns();
     }
@@ -122,7 +132,7 @@ public class SkillBarUI : MonoBehaviour
             skillButtons[skillIndex].selectionOverlay.enabled = true;
             
             // Update selection manager to show skill range
-            SelectionManager.Instance.SetSelectionMode(SelectionMode.TargetSelect, SKILL_RANGE);
+            SelectionManager.Instance.SetSelectionMode(SelectionMode.TargetSelect, GetSelectedSkillRange());
         }
     }
 
@@ -147,33 +157,18 @@ public class SkillBarUI : MonoBehaviour
         if (selectedSkillIndex == -1 || currentCharacter == null) return;
 
         // Check if target is in range
+        int range = GetSelectedSkillRange();
         int distance = HexDistance(currentCharacter.CurrentTile, targetCell);
-        if (distance > SKILL_RANGE)
+        if (distance > range)
         {
-            Debug.Log($"Target is too far! Distance: {distance}, Max Range: {SKILL_RANGE}");
+            Debug.Log($"Target is too far! Distance: {distance}, Max Range: {range}");
             return;
         }
 
-        // Find target character in the cell
-        Character targetCharacter = FindCharacterInCell(targetCell);
-        if (targetCharacter == null)
-        {
-            Debug.Log("No target found in selected cell");
-            return;
-        }
-
-        // Don't allow targeting self with damaging skills
-        if (targetCharacter == currentCharacter && 
-            (currentCharacter.data.attackType != SkillType.Heal && 
-             currentCharacter.data.skill1Type != SkillType.Heal && 
-             currentCharacter.data.skill2Type != SkillType.Heal))
-        {
-            Debug.Log("Cannot target self with damaging skills");
-            return;
-        }
+        // Let the combat system resolve targeting (enemy/ally/self rules, AoE, surfaces)
+        currentCharacter.UseSkillOnCell(selectedSkillIndex, targetCell);
 
         // Update cooldown and UI
-        currentCharacter.UseSkill(selectedSkillIndex, targetCharacter);
         UpdateCooldowns();
         
         // Reset selection
@@ -227,7 +222,7 @@ public class SkillBarUI : MonoBehaviour
             Debug.Log($"Selected skill {skillIndex}");
             // Show selection overlay for the selected skill
             skillButtons[skillIndex].selectionOverlay.enabled = true;
-            SelectionManager.Instance.SetSelectionMode(SelectionMode.TargetSelect, SKILL_RANGE);
+            SelectionManager.Instance.SetSelectionMode(SelectionMode.TargetSelect, GetSelectedSkillRange());
         }
     }
 

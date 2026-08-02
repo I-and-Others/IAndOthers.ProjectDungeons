@@ -101,6 +101,35 @@ public class CameraController : MonoBehaviour
         }
     }
 
+    /// <summary>Brief camera shake (heavy hits, explosions).</summary>
+    public void Shake(float intensity)
+    {
+        if (isShaking) return;
+        StartCoroutine(ShakeRoutine(intensity));
+    }
+
+    private bool isShaking;
+
+    private System.Collections.IEnumerator ShakeRoutine(float intensity)
+    {
+        isShaking = true;
+        Vector3 original = cameraTarget != null ? cameraTarget.position : transform.position;
+        float duration = 0.25f;
+        float elapsed = 0f;
+
+        while (elapsed < duration)
+        {
+            elapsed += Time.deltaTime;
+            float decay = 1f - (elapsed / duration);
+            Vector2 offset = Random.insideUnitCircle * intensity * decay;
+            cameraTarget.position = original + new Vector3(offset.x, 0f, offset.y);
+            yield return null;
+        }
+
+        if (cameraTarget != null) cameraTarget.position = original;
+        isShaking = false;
+    }
+
     private void OnCharactersSpawned(List<Character> characters)
     {
         if (characters.Count > 0)
