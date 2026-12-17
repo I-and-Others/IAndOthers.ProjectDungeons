@@ -15,7 +15,7 @@ MonoBehaviour:
   skillId: mag_oil_flask
   skillName: Tar Volley
   description: Hurl a flask of crude oil (AoE 1). Slows movement and primes massive Fire blasts!
-  icon: {fileID: 21300000, guid: 3beb6e96598257144b3d2dbb19e60ae5, type: 3}
+  icon: {fileID: 21300000, guid: a0fb8fc70a80f4544af715a0f8a77524, type: 3}
   apCost: 2
   cooldown: 2
   castTime: 0.45

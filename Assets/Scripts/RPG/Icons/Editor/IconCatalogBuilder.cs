@@ -126,14 +126,92 @@ namespace ProjectDungeons.RPG.EditorTools
             var keys = catalog.GetAllKeys();
             int assigned = 0;
 
-            assigned += AssignForType<SkillDefinition>(catalog, keys, skill => SkillTokens(skill));
+            assigned += AssignForType<SkillDefinition>(catalog, keys, skill => SkillTokens(skill), s => $"skill.{s.skillId}");
             assigned += AssignForType<WeaponData>(catalog, keys, item => Tokenize(item.itemName));
             assigned += AssignForType<ArmorData>(catalog, keys, item => Tokenize(item.itemName));
             assigned += AssignForType<ConsumableData>(catalog, keys, item => Tokenize(item.itemName));
-            assigned += AssignForType<CharacterData>(catalog, keys, data => Tokenize(data.characterName));
+            assigned += AssignForType<CharacterData>(catalog, keys, data => CharacterTokens(data), d => $"portrait.{d.characterName.ToLowerInvariant()}");
+
+            // Also materialize explicit alias keys ("skill.basic", all SkillLibrary skills, all Enemy/Hero portraits)
+            // directly into IconCatalog.asset so Town & Battle UIs never show text fallbacks.
+            var merged = new List<IconCatalog.Entry>(catalog.Entries);
+            AddOrUpdateAlias(merged, "skill.basic", ResolveAliasSprite(catalog, keys, "skill.swordattack", "iconset.equip.sword", "sword"));
+            foreach (CharacterType ct in new[] { CharacterType.Warrior, CharacterType.Rogue, CharacterType.Mage, CharacterType.Priest })
+            {
+                foreach (var skill in SkillLibrary.GetClassSkills(ct))
+                {
+                    if (skill == null) continue;
+                    string alias = $"skill.{skill.skillId}";
+                    var diskAsset = AssetDatabase.LoadAssetAtPath<SkillDefinition>($"Assets/ScriptableObjects/Skills/{skill.skillId}.asset");
+                    Sprite sp = diskAsset != null && diskAsset.icon != null ? diskAsset.icon : ResolveAliasSprite(catalog, keys, SkillTokens(skill).ToArray());
+                    AddOrUpdateAlias(merged, alias, sp);
+                }
+            }
+            foreach (var pair in PortraitFallbacks)
+            {
+                AddOrUpdateAlias(merged, $"portrait.{pair.Key}", ResolveAliasSprite(catalog, keys, pair.Value));
+            }
+            catalog.SetEntries(merged);
+            EditorUtility.SetDirty(catalog);
 
             AssetDatabase.SaveAssets();
-            Debug.Log($"[IconCatalog] Auto-assigned icons to {assigned} assets. Review unassigned assets in the inspector.");
+            Debug.Log($"[IconCatalog] Auto-assigned icons to {assigned} assets + aliases -> {merged.Count} catalog entries.");
+        }
+
+        private static readonly Dictionary<string, string[]> SkillOverrides = new Dictionary<string, string[]>
+        {
+            { "war_power_strike", new[] { "skill.swordattack", "sword" } },
+            { "war_cleave", new[] { "skill.cleave", "axe" } },
+            { "war_shield_bash", new[] { "tech.shieldattack", "shield1.nobg", "iconset.equip.shield" } },
+            { "war_whirlwind", new[] { "skill.swords", "tech.swords", "whirl" } },
+            { "war_execute", new[] { "skill.execute", "diamond.blade.nobg" } },
+            { "war_rend", new[] { "skill.swordmaster", "skill.swordattack", "bleed" } },
+            { "rog_throwing_knife", new[] { "throwingdarts.1.nobg", "knifedagger" } },
+            { "rog_flurry", new[] { "skill.daggerattack2", "skill.daggerattack", "knifedagger" } },
+            { "rog_poison_blade", new[] { "poison.claw.nobg", "tech.poison" } },
+            { "rog_venom_mist", new[] { "tech.poison", "poison.claw.nobg", "elixir" } },
+            { "rog_backstab", new[] { "assassinskill.01.backstab", "skill.daggerattack", "assassinsdagger" } },
+            { "rog_rupture", new[] { "assassinsdagger", "skill.sharpdagger" } },
+            { "rog_cripple", new[] { "skill.sharpdagger", "throwingdarts.1.nobg", "dagger" } },
+            { "mag_oil_flask", new[] { "oliveoil", "potion", "fireball" } },
+        };
+
+        private static readonly Dictionary<string, string[]> PortraitFallbacks = new Dictionary<string, string[]>
+        {
+            { "rogue", new[] { "assassin.nb", "iconset.role.assassin" } },
+            { "priest", new[] { "magicians.apprentice.nb", "iconset.role.priest" } },
+            { "mage", new[] { "elfmage.nb", "frostmage.nb", "iconset.role.wizard" } },
+            { "warrior", new[] { "boldwarrior.nb", "warrior.nb", "iconset.role.warrior" } },
+            { "dire bear", new[] { "animals.01.nobg", "animals.02.nobg", "creatures.01.nobg" } },
+            { "skeleton warrior", new[] { "undead.01.nobg", "undead.02.nobg" } },
+            { "skeleton rogue", new[] { "undead.02.nobg", "undead.01.nobg" } },
+            { "skeleton archer", new[] { "undead.03.nobg", "undead.04.nobg" } },
+            { "skeleton mage", new[] { "undead.04.nobg", "undead.03.nobg" } },
+        };
+
+        private static Sprite ResolveAliasSprite(IconCatalog catalog, List<string> keys, params string[] preferredKeysOrTokens)
+        {
+            foreach (var candidate in preferredKeysOrTokens)
+            {
+                var exact = catalog.Get(candidate);
+                if (exact != null) return exact;
+            }
+            string best = FindBestKey(keys, new List<string>(preferredKeysOrTokens));
+            return best != null ? catalog.Get(best) : null;
+        }
+
+        private static void AddOrUpdateAlias(List<IconCatalog.Entry> entries, string alias, Sprite sprite)
+        {
+            if (sprite == null || string.IsNullOrEmpty(alias)) return;
+            for (int i = 0; i < entries.Count; i++)
+            {
+                if (entries[i].key == alias)
+                {
+                    entries[i].sprite = sprite;
+                    return;
+                }
+            }
+            entries.Add(new IconCatalog.Entry { key = alias, sprite = sprite });
         }
 
         /// <summary>All icon roots resolved by name (missing folders are warned and skipped).</summary>
@@ -203,7 +281,7 @@ namespace ProjectDungeons.RPG.EditorTools
 
         #region Auto-Assign
 
-        private static int AssignForType<T>(IconCatalog catalog, List<string> keys, Func<T, List<string>> tokenProvider) where T : UnityEngine.Object
+        private static int AssignForType<T>(IconCatalog catalog, List<string> keys, Func<T, List<string>> tokenProvider, Func<T, string> overrideAliasProvider = null) where T : UnityEngine.Object
         {
             int assigned = 0;
             foreach (var guid in AssetDatabase.FindAssets($"t:{typeof(T).Name}"))
@@ -213,15 +291,24 @@ namespace ProjectDungeons.RPG.EditorTools
                 if (asset == null) continue;
 
                 var serialized = new SerializedObject(asset);
-                var iconProp = serialized.FindProperty("icon");
-                if (iconProp == null || iconProp.objectReferenceValue != null) continue;
+                var iconProp = serialized.FindProperty("icon") ?? serialized.FindProperty("characterIcon");
+                if (iconProp == null) continue;
+                if (iconProp.objectReferenceValue != null && overrideAliasProvider == null) continue;
 
-                var tokens = tokenProvider(asset);
-                string bestKey = FindBestKey(keys, tokens);
-                if (bestKey == null) continue;
+                Sprite sprite = null;
+                if (asset is SkillDefinition skill && SkillOverrides.TryGetValue(skill.skillId, out var skillPrefs))
+                    sprite = ResolveAliasSprite(catalog, keys, skillPrefs);
+                else if (asset is CharacterData cd && PortraitFallbacks.TryGetValue(cd.characterName.ToLowerInvariant(), out var portPrefs))
+                    sprite = ResolveAliasSprite(catalog, keys, portPrefs);
 
-                var sprite = catalog.Get(bestKey);
-                if (sprite == null) continue;
+                if (sprite == null && iconProp.objectReferenceValue == null)
+                {
+                    var tokens = tokenProvider(asset);
+                    string bestKey = FindBestKey(keys, tokens);
+                    if (bestKey != null) sprite = catalog.Get(bestKey);
+                }
+
+                if (sprite == null || iconProp.objectReferenceValue == sprite) continue;
 
                 iconProp.objectReferenceValue = sprite;
                 serialized.ApplyModifiedPropertiesWithoutUndo();
@@ -231,10 +318,19 @@ namespace ProjectDungeons.RPG.EditorTools
             return assigned;
         }
 
+        private static List<string> CharacterTokens(CharacterData data)
+        {
+            if (data != null && PortraitFallbacks.TryGetValue(data.characterName.ToLowerInvariant(), out var prefs))
+                return new List<string>(prefs);
+            return Tokenize(data != null ? data.characterName : "");
+        }
+
         private static List<string> SkillTokens(SkillDefinition skill)
         {
+            if (skill != null && SkillOverrides.TryGetValue(skill.skillId, out var prefs))
+                return new List<string>(prefs);
+
             var tokens = Tokenize(skill.skillName);
-            // Element keywords widen the match surface for spells
             switch (skill.element)
             {
                 case SkillElement.Fire: tokens.AddRange(new[] { "fire", "flame", "burn", "ember", "blast" }); break;
@@ -244,6 +340,7 @@ namespace ProjectDungeons.RPG.EditorTools
                 case SkillElement.Poison: tokens.AddRange(new[] { "poison", "venom", "toxic", "plague" }); break;
                 case SkillElement.Holy: tokens.AddRange(new[] { "holy", "heal", "light", "bless", "divine", "prayer" }); break;
                 case SkillElement.Shadow: tokens.AddRange(new[] { "shadow", "dark", "stealth", "assassin", "night" }); break;
+                default: tokens.AddRange(new[] { "sword", "dagger", "blade", "attack", "cleave", "shield" }); break;
             }
             return tokens;
         }

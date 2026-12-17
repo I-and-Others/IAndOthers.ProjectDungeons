@@ -15,7 +15,7 @@ MonoBehaviour:
   skillId: rog_rupture
   skillName: Rupture
   description: Tear open enemy defenses with a lethal finisher.
-  icon: {fileID: 21300000, guid: ea3614ca08fd37047bd1d002ec06d35c, type: 3}
+  icon: {fileID: 21300000, guid: fe5958508d938644da1b5f440679734d, type: 3}
   apCost: 3
   cooldown: 4
   castTime: 0.45

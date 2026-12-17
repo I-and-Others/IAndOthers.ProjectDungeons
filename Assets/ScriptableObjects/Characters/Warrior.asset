@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CharacterData
   characterName: Warrior
   characterType: 6
-  characterIcon: {fileID: 0}
+  characterIcon: {fileID: 21300000, guid: cbd4e8f578e498e4f84371577b645fae, type: 3}
   characterPrefab: {fileID: 2283711221953611619, guid: bb528b98c224a9e4995bd2a9e8d16092, type: 3}
   strength: 12
   finesse: 8

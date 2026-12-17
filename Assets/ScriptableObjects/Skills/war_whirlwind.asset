@@ -15,7 +15,7 @@ MonoBehaviour:
   skillId: war_whirlwind
   skillName: Whirlwind
   description: Spin wildly, damaging every enemy around you.
-  icon: {fileID: 21300000, guid: 09be85fdcfb7eb0479fb5cd2993de628, type: 3}
+  icon: {fileID: 21300000, guid: b2dfe90da0359874bbcb4a11f26103bb, type: 3}
   apCost: 3
   cooldown: 3
   castTime: 0.45

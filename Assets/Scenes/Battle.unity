@@ -15,18 +15,18 @@ RenderSettings:
   m_ObjectHideFlags: 0
   serializedVersion: 10
   m_Fog: 1
-  m_FogColor: {r: 0.1, g: 0.14, b: 0.2, a: 1}
+  m_FogColor: {r: 0.12, g: 0.17, b: 0.26, a: 1}
   m_FogMode: 3
-  m_FogDensity: 0.007
+  m_FogDensity: 0.0055
   m_LinearFogStart: 0
   m_LinearFogEnd: 300
-  m_AmbientSkyColor: {r: 0.28, g: 0.34, b: 0.44, a: 1}
-  m_AmbientEquatorColor: {r: 0.2, g: 0.21, b: 0.25, a: 1}
-  m_AmbientGroundColor: {r: 0.1, g: 0.1, b: 0.13, a: 1}
+  m_AmbientSkyColor: {r: 0.28, g: 0.36, b: 0.48, a: 1}
+  m_AmbientEquatorColor: {r: 0.22, g: 0.23, b: 0.28, a: 1}
+  m_AmbientGroundColor: {r: 0.11, g: 0.11, b: 0.14, a: 1}
   m_AmbientIntensity: 1
   m_AmbientMode: 1
   m_SubtractiveShadowColor: {r: 0.42, g: 0.478, b: 0.627, a: 1}
-  m_SkyboxMaterial: {fileID: 2100000, guid: d8b1157337e1eff40ada2b4c0500f3ac, type: 2}
+  m_SkyboxMaterial: {fileID: 2100000, guid: cc421da483ed06c49933077a621bff25, type: 2}
   m_HaloStrength: 0.5
   m_FlareStrength: 1
   m_FlareFadeSpeed: 3
@@ -1407,7 +1407,7 @@ MonoBehaviour:
   m_VolumeTrigger: {fileID: 0}
   m_VolumeFrameworkUpdateModeOption: 2
   m_RenderPostProcessing: 1
-  m_Antialiasing: 1
+  m_Antialiasing: 2
   m_AntialiasingQuality: 2
   m_StopNaN: 0
   m_Dithering: 0
@@ -5925,7 +5925,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   mapRadius: 8
   hexSize: 1.1547
-  useRandomSeed: 0
+  useRandomSeed: 1
   customSeed: 2092280446
   elevScale: 12
   tempScale: 15

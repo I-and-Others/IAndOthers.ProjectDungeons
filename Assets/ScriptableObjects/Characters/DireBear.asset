@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::EnemyData
   characterName: Dire Bear
   characterType: 0
-  characterIcon: {fileID: 0}
+  characterIcon: {fileID: 21300000, guid: c755ccf8c29933e449de90b89dafca97, type: 3}
   characterPrefab: {fileID: 5150533249896944994, guid: a39bb97546c9e8143bb6b8826fd047da, type: 3}
   strength: 14
   finesse: 7

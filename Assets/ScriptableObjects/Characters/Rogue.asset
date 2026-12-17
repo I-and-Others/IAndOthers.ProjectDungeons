@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CharacterData
   characterName: Rogue
   characterType: 3
-  characterIcon: {fileID: 0}
+  characterIcon: {fileID: 21300000, guid: 74073c46854ca2a498e1ac58633360d1, type: 3}
   characterPrefab: {fileID: 1005824932370710125, guid: 26378787f8d410a408a8ff99ed155e99, type: 3}
   strength: 8
   finesse: 14

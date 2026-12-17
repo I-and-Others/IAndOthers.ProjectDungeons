@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CharacterData
   characterName: Mage
   characterType: 4
-  characterIcon: {fileID: 0}
+  characterIcon: {fileID: 21300000, guid: 6aa39e9359426aa4cacb05d1af003698, type: 3}
   characterPrefab: {fileID: 2157009533924800307, guid: 66f1d71ed4a80184893883d6d5b7e11c, type: 3}
   strength: 8
   finesse: 8

@@ -15,12 +15,15 @@ namespace ProjectDungeons.RPG.EditorTools
     public static class VisualPolishSetup
     {
         private const string VolumeProfilePath = "Assets/Settings/DefaultVolumeProfile.asset";
-        private const string SkyboxPath = "Assets/AssetPacks/BOXOPHOBIC 1/Utils/Scene/Scene Skybox.mat";
+        private const string PcVolumeProfilePath = "Assets/Settings/PC_RPAsset_VolumeProfile.asset";
+        private const string SkyboxNightMatPath = "Assets/BOXOPHOBIC/Skybox Cubemap Extended/Demo/Materials/Skybox Cubemap Extended Night.mat";
+        private const string SkyboxDayMatPath = "Assets/BOXOPHOBIC/Skybox Cubemap Extended/Demo/Materials/Skybox Cubemap Extended Day.mat";
 
         [MenuItem("Tools/Project Dungeons/Apply URP Visual & Audio Polish")]
         public static void ApplyAll()
         {
-            var profile = ConfigureVolumeProfile();
+            var profile = ConfigureVolumeProfile(VolumeProfilePath);
+            ConfigureVolumeProfile(PcVolumeProfilePath);
             ApplyScenePolish("Assets/Scenes/Battle.unity", profile, isTown: false);
             ApplyScenePolish("Assets/Scenes/Town.unity", profile, isTown: true);
 
@@ -30,13 +33,13 @@ namespace ProjectDungeons.RPG.EditorTools
             Debug.Log("[VisualPolishSetup] URP PostFX, Skybox, Fog, Audio & Missing-Script cleanup applied to Battle & Town.");
         }
 
-        public static VolumeProfile ConfigureVolumeProfile()
+        public static VolumeProfile ConfigureVolumeProfile(string path = VolumeProfilePath)
         {
-            var profile = AssetDatabase.LoadAssetAtPath<VolumeProfile>(VolumeProfilePath);
+            var profile = AssetDatabase.LoadAssetAtPath<VolumeProfile>(path);
             if (profile == null)
             {
                 profile = ScriptableObject.CreateInstance<VolumeProfile>();
-                AssetDatabase.CreateAsset(profile, VolumeProfilePath);
+                AssetDatabase.CreateAsset(profile, path);
             }
 
             // Strip any stale/unknown test components (e.g. CopyPasteTestComponent2)
@@ -60,11 +63,11 @@ namespace ProjectDungeons.RPG.EditorTools
                 bloom = profile.Add<Bloom>(true);
             bloom.active = true;
             bloom.threshold.overrideState = true;
-            bloom.threshold.value = 1.05f;
+            bloom.threshold.value = 0.85f;
             bloom.intensity.overrideState = true;
-            bloom.intensity.value = 0.42f;
+            bloom.intensity.value = 0.65f;
             bloom.scatter.overrideState = true;
-            bloom.scatter.value = 0.65f;
+            bloom.scatter.value = 0.70f;
             bloom.highQualityFiltering.overrideState = true;
             bloom.highQualityFiltering.value = true;
 
@@ -72,19 +75,19 @@ namespace ProjectDungeons.RPG.EditorTools
                 color = profile.Add<ColorAdjustments>(true);
             color.active = true;
             color.postExposure.overrideState = true;
-            color.postExposure.value = 0.0f;
+            color.postExposure.value = 0.08f;
             color.contrast.overrideState = true;
-            color.contrast.value = 12f;
+            color.contrast.value = 16f;
             color.saturation.overrideState = true;
-            color.saturation.value = 12f;
+            color.saturation.value = 14f;
 
             if (!profile.TryGet<Vignette>(out var vignette))
                 vignette = profile.Add<Vignette>(true);
             vignette.active = true;
             vignette.intensity.overrideState = true;
-            vignette.intensity.value = 0.24f;
+            vignette.intensity.value = 0.28f;
             vignette.smoothness.overrideState = true;
-            vignette.smoothness.value = 0.42f;
+            vignette.smoothness.value = 0.45f;
 
             if (!profile.TryGet<WhiteBalance>(out var wb))
                 wb = profile.Add<WhiteBalance>(true);
@@ -108,17 +111,27 @@ namespace ProjectDungeons.RPG.EditorTools
             if (removedScripts > 0)
                 Debug.Log($"[VisualPolishSetup] Removed {removedScripts} missing script component(s) in {scenePath}");
 
-            // Ensure Main Camera enables URP post-processing
+            // Ensure Main Camera enables URP post-processing + HDR + SMAA
             var mainCam = Camera.main;
             if (mainCam != null)
             {
+                mainCam.allowHDR = true;
                 var camData = mainCam.GetUniversalAdditionalCameraData();
                 if (camData != null)
                 {
                     camData.renderPostProcessing = true;
-                    camData.antialiasing = AntialiasingMode.FastApproximateAntialiasing;
+                    camData.antialiasing = AntialiasingMode.SubpixelMorphologicalAntiAliasing;
                     EditorUtility.SetDirty(camData);
                 }
+            }
+
+            // Ensure WorldGenerator uses random seed on every Battle start
+            var worldGen = Object.FindAnyObjectByType<WorldGenerator>();
+            if (worldGen != null)
+            {
+                worldGen.useRandomSeed = true;
+                worldGen.hexSize = 1.1547f;
+                EditorUtility.SetDirty(worldGen);
             }
 
             // Ensure PostFX Volume uses our calibrated DefaultVolumeProfile
@@ -146,20 +159,20 @@ namespace ProjectDungeons.RPG.EditorTools
                 }
             }
 
-            // Skybox & Atmospheric Fog (balanced dark-fantasy twilight procedural skybox)
-            var skyMat = GetOrCreateTwilightSkybox();
+            // Skybox & Atmospheric Fog using BOXOPHOBIC Polyverse Skies Cubemap
+            var skyMat = GetOrCreateAtmosphereSkybox(isTown);
             if (skyMat != null)
                 RenderSettings.skybox = skyMat;
 
             RenderSettings.ambientMode = AmbientMode.Trilight;
-            RenderSettings.ambientSkyColor = new Color(0.28f, 0.34f, 0.44f);
-            RenderSettings.ambientEquatorColor = new Color(0.20f, 0.21f, 0.25f);
-            RenderSettings.ambientGroundColor = new Color(0.10f, 0.10f, 0.13f);
+            RenderSettings.ambientSkyColor = isTown ? new Color(0.36f, 0.44f, 0.56f) : new Color(0.28f, 0.36f, 0.48f);
+            RenderSettings.ambientEquatorColor = new Color(0.22f, 0.23f, 0.28f);
+            RenderSettings.ambientGroundColor = new Color(0.11f, 0.11f, 0.14f);
 
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.ExponentialSquared;
-            RenderSettings.fogColor = isTown ? new Color(0.14f, 0.17f, 0.24f) : new Color(0.10f, 0.14f, 0.20f);
-            RenderSettings.fogDensity = isTown ? 0.008f : 0.007f;
+            RenderSettings.fogColor = isTown ? new Color(0.18f, 0.24f, 0.35f) : new Color(0.12f, 0.17f, 0.26f);
+            RenderSettings.fogDensity = isTown ? 0.006f : 0.0055f;
 
             // Ensure SoundEffectsManager exists in scene
             if (Object.FindAnyObjectByType<SoundEffectsManager>() == null)
@@ -169,28 +182,32 @@ namespace ProjectDungeons.RPG.EditorTools
             EditorSceneManager.SaveScene(scene);
         }
 
-        private static Material GetOrCreateTwilightSkybox()
+        private static Material GetOrCreateAtmosphereSkybox(bool isTown)
         {
-            const string path = "Assets/Materials/FantasyTwilightSkybox.mat";
+            // Prefer BOXOPHOBIC Polyverse Skies cubemap materials already present in Assets/BOXOPHOBIC
+            var mat = AssetDatabase.LoadAssetAtPath<Material>(isTown ? SkyboxDayMatPath : SkyboxNightMatPath);
+            if (mat != null) return mat;
+
+            const string fallbackPath = "Assets/Materials/FantasyTwilightSkybox.mat";
             if (!AssetDatabase.IsValidFolder("Assets/Materials"))
                 AssetDatabase.CreateFolder("Assets", "Materials");
 
             var shader = Shader.Find("Skybox/Procedural");
-            if (shader == null) return AssetDatabase.LoadAssetAtPath<Material>(SkyboxPath);
+            if (shader == null) return null;
 
-            var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
+            mat = AssetDatabase.LoadAssetAtPath<Material>(fallbackPath);
             if (mat == null)
             {
                 mat = new Material(shader);
-                AssetDatabase.CreateAsset(mat, path);
+                AssetDatabase.CreateAsset(mat, fallbackPath);
             }
             mat.shader = shader;
-            mat.SetFloat("_SunSize", 0.03f);
-            mat.SetFloat("_SunSizeConvergence", 5f);
-            mat.SetFloat("_AtmosphereThickness", 0.85f);
-            mat.SetColor("_SkyTint", new Color(0.16f, 0.22f, 0.35f));
-            mat.SetColor("_GroundColor", new Color(0.08f, 0.10f, 0.15f));
-            mat.SetFloat("_Exposure", 0.65f);
+            mat.SetFloat("_SunSize", 0.04f);
+            mat.SetFloat("_SunSizeConvergence", 6f);
+            mat.SetFloat("_AtmosphereThickness", 1.0f);
+            mat.SetColor("_SkyTint", new Color(0.22f, 0.34f, 0.52f));
+            mat.SetColor("_GroundColor", new Color(0.09f, 0.12f, 0.18f));
+            mat.SetFloat("_Exposure", 0.85f);
             EditorUtility.SetDirty(mat);
             return mat;
         }

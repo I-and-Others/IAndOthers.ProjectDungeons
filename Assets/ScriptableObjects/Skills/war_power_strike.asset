@@ -15,7 +15,7 @@ MonoBehaviour:
   skillId: war_power_strike
   skillName: Power Strike
   description: A heavy blow that smashes through physical armor.
-  icon: {fileID: 21300000, guid: 3c6fa935e3bfb824abf52132bf9cfeef, type: 3}
+  icon: {fileID: 21300000, guid: 2406b729f63eb2d4d8e145f3d5487394, type: 3}
   apCost: 2
   cooldown: 2
   castTime: 0.45

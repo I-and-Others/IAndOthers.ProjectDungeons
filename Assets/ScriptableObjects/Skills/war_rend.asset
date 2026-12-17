@@ -15,7 +15,7 @@ MonoBehaviour:
   skillId: war_rend
   skillName: Rend
   description: A crippling wound that chills the target.
-  icon: {fileID: 0}
+  icon: {fileID: 21300000, guid: e7342492b74a03540a5c4e4d803515c9, type: 3}
   apCost: 2
   cooldown: 2
   castTime: 0.45

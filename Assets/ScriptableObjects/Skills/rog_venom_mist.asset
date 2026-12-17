@@ -15,7 +15,7 @@ MonoBehaviour:
   skillId: rog_venom_mist
   skillName: Venom Mist
   description: Shatter a toxic vial to create a Poison surface & cloud. Explodes if ignited!
-  icon: {fileID: 21300000, guid: 79c97206e29f0c842a09f80f3511b9dd, type: 3}
+  icon: {fileID: 21300000, guid: 52c53308f4e71ad44b68a9118e610307, type: 3}
   apCost: 2
   cooldown: 3
   castTime: 0.45

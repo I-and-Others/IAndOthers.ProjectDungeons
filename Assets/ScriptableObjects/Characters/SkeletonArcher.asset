@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::EnemyData
   characterName: Skeleton Archer
   characterType: 0
-  characterIcon: {fileID: 0}
+  characterIcon: {fileID: 21300000, guid: 46e8285f7d23af34c9609f228d6ed9c7, type: 3}
   characterPrefab: {fileID: 788716169245137346, guid: a0f72f053f4872d49a56cf4dd874a419, type: 3}
   strength: 7
   finesse: 11

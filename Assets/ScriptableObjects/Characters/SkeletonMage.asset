@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::EnemyData
   characterName: Skeleton Mage
   characterType: 0
-  characterIcon: {fileID: 0}
+  characterIcon: {fileID: 21300000, guid: 594fc1c3ac148ec478e94ff70833eb92, type: 3}
   characterPrefab: {fileID: 2458538378776071249, guid: e152a3f048abfeb4d871ae372d65c336, type: 3}
   strength: 6
   finesse: 8

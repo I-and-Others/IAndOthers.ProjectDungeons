@@ -15,7 +15,7 @@ MonoBehaviour:
   skillId: rog_cripple
   skillName: Crippling Strike
   description: Hamstring the target, chilling its movement.
-  icon: {fileID: 21300000, guid: 3c6fa935e3bfb824abf52132bf9cfeef, type: 3}
+  icon: {fileID: 21300000, guid: d3295ae224639494088c18ce50202d4e, type: 3}
   apCost: 2
   cooldown: 2
   castTime: 0.45

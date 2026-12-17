@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::EnemyData
   characterName: Skeleton Warrior
   characterType: 0
-  characterIcon: {fileID: 0}
+  characterIcon: {fileID: 21300000, guid: 54c48de05d7faca41a1d1309dcf3de45, type: 3}
   characterPrefab: {fileID: 6649055680142965127, guid: 68132705534f70a4d9f704e838dd4b4f, type: 3}
   strength: 11
   finesse: 8

@@ -15,7 +15,7 @@ MonoBehaviour:
   skillId: war_shield_bash
   skillName: Shield Bash
   description: Bash the target with your shield, stunning it.
-  icon: {fileID: 21300000, guid: 834c6a65515360b41ac2ad52c4cfa5a1, type: 3}
+  icon: {fileID: 21300000, guid: af09fd380e269c54da8ea599b6494919, type: 3}
   apCost: 2
   cooldown: 3
   castTime: 0.45

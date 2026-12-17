@@ -322,6 +322,14 @@ namespace ProjectDungeons.RPG.EditorTools
             // Direct field assignment (no SerializedObject), then dirty + save.
             worldSettings.heroesToSpawn = new[] { rogue, priest, mage, warrior };
 
+            var worldGen = Object.FindAnyObjectByType<WorldGenerator>();
+            if (worldGen != null)
+            {
+                worldGen.useRandomSeed = true;
+                worldGen.hexSize = 1.1547f;
+                EditorUtility.SetDirty(worldGen);
+            }
+
             if (enemies != null && enemies.Count > 0)
             {
                 var enemyList = new List<EnemyData>();
@@ -421,11 +429,11 @@ namespace ProjectDungeons.RPG.EditorTools
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene, ProjectDungeonsOneJSSetup.TownScenePath);
 
-            // Register both scenes in Build Settings (SceneManager.LoadScene by name)
+            // Register Town as index 0 (Main Menu + Sanctuary entry), Battle as index 1
             EditorBuildSettings.scenes = new[]
             {
-                new EditorBuildSettingsScene(ProjectDungeonsOneJSSetup.BattlePath, true),
-                new EditorBuildSettingsScene(ProjectDungeonsOneJSSetup.TownScenePath, true)
+                new EditorBuildSettingsScene(ProjectDungeonsOneJSSetup.TownScenePath, true),
+                new EditorBuildSettingsScene(ProjectDungeonsOneJSSetup.BattlePath, true)
             };
 
             // OneJS scaffold for the town UI
@@ -518,6 +526,21 @@ namespace ProjectDungeons.RPG.EditorTools
             PlaceTownAsset(hub.transform, $"{hexRoot}/decoration/nature/trees_A_large.fbx", "Tree_NE", new Vector3(7.0f, 0f, 4.5f), 110f, 1.2f);
             PlaceTownAsset(hub.transform, $"{hexRoot}/decoration/nature/trees_A_cut.fbx", "Tree_SW", new Vector3(-6.8f, 0f, -4.6f), 65f, 1.2f);
             PlaceTownAsset(hub.transform, $"{hexRoot}/decoration/nature/trees_A_cut.fbx", "Tree_SE", new Vector3(6.8f, 0f, -4.6f), -35f, 1.2f);
+
+            // Stylized Ocean surrounding the town island
+            var waterMat = HexTileCatalogBuilder.GetOrCreateWaterMaterial();
+            if (waterMat != null)
+            {
+                var sea = GameObject.CreatePrimitive(PrimitiveType.Plane);
+                sea.name = "TownOceanSea";
+                sea.transform.SetParent(hub.transform, false);
+                sea.transform.position = new Vector3(0f, -0.22f, 0f);
+                sea.transform.localScale = new Vector3(14f, 1f, 14f);
+                var col = sea.GetComponent<Collider>();
+                if (col != null) Object.DestroyImmediate(col);
+                var ren = sea.GetComponent<Renderer>();
+                if (ren != null) ren.sharedMaterial = waterMat;
+            }
         }
 
         private static void PlaceTownAsset(Transform parent, string fbxPath, string name, Vector3 pos, float yaw, float scale)

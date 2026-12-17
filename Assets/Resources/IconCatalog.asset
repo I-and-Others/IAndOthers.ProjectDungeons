@@ -2449,3 +2449,75 @@ MonoBehaviour:
     sprite: {fileID: 21300000, guid: bb4affc5d15974677a155f3f417ebcfa, type: 3}
   - key: title.flag.01.shadow.yellow
     sprite: {fileID: 21300000, guid: bb4affc5d15974677a155f3f417ebcfa, type: 3}
+  - key: skill.basic
+    sprite: {fileID: 21300000, guid: 2406b729f63eb2d4d8e145f3d5487394, type: 3}
+  - key: skill.war_power_strike
+    sprite: {fileID: 21300000, guid: 2406b729f63eb2d4d8e145f3d5487394, type: 3}
+  - key: skill.war_cleave
+    sprite: {fileID: 21300000, guid: dd09d3da9e7062043b0db50b850d8cd9, type: 3}
+  - key: skill.war_shield_bash
+    sprite: {fileID: 21300000, guid: af09fd380e269c54da8ea599b6494919, type: 3}
+  - key: skill.war_whirlwind
+    sprite: {fileID: 21300000, guid: b2dfe90da0359874bbcb4a11f26103bb, type: 3}
+  - key: skill.war_execute
+    sprite: {fileID: 21300000, guid: 49be648b444fdd84b94689611b3b42b3, type: 3}
+  - key: skill.war_rend
+    sprite: {fileID: 21300000, guid: e7342492b74a03540a5c4e4d803515c9, type: 3}
+  - key: skill.rog_throwing_knife
+    sprite: {fileID: 21300000, guid: d0c5183aa4f091d4bb70ccd82c1a6930, type: 3}
+  - key: skill.rog_flurry
+    sprite: {fileID: 21300000, guid: 19b40a61e2c7b9a4285e67b71169934c, type: 3}
+  - key: skill.rog_poison_blade
+    sprite: {fileID: 21300000, guid: caac7b525bc13284f881b482dacdd872, type: 3}
+  - key: skill.rog_venom_mist
+    sprite: {fileID: 21300000, guid: 52c53308f4e71ad44b68a9118e610307, type: 3}
+  - key: skill.rog_backstab
+    sprite: {fileID: 21300000, guid: 445df5fb26b5352478559ffcbdad28f3, type: 3}
+  - key: skill.rog_rupture
+    sprite: {fileID: 21300000, guid: fe5958508d938644da1b5f440679734d, type: 3}
+  - key: skill.rog_cripple
+    sprite: {fileID: 21300000, guid: d3295ae224639494088c18ce50202d4e, type: 3}
+  - key: skill.mag_fireball
+    sprite: {fileID: 21300000, guid: bd80af1d94af81b4992afdb376e2f0f9, type: 3}
+  - key: skill.mag_water_bolt
+    sprite: {fileID: 21300000, guid: 04844f0ddcefb3344902fcac7b1c3d93, type: 3}
+  - key: skill.mag_lightning_bolt
+    sprite: {fileID: 21300000, guid: 82f946e94b74ab742a290f30420e7e13, type: 3}
+  - key: skill.mag_oil_flask
+    sprite: {fileID: 21300000, guid: a0fb8fc70a80f4544af715a0f8a77524, type: 3}
+  - key: skill.mag_flame_touch
+    sprite: {fileID: 21300000, guid: 2e7906fb8b137c54981ff469f86f37ba, type: 3}
+  - key: skill.mag_blizzard
+    sprite: {fileID: 21300000, guid: b4b661cc392860146b23f4f12efd7d70, type: 3}
+  - key: skill.mag_shock
+    sprite: {fileID: 21300000, guid: 82f946e94b74ab742a290f30420e7e13, type: 3}
+  - key: skill.pri_heal
+    sprite: {fileID: 21300000, guid: 7124baf92844f08409878b1cdc480a9c, type: 3}
+  - key: skill.pri_smite
+    sprite: {fileID: 21300000, guid: 7124baf92844f08409878b1cdc480a9c, type: 3}
+  - key: skill.pri_cleanse
+    sprite: {fileID: 21300000, guid: 7124baf92844f08409878b1cdc480a9c, type: 3}
+  - key: skill.pri_holy_light
+    sprite: {fileID: 21300000, guid: 7124baf92844f08409878b1cdc480a9c, type: 3}
+  - key: skill.pri_condemn
+    sprite: {fileID: 21300000, guid: 7124baf92844f08409878b1cdc480a9c, type: 3}
+  - key: skill.pri_banish
+    sprite: {fileID: 21300000, guid: 7124baf92844f08409878b1cdc480a9c, type: 3}
+  - key: portrait.rogue
+    sprite: {fileID: 21300000, guid: 74073c46854ca2a498e1ac58633360d1, type: 3}
+  - key: portrait.priest
+    sprite: {fileID: 21300000, guid: 413dc8abcc0a24c4cba9a9898db71170, type: 3}
+  - key: portrait.mage
+    sprite: {fileID: 21300000, guid: 6aa39e9359426aa4cacb05d1af003698, type: 3}
+  - key: portrait.warrior
+    sprite: {fileID: 21300000, guid: cbd4e8f578e498e4f84371577b645fae, type: 3}
+  - key: portrait.dire bear
+    sprite: {fileID: 21300000, guid: c755ccf8c29933e449de90b89dafca97, type: 3}
+  - key: portrait.skeleton warrior
+    sprite: {fileID: 21300000, guid: 54c48de05d7faca41a1d1309dcf3de45, type: 3}
+  - key: portrait.skeleton rogue
+    sprite: {fileID: 21300000, guid: 54e2e5f98036ab944abdc46bd3ff6002, type: 3}
+  - key: portrait.skeleton archer
+    sprite: {fileID: 21300000, guid: 46e8285f7d23af34c9609f228d6ed9c7, type: 3}
+  - key: portrait.skeleton mage
+    sprite: {fileID: 21300000, guid: 594fc1c3ac148ec478e94ff70833eb92, type: 3}
