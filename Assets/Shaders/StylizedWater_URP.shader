@@ -2,14 +2,15 @@ Shader "ProjectDungeons/StylizedWater_URP"
 {
     Properties
     {
-        _ShallowColor ("Shallow Color", Color) = (0.10, 0.56, 0.78, 0.90)
-        _DeepColor    ("Deep Color", Color)    = (0.04, 0.20, 0.42, 0.96)
-        _FoamColor    ("Foam / Crest Color", Color) = (0.76, 0.93, 1.0, 0.65)
-        _WaveSpeed    ("Wave Speed", Float)    = 0.45
-        _WaveScale    ("Wave Scale", Float)    = 0.16
-        _WaveHeight   ("Vertex Wave Height", Float) = 0.025
-        _FoamThreshold("Foam Threshold", Range(0.5, 0.98)) = 0.80
-        _FresnelPower ("Fresnel Power", Range(1.0, 6.0)) = 3.2
+        _ShallowColor  ("Shallow Color", Color) = (0.09, 0.46, 0.62, 0.92)
+        _MidColor      ("Mid Ocean Color", Color) = (0.05, 0.27, 0.46, 0.96)
+        _DeepColor     ("Deep Horizon Color", Color) = (0.04, 0.14, 0.28, 1.0)
+        _FoamColor     ("Foam / Specular Tint", Color) = (0.82, 0.95, 1.0, 0.55)
+        _WaveSpeed     ("Wave Speed", Float) = 0.35
+        _WaveScale     ("Wave Scale", Float) = 0.42
+        _WaveHeight    ("Vertex Wave Height", Float) = 0.02
+        _SparklePower  ("Sun Sparkle Power", Range(16.0, 256.0)) = 128.0
+        _FresnelPower  ("Fresnel Power", Range(1.0, 6.0)) = 3.5
     }
 
     SubShader
@@ -17,7 +18,7 @@ Shader "ProjectDungeons/StylizedWater_URP"
         Tags
         {
             "RenderType" = "Transparent"
-            "Queue" = "Transparent"
+            "Queue" = "Transparent-10"
             "RenderPipeline" = "UniversalPipeline"
         }
 
@@ -54,19 +55,20 @@ Shader "ProjectDungeons/StylizedWater_URP"
 
             CBUFFER_START(UnityPerMaterial)
                 half4 _ShallowColor;
+                half4 _MidColor;
                 half4 _DeepColor;
                 half4 _FoamColor;
                 float _WaveSpeed;
                 float _WaveScale;
                 float _WaveHeight;
-                float _FoamThreshold;
+                float _SparklePower;
                 float _FresnelPower;
             CBUFFER_END
 
             float Hash21(float2 p)
             {
-                p = frac(p * float2(123.34, 456.21));
-                p += dot(p, p + 45.32);
+                p = frac(p * float2(127.1, 311.7));
+                p += dot(p, p + 34.5);
                 return frac(p.x * p.y);
             }
 
@@ -75,7 +77,6 @@ Shader "ProjectDungeons/StylizedWater_URP"
                 float2 i = floor(p);
                 float2 f = frac(p);
                 float2 u = f * f * (3.0 - 2.0 * f);
-
                 float a = Hash21(i);
                 float b = Hash21(i + float2(1.0, 0.0));
                 float c = Hash21(i + float2(0.0, 1.0));
@@ -83,14 +84,18 @@ Shader "ProjectDungeons/StylizedWater_URP"
                 return lerp(lerp(a, b, u.x), lerp(c, d, u.x), u.y);
             }
 
-            float FbmWave(float2 p, float t)
+            // Crisp 3-octave stylized water ripple (no blobby low-frequency patches)
+            float WaterFbm(float2 p, float t)
             {
-                float2 shift = float2(t * 0.42, -t * 0.31);
-                float n1 = ValueNoise(p + shift);
-                // Rotate second octave by ~37 degrees to eliminate any grid alignment
-                float2 rotP = float2(p.x * 0.8 - p.y * 0.6, p.x * 0.6 + p.y * 0.8) * 1.85;
-                float n2 = ValueNoise(rotP - shift * 1.25);
-                return n1 * 0.62 + n2 * 0.38;
+                float v = 0.0;
+                float amp = 0.52;
+                float2 shift = float2(t * 0.45, -t * 0.28);
+                v += ValueNoise(p + shift) * amp;
+                p = float2(p.x * 0.8 - p.y * 0.6, p.x * 0.6 + p.y * 0.8) * 1.95;
+                v += ValueNoise(p - shift * 1.35) * (amp * 0.55);
+                p = float2(p.x * 0.6 - p.y * 0.8, p.x * 0.8 + p.y * 0.6) * 2.05;
+                v += ValueNoise(p + shift * 1.75) * (amp * 0.28);
+                return v;
             }
 
             Varyings vert(Attributes IN)
@@ -101,8 +106,9 @@ Shader "ProjectDungeons/StylizedWater_URP"
 
                 if (IN.normalOS.y > 0.4)
                 {
-                    float offset = sin(worldPos.x * 0.75 + t * 1.8) * cos(worldPos.z * 0.65 - t * 1.3) * _WaveHeight;
-                    worldPos.y += offset;
+                    float w1 = sin(worldPos.x * 0.85 + t * 1.7) * cos(worldPos.z * 0.75 - t * 1.2);
+                    float w2 = sin((worldPos.x - worldPos.z) * 1.3 - t * 2.1) * 0.4;
+                    worldPos.y += (w1 + w2) * _WaveHeight;
                 }
 
                 OUT.worldPos = worldPos;
@@ -115,40 +121,47 @@ Shader "ProjectDungeons/StylizedWater_URP"
             half4 frag(Varyings IN) : SV_Target
             {
                 float t = _Time.y * _WaveSpeed;
-                float2 uvA = IN.worldPos.xz * _WaveScale;
-                float2 uvB = IN.worldPos.xz * (_WaveScale * 1.45) + float2(11.3, -7.7);
+                float2 wp = IN.worldPos.xz;
+                float dist = length(wp);
 
-                float nA = FbmWave(uvA, t);
-                float nB = FbmWave(uvB, -t * 0.8);
-                float combined = saturate(nA * 0.55 + nB * 0.45);
+                // Dual scrolled ripple normals for crisp stylized wavelets
+                float h0 = WaterFbm(wp * _WaveScale, t);
+                float hx = WaterFbm((wp + float2(0.18, 0.0)) * _WaveScale, t);
+                float hz = WaterFbm((wp + float2(0.0, 0.18)) * _WaveScale, t);
+                float h2 = WaterFbm(wp * (_WaveScale * 1.65) + float2(9.2, -5.4), -t * 0.85);
 
-                // Lacy caustic / shimmer ridge instead of grid dots
-                float ridge = 1.0 - abs(nA - nB) * 2.2;
-                float caustic = smoothstep(_FoamThreshold - 0.08, _FoamThreshold + 0.06, ridge) * 0.32;
+                // Fine delicate caustic web (subtle, never giant blobs)
+                float ridge = 1.0 - abs(h0 - h2) * 3.8;
+                float nearMask = 1.0 - smoothstep(10.0, 42.0, dist);
+                float caustic = smoothstep(0.76, 0.94, ridge) * 0.22 * lerp(0.10, 1.0, nearMask);
 
-                // Subtle distance damping so far ocean stays serene instead of noisy
-                float dist = length(IN.worldPos.xz);
-                float nearMask = 1.0 - smoothstep(18.0, 95.0, dist);
-                caustic *= lerp(0.18, 1.0, nearMask);
+                // Gentle island coastal turquoise halo
+                float shallowMask = 1.0 - smoothstep(8.0, 26.0, dist);
+                half3 waterCol = lerp(_DeepColor.rgb, _MidColor.rgb, 1.0 - smoothstep(14.0, 68.0, dist));
+                waterCol = lerp(waterCol, _ShallowColor.rgb, saturate(shallowMask * 0.85 + h0 * 0.18));
 
-                float3 n = normalize(IN.worldNormal + float3((nA - 0.5) * 0.14, 0.0, (nB - 0.5) * 0.14));
+                // Subtle ripple normal for sun glints & sky reflection
+                float3 rippleN = normalize(IN.worldNormal + float3((h0 - hx) * 1.35, 0.0, (h0 - hz) * 1.35));
                 float3 viewDir = normalize(_WorldSpaceCameraPos - IN.worldPos);
-                float fresnel = pow(1.0 - saturate(dot(n, viewDir)), _FresnelPower);
+                float fresnel = pow(1.0 - saturate(dot(rippleN, viewDir)), _FresnelPower);
 
                 Light mainLight = GetMainLight();
                 float3 halfVec = normalize(mainLight.direction + viewDir);
-                float spec = pow(saturate(dot(n, halfVec)), 72.0) * 0.42;
+                float spec = pow(saturate(dot(rippleN, halfVec)), _SparklePower) * 0.65;
+                float broadSpec = pow(saturate(dot(rippleN, halfVec)), 18.0) * 0.10;
 
-                half4 baseCol = lerp(_DeepColor, _ShallowColor, saturate(combined * 0.72 + nearMask * 0.18));
-                half3 finalRgb = baseCol.rgb + _FoamColor.rgb * (caustic * _FoamColor.a + spec) + fresnel * half3(0.14, 0.30, 0.46);
+                half3 skyRefl = unity_FogColor.rgb * 1.25;
+                half3 finalRgb = waterCol;
+                finalRgb = lerp(finalRgb, skyRefl, fresnel * 0.42);
+                finalRgb += _FoamColor.rgb * (caustic * _FoamColor.a + broadSpec) + mainLight.color * spec;
 
-                // Smooth fade toward horizon atmospheric haze on far ocean edges
-                float horizonFade = smoothstep(55.0, 145.0, dist);
-                finalRgb = lerp(finalRgb, half3(0.16, 0.32, 0.48), horizonFade * 0.65);
+                // Seamless blend into fog/horizon color so there is ZERO harsh ocean edge
+                float horizonFade = smoothstep(32.0, 108.0, dist);
+                finalRgb = lerp(finalRgb, unity_FogColor.rgb, horizonFade);
                 finalRgb = MixFog(finalRgb, IN.fogCoord);
 
-                float alpha = lerp(baseCol.a, 0.0, smoothstep(115.0, 165.0, dist));
-                return half4(finalRgb, saturate(alpha));
+                float alpha = lerp(0.95, 1.0, horizonFade);
+                return half4(finalRgb, alpha);
             }
             ENDHLSL
         }

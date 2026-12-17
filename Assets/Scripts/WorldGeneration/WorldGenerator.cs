@@ -99,19 +99,17 @@ public class WorldGenerator : MonoBehaviour
                 entry.isRiver,
                 entry.isImpassable);
 
-            // Stack KayKit hex_grass_bottom beneath elevated tiles so cliffs have solid sides
+            // Stack KayKit hex_grass_bottom beneath elevated tiles so cliffs have solid gap-free sides
             if (entry.elevation > 0 && catalog != null)
             {
                 var bottomPrefab = catalog.GetTile(WfcTileKind.GrassBottom);
                 if (bottomPrefab != null)
                 {
-                    // Bottom mesh is 1.0 unit tall (minY=-1, maxY=0). Stack at y=0 and +0.5 if needed
-                    int stacks = Mathf.CeilToInt(baseY);
+                    int stacks = Mathf.Max(1, Mathf.CeilToInt(baseY / 0.85f) + 1);
                     for (int s = 0; s < stacks; s++)
                     {
-                        float stackY = baseY - (s + 1) * 1.0f;
-                        // Avoid sinking far below water floor
-                        if (stackY < -0.5f) stackY = -0.5f;
+                        float stackY = baseY - (s + 1) * 0.85f;
+                        if (stackY < -0.55f) stackY = -0.55f;
                         var under = Instantiate(bottomPrefab, new Vector3(worldPos.x, stackY, worldPos.z), rot, hexGO.transform);
                         under.name = $"CliffBase_{s}";
                     }

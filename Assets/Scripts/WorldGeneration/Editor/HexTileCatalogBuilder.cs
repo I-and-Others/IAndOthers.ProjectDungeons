@@ -8,14 +8,19 @@ namespace ProjectDungeons.RPG.EditorTools
 {
     /// <summary>
     /// Generates URP-ready prefabs with MeshCollider + HexCell + Hex Layer (7)
-    /// from KayKit Medieval Hexagon Pack FBXs and builds Resources/HexTileCatalog.asset.
+    /// from KayKit Medieval Hexagon Pack FBXs, applies the lush emerald fantasy
+    /// terrain palette material, and builds Resources/HexTileCatalog.asset.
     /// </summary>
     public static class HexTileCatalogBuilder
     {
         public const string CatalogPath = "Assets/Resources/HexTileCatalog.asset";
+        public const string LushPaletteTexPath = "Assets/Art/Environment/hexagons_medieval_lush.png";
+        public const string LushTerrainMatPath = "Assets/Materials/Environment/HexTerrain_URP.mat";
+
         private const string PrefabOutDir = "Assets/Prefabs/World/WFC";
         private const string TilesRoot = "Assets/AssetPacks/KayKit_Medieval_Hexagon_Pack_1.0_FREE/tiles";
         private const string DecoRoot = "Assets/AssetPacks/KayKit_Medieval_Hexagon_Pack_1.0_FREE/decoration";
+        private const string SourcePalettePath = "Assets/AssetPacks/KayKit_Medieval_Hexagon_Pack_1.0_FREE/tiles/base/hexagons_medieval.png";
         private const int HexLayer = 7;
 
         [MenuItem("Tools/Project Dungeons/Rebuild Hex Tile Catalog")]
@@ -24,6 +29,9 @@ namespace ProjectDungeons.RPG.EditorTools
             EnsureFolder("Assets/Resources");
             EnsureFolder("Assets/Prefabs/World");
             EnsureFolder(PrefabOutDir);
+
+            var terrainMat = GetOrCreateLushTerrainMaterial();
+            var waterMat = GetOrCreateWaterMaterial();
 
             var tileMap = new (WfcTileKind kind, string relPath, bool walkableCollider)[]
             {
@@ -62,7 +70,7 @@ namespace ProjectDungeons.RPG.EditorTools
             var tileEntries = new List<HexTileCatalog.TileEntry>();
             foreach (var (kind, relPath, addHexCell) in tileMap)
             {
-                var prefab = BuildTilePrefab($"{TilesRoot}/{relPath}", $"wfc_{kind}", addHexCell);
+                var prefab = BuildTilePrefab($"{TilesRoot}/{relPath}", $"wfc_{kind}", addHexCell, terrainMat, waterMat, kind);
                 if (prefab != null)
                     tileEntries.Add(new HexTileCatalog.TileEntry { kind = kind, prefab = prefab });
             }
@@ -70,12 +78,12 @@ namespace ProjectDungeons.RPG.EditorTools
             var propMap = new (WfcPropKind kind, string relPath, bool isBarrel)[]
             {
                 (WfcPropKind.TreesLarge, "nature/trees_A_large.fbx", false),
-                (WfcPropKind.TreesCut, "nature/trees_A_cut.fbx", false),
+                (WfcPropKind.TreesCut, "nature/trees_B_large.fbx", false),
                 (WfcPropKind.HillTrees, "nature/hills_A_trees.fbx", false),
                 (WfcPropKind.MountainGrassTrees, "nature/mountain_A_grass_trees.fbx", false),
                 (WfcPropKind.RockSmall, "nature/rock_single_A.fbx", false),
                 (WfcPropKind.Ruins, "../buildings/neutral/building_destroyed.fbx", false),
-                (WfcPropKind.Fence, "../buildings/neutral/fence_wood_straight.fbx", false),
+                (WfcPropKind.Fence, "../buildings/neutral/fence_stone_straight.fbx", false),
                 (WfcPropKind.OilBarrel, "props/barrel.fbx", true),
                 (WfcPropKind.PoisonBarrel, "props/barrel.fbx", true),
                 (WfcPropKind.WaterBarrel, "props/bucket_water.fbx", true),
@@ -87,7 +95,7 @@ namespace ProjectDungeons.RPG.EditorTools
                 string fbxPath = Path.GetFullPath($"{DecoRoot}/{relPath}").Replace('\\', '/');
                 int idx = fbxPath.IndexOf("Assets/");
                 if (idx >= 0) fbxPath = fbxPath.Substring(idx);
-                var prefab = BuildPropPrefab(fbxPath, $"prop_{kind}", isBarrel);
+                var prefab = BuildPropPrefab(fbxPath, $"prop_{kind}", isBarrel, terrainMat);
                 if (prefab != null)
                     propEntries.Add(new HexTileCatalog.PropEntry { kind = kind, prefab = prefab });
             }
@@ -102,10 +110,127 @@ namespace ProjectDungeons.RPG.EditorTools
             EditorUtility.SetDirty(catalog);
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
-            Debug.Log($"[HexTileCatalog] Built {tileEntries.Count} tiles and {propEntries.Count} props.");
+            Debug.Log($"[HexTileCatalog] Built {tileEntries.Count} lush tiles and {propEntries.Count} props.");
         }
 
-        private static GameObject BuildTilePrefab(string fbxPath, string name, bool addHexCell)
+        /// <summary>
+        /// Generates a color-graded copy of KayKit's 8x4 swatch palette where the muddy
+        /// yellow-olive grass swatch (col 0, row 1 from bottom) becomes rich emerald/meadow
+        /// green and stone/foliage/river tones are harmonized for tabletop fantasy diorama look.
+        /// </summary>
+        public static Material GetOrCreateLushTerrainMaterial()
+        {
+            EnsureFolder("Assets/Art/Environment");
+            EnsureFolder("Assets/Materials/Environment");
+
+            var srcImporter = AssetImporter.GetAtPath(SourcePalettePath) as TextureImporter;
+            if (srcImporter != null && !srcImporter.isReadable)
+            {
+                srcImporter.isReadable = true;
+                srcImporter.SaveAndReimport();
+            }
+
+            var srcTex = AssetDatabase.LoadAssetAtPath<Texture2D>(SourcePalettePath);
+            if (srcTex != null)
+            {
+                int w = srcTex.width;
+                int h = srcTex.height;
+                var dst = new Texture2D(w, h, TextureFormat.RGBA32, false);
+                var pixels = srcTex.GetPixels();
+                int cellW = w / 8;
+                int cellH = h / 4;
+
+                for (int y = 0; y < h; y++)
+                {
+                    int rowFromBottom = Mathf.Clamp(y / cellH, 0, 3);
+                    float localV = (y % cellH) / (float)Mathf.Max(1, cellH - 1);
+
+                    for (int x = 0; x < w; x++)
+                    {
+                        int col = Mathf.Clamp(x / cellW, 0, 7);
+                        Color c = pixels[y * w + x];
+
+                        // Row 1 from bottom (row 2 from top), Col 0 = Main hex grass swatch!
+                        // Transform muddy olive-yellow into rich painted fantasy emerald-meadow green
+                        if (col == 0 && rowFromBottom == 1)
+                        {
+                            Color darkGrass = new Color(0.17f, 0.39f, 0.21f, 1f);
+                            Color brightGrass = new Color(0.32f, 0.62f, 0.29f, 1f);
+                            c = Color.Lerp(darkGrass, brightGrass, localV);
+                        }
+                        // Row 2 from bottom, Col 4 = Secondary light grass / foliage swatch -> deeper lush green
+                        else if (col == 4 && rowFromBottom == 2)
+                        {
+                            Color darkLeaf = new Color(0.14f, 0.38f, 0.19f, 1f);
+                            Color brightLeaf = new Color(0.28f, 0.56f, 0.25f, 1f);
+                            c = Color.Lerp(darkLeaf, brightLeaf, localV);
+                        }
+                        // Row 1 from bottom, Col 1 = Pine tree emerald -> slightly richer forest pine
+                        else if (col == 1 && rowFromBottom == 1)
+                        {
+                            Color deepPine = new Color(0.06f, 0.24f, 0.17f, 1f);
+                            Color brightPine = new Color(0.11f, 0.44f, 0.27f, 1f);
+                            c = Color.Lerp(deepPine, brightPine, localV);
+                        }
+                        // Row 2 from bottom, Col 0 & 1 = River / water blue swatches -> cohesive sapphire-teal
+                        else if (col == 1 && rowFromBottom == 2)
+                        {
+                            Color deepRiv = new Color(0.06f, 0.22f, 0.44f, 1f);
+                            Color shallowRiv = new Color(0.12f, 0.48f, 0.66f, 1f);
+                            c = Color.Lerp(deepRiv, shallowRiv, localV);
+                        }
+                        // Row 1 from bottom, Col 3 & 4 = Dirt road / beach sand -> warmer natural sandstone
+                        else if ((col == 3 || col == 4) && rowFromBottom == 1)
+                        {
+                            c = Color.Lerp(c, new Color(0.76f, 0.64f, 0.46f, 1f), 0.35f);
+                        }
+
+                        pixels[y * w + x] = c;
+                    }
+                }
+
+                dst.SetPixels(pixels);
+                dst.Apply();
+                File.WriteAllBytes(LushPaletteTexPath, dst.EncodeToPNG());
+                Object.DestroyImmediate(dst);
+                AssetDatabase.ImportAsset(LushPaletteTexPath, ImportAssetOptions.ForceUpdate);
+
+                var dstImporter = AssetImporter.GetAtPath(LushPaletteTexPath) as TextureImporter;
+                if (dstImporter != null)
+                {
+                    dstImporter.sRGBTexture = true;
+                    dstImporter.filterMode = FilterMode.Bilinear;
+                    dstImporter.wrapMode = TextureWrapMode.Clamp;
+                    dstImporter.textureCompression = TextureImporterCompression.Uncompressed;
+                    dstImporter.SaveAndReimport();
+                }
+            }
+
+            var tex = AssetDatabase.LoadAssetAtPath<Texture2D>(LushPaletteTexPath);
+            var urpLit = Shader.Find("Universal Render Pipeline/Lit");
+            var mat = AssetDatabase.LoadAssetAtPath<Material>(LushTerrainMatPath);
+            if (mat == null)
+            {
+                mat = new Material(urpLit);
+                AssetDatabase.CreateAsset(mat, LushTerrainMatPath);
+            }
+            mat.shader = urpLit;
+            if (tex != null) mat.SetTexture("_BaseMap", tex);
+            mat.SetColor("_BaseColor", Color.white);
+            mat.SetFloat("_Smoothness", 0.08f);
+            mat.SetFloat("_Metallic", 0.0f);
+            mat.SetFloat("_EnvironmentReflections", 0.35f);
+            EditorUtility.SetDirty(mat);
+            return mat;
+        }
+
+        private static GameObject BuildTilePrefab(
+            string fbxPath,
+            string name,
+            bool addHexCell,
+            Material terrainMat,
+            Material waterMat,
+            WfcTileKind kind)
         {
             var source = AssetDatabase.LoadAssetAtPath<GameObject>(fbxPath);
             if (source == null)
@@ -128,13 +253,36 @@ namespace ProjectDungeons.RPG.EditorTools
                 col.convex = false;
             }
 
-            if (name == "wfc_Water")
+            if (name == "wfc_Water" && waterMat != null)
             {
-                var waterMat = GetOrCreateWaterMaterial();
-                if (waterMat != null)
+                foreach (var r in root.GetComponentsInChildren<Renderer>(true))
+                    r.sharedMaterial = waterMat;
+            }
+            else if (terrainMat != null)
+            {
+                foreach (var r in root.GetComponentsInChildren<Renderer>(true))
+                    r.sharedMaterial = terrainMat;
+            }
+
+            // Attach an unmistakable 3D medieval bridge mesh onto river crossing tiles
+            if (kind == WfcTileKind.RiverCrossingA || kind == WfcTileKind.RiverCrossingB)
+            {
+                var bridgeFbx = AssetDatabase.LoadAssetAtPath<GameObject>(
+                    "Assets/AssetPacks/KayKit_Medieval_Hexagon_Pack_1.0_FREE/buildings/neutral/building_bridge_A.fbx");
+                if (bridgeFbx != null)
                 {
-                    foreach (var r in root.GetComponentsInChildren<Renderer>(true))
-                        r.sharedMaterial = waterMat;
+                    var bridge = (GameObject)Object.Instantiate(bridgeFbx, root.transform, false);
+                    bridge.name = "StoneWoodBridge";
+                    // RiverCrossingA: road runs dirs (1,4) -> 150 deg; RiverCrossingB: road runs dirs (2,5) -> 30 deg
+                    float yaw = kind == WfcTileKind.RiverCrossingA ? 150f : 30f;
+                    bridge.transform.localPosition = new Vector3(0f, 0.08f, 0f);
+                    bridge.transform.localRotation = Quaternion.Euler(0f, yaw, 0f);
+                    bridge.transform.localScale = new Vector3(0.95f, 0.92f, 0.96f);
+                    if (terrainMat != null)
+                    {
+                        foreach (var r in bridge.GetComponentsInChildren<Renderer>(true))
+                            r.sharedMaterial = terrainMat;
+                    }
                 }
             }
 
@@ -160,18 +308,20 @@ namespace ProjectDungeons.RPG.EditorTools
                 AssetDatabase.CreateAsset(mat, matPath);
             }
             mat.shader = shader;
-            mat.SetColor("_ShallowColor", new Color(0.10f, 0.56f, 0.78f, 0.90f));
-            mat.SetColor("_DeepColor", new Color(0.04f, 0.20f, 0.42f, 0.96f));
-            mat.SetColor("_FoamColor", new Color(0.76f, 0.93f, 1f, 0.65f));
-            mat.SetFloat("_WaveSpeed", 0.45f);
-            mat.SetFloat("_WaveScale", 0.22f);
-            mat.SetFloat("_WaveHeight", 0.025f);
-            mat.SetFloat("_FoamThreshold", 0.80f);
+            mat.SetColor("_ShallowColor", new Color(0.09f, 0.48f, 0.62f, 0.94f));
+            mat.SetColor("_MidColor", new Color(0.05f, 0.28f, 0.46f, 0.97f));
+            mat.SetColor("_DeepColor", new Color(0.04f, 0.15f, 0.29f, 1.0f));
+            mat.SetColor("_FoamColor", new Color(0.84f, 0.96f, 1.0f, 0.50f));
+            mat.SetFloat("_WaveSpeed", 0.34f);
+            mat.SetFloat("_WaveScale", 0.44f);
+            mat.SetFloat("_WaveHeight", 0.018f);
+            mat.SetFloat("_SparklePower", 128f);
+            mat.SetFloat("_FresnelPower", 3.4f);
             EditorUtility.SetDirty(mat);
             return mat;
         }
 
-        private static GameObject BuildPropPrefab(string fbxPath, string name, bool isBarrel)
+        private static GameObject BuildPropPrefab(string fbxPath, string name, bool isBarrel, Material terrainMat)
         {
             var source = AssetDatabase.LoadAssetAtPath<GameObject>(fbxPath);
             if (source == null)
@@ -183,6 +333,12 @@ namespace ProjectDungeons.RPG.EditorTools
             string savePath = $"{PrefabOutDir}/{name}.prefab";
             var root = (GameObject)PrefabUtility.InstantiatePrefab(source);
             root.name = name;
+
+            if (terrainMat != null)
+            {
+                foreach (var r in root.GetComponentsInChildren<Renderer>(true))
+                    r.sharedMaterial = terrainMat;
+            }
 
             if (isBarrel)
             {

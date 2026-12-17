@@ -696,33 +696,52 @@ namespace ProjectDungeons.RPG
                     continue;
                 }
 
-                // Scatter small rocks/ruins on outer hills without blocking arena paths
-                if (dist >= radius - 1 && !cell.isRoad && !cell.isRiver && !cell.isSlope && rng.NextDouble() < 0.25)
+                // Scatter varied rocks/ruins/trees on outer hills & perimeter without blocking arena paths
+                if (dist >= radius - 2 && !cell.isRoad && !cell.isRiver && !cell.isSlope)
                 {
-                    cell.prop = rng.NextDouble() < 0.6 ? WfcPropKind.RockSmall : WfcPropKind.Ruins;
-                    continue;
+                    double decoRoll = rng.NextDouble();
+                    if (decoRoll < 0.16)
+                    {
+                        cell.prop = WfcPropKind.RockSmall;
+                        continue;
+                    }
+                    if (decoRoll < 0.25 && dist >= radius - 1)
+                    {
+                        cell.prop = WfcPropKind.TreesCut;
+                        continue;
+                    }
+                    if (decoRoll < 0.32 && dist >= radius - 1 && cell.waterMask == 0)
+                    {
+                        cell.prop = WfcPropKind.Ruins;
+                        continue;
+                    }
+                    if (decoRoll < 0.37 && cell.elevation > 0)
+                    {
+                        cell.prop = WfcPropKind.Fence;
+                        continue;
+                    }
                 }
 
                 // Tactical DOS2 surface hazards + barrels in the middle arena (never on roads/slopes/spawn edges)
-                if (dist <= 3 && dist >= 1 && !cell.isRoad && !cell.isRiver && !cell.isSlope && hazardsPlaced < 5)
+                if (dist <= 3 && dist >= 1 && !cell.isRoad && !cell.isRiver && !cell.isSlope && hazardsPlaced < 6)
                 {
                     double roll = rng.NextDouble();
-                    if (roll < 0.06)
+                    if (roll < 0.08)
                     {
                         cell.prop = WfcPropKind.OilBarrel;
                         hazardsPlaced++;
                     }
-                    else if (roll < 0.11)
+                    else if (roll < 0.14)
                     {
                         cell.prop = WfcPropKind.PoisonBarrel;
                         hazardsPlaced++;
                     }
-                    else if (roll < 0.15)
+                    else if (roll < 0.19)
                     {
                         cell.initialSurface = SurfaceType.Water;
                         hazardsPlaced++;
                     }
-                    else if (roll < 0.18)
+                    else if (roll < 0.23)
                     {
                         cell.initialSurface = SurfaceType.Oil;
                         hazardsPlaced++;

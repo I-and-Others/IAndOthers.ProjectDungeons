@@ -15,18 +15,18 @@ RenderSettings:
   m_ObjectHideFlags: 0
   serializedVersion: 10
   m_Fog: 1
-  m_FogColor: {r: 0.12, g: 0.17, b: 0.26, a: 1}
+  m_FogColor: {r: 0.32, g: 0.45, b: 0.58, a: 1}
   m_FogMode: 3
-  m_FogDensity: 0.0055
+  m_FogDensity: 0.0072
   m_LinearFogStart: 0
   m_LinearFogEnd: 300
-  m_AmbientSkyColor: {r: 0.28, g: 0.36, b: 0.48, a: 1}
-  m_AmbientEquatorColor: {r: 0.22, g: 0.23, b: 0.28, a: 1}
-  m_AmbientGroundColor: {r: 0.11, g: 0.11, b: 0.14, a: 1}
+  m_AmbientSkyColor: {r: 0.32, g: 0.43, b: 0.58, a: 1}
+  m_AmbientEquatorColor: {r: 0.24, g: 0.29, b: 0.35, a: 1}
+  m_AmbientGroundColor: {r: 0.11, g: 0.14, b: 0.16, a: 1}
   m_AmbientIntensity: 1
   m_AmbientMode: 1
   m_SubtractiveShadowColor: {r: 0.42, g: 0.478, b: 0.627, a: 1}
-  m_SkyboxMaterial: {fileID: 2100000, guid: cc421da483ed06c49933077a621bff25, type: 2}
+  m_SkyboxMaterial: {fileID: 2100000, guid: 789c969c946706e43aef0449107767d0, type: 2}
   m_HaloStrength: 0.5
   m_FlareStrength: 1
   m_FlareFadeSpeed: 3
@@ -1502,7 +1502,7 @@ Light:
   serializedVersion: 13
   m_Type: 1
   m_Color: {r: 1, g: 0.95, b: 0.88, a: 1}
-  m_Intensity: 1.25
+  m_Intensity: 1.38
   m_Range: 10
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
@@ -1511,9 +1511,9 @@ Light:
     m_Type: 2
     m_Resolution: -1
     m_CustomResolution: -1
-    m_Strength: 1
-    m_Bias: 0.05
-    m_NormalBias: 0.4
+    m_Strength: 0.72
+    m_Bias: 0.03
+    m_NormalBias: 0.35
     m_NearPlane: 0.2
     m_CullingMatrixOverride:
       e00: 1
@@ -1564,7 +1564,7 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 410087039}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.3696438, y: -0.23911758, z: 0.099045746, w: 0.89239913}
+  m_LocalRotation: {x: 0.36944354, y: -0.2996871, z: 0.1272096, w: 0.8703545}
   m_LocalPosition: {x: 0, y: 3, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
@@ -5263,11 +5263,13 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   virtualCamera: {fileID: 1871102968}
-  cameraDistance: 10
-  cameraAngle: 55
+  cameraDistance: 11
+  cameraAngle: 37
+  cameraYaw: 18
   smoothTime: 0.5
   moveSpeed: 20
   followSpeed: 5
+  orbitSpeed: 65
 --- !u!4 &1476899676
 Transform:
   m_ObjectHideFlags: 0

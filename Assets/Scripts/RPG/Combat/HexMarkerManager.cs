@@ -4,8 +4,9 @@ using UnityEngine;
 namespace ProjectDungeons.RPG
 {
     /// <summary>
-    /// Renders clean, subtle procedural 3D hex outline rings for movement range,
-    /// attack range, AoE blast radius, and hovered hexes (replacing noisy VFX discs).
+    /// Renders clean, crisp procedural 3D hex outline rings and translucent AoE / combo
+    /// preview fills for movement range, attack range, AoE blast radius, elemental
+    /// reaction warnings, and hovered hexes.
     /// </summary>
     public class HexMarkerManager : MonoBehaviour
     {
@@ -30,13 +31,19 @@ namespace ProjectDungeons.RPG
         private readonly List<LineRenderer> pool = new List<LineRenderer>();
         private readonly List<LineRenderer> activeRange = new List<LineRenderer>();
         private readonly List<LineRenderer> activeAoe = new List<LineRenderer>();
+        private readonly List<GameObject> fillPool = new List<GameObject>();
+        private readonly List<GameObject> activeFills = new List<GameObject>();
         private LineRenderer hoverRing;
         private Material lineMaterial;
+        private Material aoeFillMat;
+        private Material comboFillMat;
+        private Mesh hexFillMesh;
 
-        private static readonly Color MoveColor = new Color(0.18f, 0.78f, 0.96f, 0.44f);
-        private static readonly Color AttackColor = new Color(0.98f, 0.36f, 0.16f, 0.78f);
-        private static readonly Color AoeColor = new Color(1.0f, 0.62f, 0.12f, 0.90f);
-        private static readonly Color HoverColor = new Color(1.0f, 0.88f, 0.32f, 0.92f);
+        private static readonly Color MoveColor = new Color(0.24f, 0.84f, 0.96f, 0.48f);
+        private static readonly Color AttackColor = new Color(0.98f, 0.34f, 0.18f, 0.80f);
+        private static readonly Color AoeColor = new Color(1.0f, 0.58f, 0.12f, 0.92f);
+        private static readonly Color ComboColor = new Color(1.0f, 0.24f, 0.82f, 0.96f);
+        private static readonly Color HoverColor = new Color(1.0f, 0.88f, 0.36f, 0.95f);
 
         private void Awake()
         {
@@ -48,26 +55,94 @@ namespace ProjectDungeons.RPG
             instance = this;
         }
 
+        private void Update()
+        {
+            if (hoverRing != null && hoverRing.gameObject.activeSelf)
+            {
+                float pulse = 0.82f + 0.18f * Mathf.Sin(Time.unscaledTime * 6f);
+                Color c = HoverColor;
+                c.a *= pulse;
+                hoverRing.startColor = c;
+                hoverRing.endColor = c;
+            }
+        }
+
         private Material GetLineMaterial()
         {
             if (lineMaterial != null) return lineMaterial;
-            // Sprites/Default natively multiplies vertex startColor/endColor with alpha in URP
             Shader shader = Shader.Find("Sprites/Default")
                 ?? Shader.Find("Universal Render Pipeline/Particles/Unlit")
                 ?? Shader.Find("Universal Render Pipeline/Unlit");
             lineMaterial = new Material(shader);
-            lineMaterial.renderQueue = 3010;
+            lineMaterial.renderQueue = 3015;
             return lineMaterial;
+        }
+
+        private Material GetFillMaterial(bool isCombo)
+        {
+            if (isCombo && comboFillMat != null) return comboFillMat;
+            if (!isCombo && aoeFillMat != null) return aoeFillMat;
+
+            Shader shader = Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Sprites/Default");
+            var mat = new Material(shader);
+            Color col = isCombo
+                ? new Color(1.0f, 0.25f, 0.78f, 0.34f)
+                : new Color(1.0f, 0.55f, 0.10f, 0.24f);
+            if (mat.HasProperty("_BaseColor")) mat.SetColor("_BaseColor", col);
+            else mat.color = col;
+            if (mat.HasProperty("_Surface"))
+            {
+                mat.SetFloat("_Surface", 1f);
+                mat.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.SrcAlpha);
+                mat.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+                mat.SetInt("_ZWrite", 0);
+                mat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            }
+            mat.renderQueue = 3012;
+
+            if (isCombo) comboFillMat = mat;
+            else aoeFillMat = mat;
+            return mat;
+        }
+
+        private Mesh GetHexFillMesh()
+        {
+            if (hexFillMesh != null) return hexFillMesh;
+            const float radius = 0.94f;
+            var verts = new Vector3[7];
+            var tris = new int[18];
+            verts[0] = Vector3.zero;
+            for (int i = 0; i < 6; i++)
+            {
+                float angle = (60f * i - 30f) * Mathf.Deg2Rad;
+                verts[i + 1] = new Vector3(Mathf.Cos(angle) * radius, 0f, Mathf.Sin(angle) * radius);
+                tris[i * 3] = 0;
+                tris[i * 3 + 1] = 1 + ((i + 1) % 6);
+                tris[i * 3 + 2] = 1 + i;
+            }
+            hexFillMesh = new Mesh { name = "HexMarkerFill" };
+            hexFillMesh.vertices = verts;
+            hexFillMesh.triangles = tris;
+            hexFillMesh.RecalculateNormals();
+            return hexFillMesh;
         }
 
         public void ShowMove(IEnumerable<HexCell> cells)
         {
-            ShowList(cells, activeRange, MoveColor, radius: 1.01f, width: 0.036f, yOffset: 0.045f, maxCount: MaxRangeMarkers);
+            var filtered = new List<HexCell>();
+            if (cells != null)
+            {
+                foreach (var c in cells)
+                {
+                    if (c != null && c.IsWalkable) filtered.Add(c);
+                }
+            }
+            ShowList(filtered, activeRange, MoveColor, radius: 0.95f, width: 0.036f, yOffset: 0.048f, maxCount: MaxRangeMarkers);
         }
 
         public void ShowAttack(IEnumerable<HexCell> cells)
         {
-            ShowList(cells, activeRange, AttackColor, radius: 1.03f, width: 0.048f, yOffset: 0.055f, maxCount: MaxRangeMarkers);
+            ShowList(cells, activeRange, AttackColor, radius: 0.97f, width: 0.052f, yOffset: 0.058f, maxCount: MaxRangeMarkers);
         }
 
         public void ShowTarget(HexCell cell)
@@ -84,7 +159,7 @@ namespace ProjectDungeons.RPG
                 return;
             }
             if (hoverRing == null) hoverRing = CreateHexRing("HexHoverRing");
-            PositionHexRing(hoverRing, cell.SurfaceWorldPosition + Vector3.up * 0.07f, HoverColor, 1.06f, 0.075f);
+            PositionHexRing(hoverRing, cell.SurfaceWorldPosition + Vector3.up * 0.075f, HoverColor, 1.00f, 0.072f);
             hoverRing.gameObject.SetActive(true);
         }
 
@@ -94,14 +169,59 @@ namespace ProjectDungeons.RPG
             if (hoverRing != null) hoverRing.gameObject.SetActive(false);
         }
 
-        public void ShowAoePreview(IEnumerable<HexCell> cells)
+        public void ShowAoePreview(IEnumerable<HexCell> cells, SkillDefinition skill = null)
         {
-            ShowList(cells, activeAoe, AoeColor, radius: 0.96f, width: 0.07f, yOffset: 0.065f, maxCount: MaxAoeMarkers);
+            RecycleList(activeAoe);
+            RecycleFills();
+            if (cells == null) return;
+
+            int count = 0;
+            foreach (var cell in cells)
+            {
+                if (cell == null || count >= MaxAoeMarkers) break;
+                bool reacts = WillTriggerReaction(cell, skill);
+                Color ringCol = reacts ? ComboColor : AoeColor;
+
+                var lr = GetPooledRing();
+                PositionHexRing(lr, cell.SurfaceWorldPosition + Vector3.up * 0.07f, ringCol, 0.96f, reacts ? 0.088f : 0.068f);
+                lr.gameObject.SetActive(true);
+                activeAoe.Add(lr);
+
+                var fill = GetPooledFill();
+                fill.transform.position = cell.SurfaceWorldPosition + Vector3.up * 0.055f;
+                fill.GetComponent<MeshRenderer>().sharedMaterial = GetFillMaterial(reacts);
+                fill.SetActive(true);
+                activeFills.Add(fill);
+                count++;
+            }
+        }
+
+        public static bool WillTriggerReaction(HexCell cell, SkillDefinition skill)
+        {
+            if (cell == null || skill == null) return false;
+            if (cell.barrel != null && !cell.barrel.isDestroyed) return true;
+
+            switch (skill.element)
+            {
+                case SkillElement.Fire:
+                    return cell.surface == SurfaceType.Oil || cell.surface == SurfaceType.Poison
+                        || cell.surface == SurfaceType.Water || cell.surface == SurfaceType.Ice
+                        || cell.cloud == CloudType.PoisonCloud;
+                case SkillElement.Air:
+                    return SurfaceInfo.IsConductive(cell.surface) || cell.cloud == CloudType.Steam;
+                case SkillElement.Water:
+                    return cell.surface == SurfaceType.Fire || cell.surface == SurfaceType.Water;
+                case SkillElement.Poison:
+                    return cell.surface == SurfaceType.Fire;
+                default:
+                    return false;
+            }
         }
 
         public void ClearAoePreview()
         {
             RecycleList(activeAoe);
+            RecycleFills();
         }
 
         public void Clear()
@@ -139,6 +259,36 @@ namespace ProjectDungeons.RPG
             list.Clear();
         }
 
+        private void RecycleFills()
+        {
+            for (int i = 0; i < activeFills.Count; i++)
+            {
+                var go = activeFills[i];
+                if (go == null) continue;
+                go.SetActive(false);
+                fillPool.Add(go);
+            }
+            activeFills.Clear();
+        }
+
+        private GameObject GetPooledFill()
+        {
+            while (fillPool.Count > 0)
+            {
+                var go = fillPool[fillPool.Count - 1];
+                fillPool.RemoveAt(fillPool.Count - 1);
+                if (go != null) return go;
+            }
+            var obj = new GameObject("HexAoeFill");
+            obj.transform.SetParent(transform, false);
+            var mf = obj.AddComponent<MeshFilter>();
+            mf.sharedMesh = GetHexFillMesh();
+            var mr = obj.AddComponent<MeshRenderer>();
+            mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            mr.receiveShadows = false;
+            return obj;
+        }
+
         private LineRenderer GetPooledRing()
         {
             while (pool.Count > 0)
@@ -173,7 +323,6 @@ namespace ProjectDungeons.RPG
             lr.startColor = color;
             lr.endColor = color;
 
-            // Pointy-top hex corners matching AxialToWorldPosition (flat width = sqrt(3) * radius)
             for (int i = 0; i < 6; i++)
             {
                 float angle = (60f * i - 30f) * Mathf.Deg2Rad;
