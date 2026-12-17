@@ -11,12 +11,10 @@ public class CharacterMovement : MonoBehaviour
     private bool isMoving = false;
     public bool IsMoving => isMoving;
 
-    [SerializeField] private float moveSpeed = 5f;
-    [SerializeField] private float rotationSpeed = 10f;
-    [SerializeField] private float accelerationTime = 0.1f;
-    [SerializeField] private float decelerationTime = 0.1f;
-    
-    private float currentSpeed;
+    [SerializeField] private float moveSpeed = 3.5f;
+    [SerializeField] private float rotationSpeed = 12f;
+    [SerializeField] private float accelerationTime = 0.12f;
+
     private Vector3 moveDirection;
     private Dictionary<HexCell, int> pathCosts = new Dictionary<HexCell, int>();
     private Dictionary<HexCell, HexCell> cameFrom = new Dictionary<HexCell, HexCell>();
@@ -209,36 +207,51 @@ public class CharacterMovement : MonoBehaviour
         isMoving = true;
         currentPath = path;
 
-        foreach (var cell in path)
+        for (int stepIdx = 0; stepIdx < path.Count; stepIdx++)
         {
+            var cell = path[stepIdx];
+            bool isFirst = stepIdx == 0;
+            bool isLast = stepIdx == path.Count - 1;
+
             Vector3 startPos = transform.position;
             Vector3 targetPos = cell.SurfaceWorldPosition;
             Vector3 flatDir = new Vector3(targetPos.x - startPos.x, 0f, targetPos.z - startPos.z);
             moveDirection = flatDir.sqrMagnitude > 0.001f ? flatDir.normalized : transform.forward;
-            
-            // Update direction BEFORE starting movement
+
             characterAnimator.UpdateMoveDirection(moveDirection);
-            yield return null;
-            
+
             float distance = Vector3.Distance(startPos, targetPos);
-            float duration = Mathf.Max(0.05f, distance / moveSpeed);
+            float duration = Mathf.Max(0.12f, distance / Mathf.Max(1.5f, moveSpeed));
             float t = 0f;
             Vector3 previousFramePos = startPos;
             bool elevationJump = Mathf.Abs(targetPos.y - startPos.y) > 0.15f;
-            
+
             while (t < 1f)
             {
                 t += Time.deltaTime / duration;
-                float eased = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t));
+                float u = Mathf.Clamp01(t);
+
+                // Smooth ease-in only on first step, cruise continuously across intermediate hexes, ease-out on last step
+                float eased;
+                if (isFirst && isLast)
+                    eased = Mathf.SmoothStep(0f, 1f, u);
+                else if (isFirst)
+                    eased = u < 0.35f ? Mathf.Lerp(0f, 0.35f, Mathf.SmoothStep(0f, 1f, u / 0.35f)) : u;
+                else if (isLast)
+                    eased = u > 0.65f ? Mathf.Lerp(0.65f, 1f, Mathf.SmoothStep(0f, 1f, (u - 0.65f) / 0.35f)) : u;
+                else
+                    eased = u;
+
                 Vector3 pos = Vector3.Lerp(startPos, targetPos, eased);
                 if (elevationJump)
-                    pos.y += Mathf.Sin(eased * Mathf.PI) * 0.28f;
+                    pos.y += Mathf.Sin(eased * Mathf.PI) * 0.32f;
                 transform.position = pos;
 
-                // Feed the real per-frame speed into the animator (normalized 0..1)
+                // Feed actual stride-matched speed into the animator (no foot sliding)
                 float frameDistance = Vector3.Distance(transform.position, previousFramePos);
-                float frameSpeed = Time.deltaTime > 0f ? frameDistance / Time.deltaTime / moveSpeed : 0f;
-                characterAnimator.UpdateMovementSpeed(Mathf.Clamp01(frameSpeed));
+                float worldVel = Time.deltaTime > 0.0001f ? frameDistance / Time.deltaTime : 0f;
+                float normSpeed = Mathf.Clamp01(worldVel / Mathf.Max(1.5f, moveSpeed));
+                characterAnimator.UpdateMovementSpeed(Mathf.Lerp(0.45f, 0.92f, normSpeed));
                 previousFramePos = transform.position;
 
                 characterAnimator.UpdateMoveDirection(moveDirection);

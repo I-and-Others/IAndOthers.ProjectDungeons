@@ -9,18 +9,23 @@ public class CameraController : MonoBehaviour
 
     [Header("Camera Settings")]
     [SerializeField] private CinemachineCamera virtualCamera;
-    [SerializeField] private float cameraDistance = 10f;
-    [SerializeField] private float cameraAngle = 45f;
-    [SerializeField] private float smoothTime = 0.5f;
-    
+    [SerializeField] private float cameraDistance = 11f;
+    [SerializeField] private float cameraAngle = 37f;
+    [SerializeField] private float cameraYaw = 18f;
+    [SerializeField] private float smoothTime = 0.35f;
+
     [Header("Movement Settings")]
-    [SerializeField] private float moveSpeed = 20f;
-    [SerializeField] private float followSpeed = 5f;
+    [SerializeField] private float moveSpeed = 18f;
+    [SerializeField] private float followSpeed = 6f;
+    [SerializeField] private float orbitSpeed = 65f;
 
     private Vector2 moveInput;
     private Transform cameraTarget;
-    private Vector3 targetPosition;
+    private Vector3 baseTargetPosition;
+    private Vector3 shakeOffset;
     private bool isFollowingCharacter = true;
+    private CinemachinePositionComposer positionComposer;
+    private bool isShaking;
 
     private void Awake()
     {
@@ -31,161 +36,183 @@ public class CameraController : MonoBehaviour
         else
         {
             Destroy(gameObject);
+            return;
         }
 
         if (virtualCamera != null)
-        {
             ConfigureVirtualCamera();
-        }
     }
-
-    private CinemachinePositionComposer positionComposer;
 
     private void ConfigureVirtualCamera()
     {
         positionComposer = virtualCamera.GetComponent<CinemachinePositionComposer>();
         if (positionComposer != null)
         {
-            positionComposer.CameraDistance = Mathf.Clamp(cameraDistance, 7f, 18f);
+            cameraDistance = Mathf.Clamp(cameraDistance, 6.5f, 18f);
+            positionComposer.CameraDistance = cameraDistance;
             positionComposer.Damping = new Vector3(smoothTime, smoothTime, smoothTime);
         }
 
-        virtualCamera.transform.rotation = Quaternion.Euler(cameraAngle, 0, 0);
-        
+        virtualCamera.transform.rotation = Quaternion.Euler(cameraAngle, cameraYaw, 0f);
+
         if (cameraTarget == null)
         {
             var targetObj = new GameObject("CameraTarget");
             cameraTarget = targetObj.transform;
-            targetPosition = Vector3.zero;
+            baseTargetPosition = Vector3.zero;
             virtualCamera.Follow = cameraTarget;
         }
     }
 
     private void Update()
     {
-        HandleZoom();
+        HandleZoomAndOrbit();
         UpdateCameraPosition();
     }
 
-    private void HandleZoom()
+    private void HandleZoomAndOrbit()
     {
-        if (positionComposer == null || Mouse.current == null) return;
-        float scroll = Mouse.current.scroll.ReadValue().y;
-        if (Mathf.Abs(scroll) > 0.01f)
+        if (positionComposer != null && Mouse.current != null)
         {
-            cameraDistance = Mathf.Clamp(cameraDistance - Mathf.Sign(scroll) * 1.1f, 7f, 18f);
-            positionComposer.CameraDistance = cameraDistance;
+            float scroll = Mouse.current.scroll.ReadValue().y;
+            if (Mathf.Abs(scroll) > 0.01f)
+            {
+                cameraDistance = Mathf.Clamp(cameraDistance - Mathf.Sign(scroll) * 1.15f, 6.5f, 18f);
+                positionComposer.CameraDistance = cameraDistance;
+            }
+        }
+
+        if (virtualCamera != null && Keyboard.current != null)
+        {
+            float yawDelta = 0f;
+            if (Keyboard.current.qKey.isPressed) yawDelta -= 1f;
+            if (Keyboard.current.eKey.isPressed) yawDelta += 1f;
+            if (Mathf.Abs(yawDelta) > 0.01f)
+            {
+                cameraYaw = (cameraYaw + yawDelta * orbitSpeed * Time.unscaledDeltaTime) % 360f;
+                virtualCamera.transform.rotation = Quaternion.Euler(cameraAngle, cameraYaw, 0f);
+            }
         }
     }
 
     private void UpdateCameraPosition()
     {
-        if (isFollowingCharacter && GameManager.Instance.GetActiveCharacter() != null)
+        if (cameraTarget == null) return;
+
+        if (isFollowingCharacter && GameManager.Instance != null && GameManager.Instance.GetActiveCharacter() != null)
         {
-            targetPosition = GameManager.Instance.GetActiveCharacter().transform.position;
-            cameraTarget.position = Vector3.Lerp(cameraTarget.position, targetPosition, Time.deltaTime * followSpeed);
+            Vector3 desired = GameManager.Instance.GetActiveCharacter().transform.position;
+            baseTargetPosition = Vector3.Lerp(baseTargetPosition, desired, Time.deltaTime * followSpeed);
         }
         else
         {
-            Vector3 moveDir = new Vector3(moveInput.x, 0, moveInput.y);
-            targetPosition += moveDir * (moveSpeed * Time.deltaTime);
-            cameraTarget.position = Vector3.Lerp(cameraTarget.position, targetPosition, Time.deltaTime * 10f);
+            Quaternion yawRot = Quaternion.Euler(0f, cameraYaw, 0f);
+            Vector3 moveDir = yawRot * new Vector3(moveInput.x, 0f, moveInput.y);
+            baseTargetPosition += moveDir * (moveSpeed * Time.deltaTime);
+            // Keep camera within arena bounds
+            baseTargetPosition.x = Mathf.Clamp(baseTargetPosition.x, -22f, 22f);
+            baseTargetPosition.z = Mathf.Clamp(baseTargetPosition.z, -22f, 22f);
         }
+
+        cameraTarget.position = baseTargetPosition + shakeOffset;
     }
 
     public void OnMove(InputValue value)
     {
         moveInput = value.Get<Vector2>();
         if (moveInput != Vector2.zero)
-        {
             isFollowingCharacter = false;
-            targetPosition = cameraTarget.position;
-        }
     }
 
-    // Called when character moves
     public void OnCharacterMoved(Character character)
     {
-        if (character == GameManager.Instance.GetActiveCharacter() && moveInput == Vector2.zero)
-        {
+        if (GameManager.Instance != null && character == GameManager.Instance.GetActiveCharacter() && moveInput == Vector2.zero)
             isFollowingCharacter = true;
-            targetPosition = character.transform.position;
-        }
     }
 
-    /// <summary>Brief camera shake (heavy hits, explosions).</summary>
-    public void Shake(float intensity)
+    /// <summary>Additive tactical camera shake (hits, crits, explosions) that coexists with follow.</summary>
+    public void Shake(float intensity, float duration = 0.22f)
     {
-        if (isShaking) return;
-        StartCoroutine(ShakeRoutine(intensity));
+        if (!Application.isPlaying) return;
+        if (isShaking) StopCoroutine(nameof(ShakeRoutine));
+        StartCoroutine(ShakeRoutine(intensity, duration));
     }
 
-    private bool isShaking;
+    private bool isHitstopActive;
 
-    private System.Collections.IEnumerator ShakeRoutine(float intensity)
+    /// <summary>Brief tactical hitstop freeze-frame on crits, kills, and armor breaks.</summary>
+    public void TriggerHitstop(float duration = 0.045f)
+    {
+        if (!Application.isPlaying || isHitstopActive) return;
+        StartCoroutine(HitstopRoutine(Mathf.Clamp(duration, 0.02f, 0.08f)));
+    }
+
+    private System.Collections.IEnumerator HitstopRoutine(float duration)
+    {
+        isHitstopActive = true;
+        float prevScale = Time.timeScale;
+        Time.timeScale = 0.08f;
+        yield return new WaitForSecondsRealtime(duration);
+        Time.timeScale = prevScale > 0.1f ? prevScale : 1f;
+        isHitstopActive = false;
+    }
+
+    private System.Collections.IEnumerator ShakeRoutine(float intensity, float duration)
     {
         isShaking = true;
-        Vector3 original = cameraTarget != null ? cameraTarget.position : transform.position;
-        float duration = 0.25f;
         float elapsed = 0f;
 
         while (elapsed < duration)
         {
-            elapsed += Time.deltaTime;
-            float decay = 1f - (elapsed / duration);
-            Vector2 offset = Random.insideUnitCircle * intensity * decay;
-            cameraTarget.position = original + new Vector3(offset.x, 0f, offset.y);
+            elapsed += Time.unscaledDeltaTime;
+            float decay = 1f - Mathf.Clamp01(elapsed / duration);
+            float eased = decay * decay;
+            Vector2 offset = Random.insideUnitCircle * (intensity * eased);
+            shakeOffset = new Vector3(offset.x, offset.y * 0.35f, offset.y);
             yield return null;
         }
 
-        if (cameraTarget != null) cameraTarget.position = original;
+        shakeOffset = Vector3.zero;
         isShaking = false;
     }
 
     private void OnCharactersSpawned(List<Character> characters)
     {
-        if (characters.Count > 0)
-        {
+        if (characters != null && characters.Count > 0)
             FocusOnCharacter(characters[0].transform);
-        }
     }
 
     private void OnTurnStart()
     {
+        if (GameManager.Instance == null) return;
         Character activeCharacter = GameManager.Instance.GetActiveCharacter();
         if (activeCharacter != null)
-        {
             FocusOnCharacter(activeCharacter.transform);
-        }
     }
 
     public void FocusOnCharacter(Transform character)
     {
+        if (character == null || cameraTarget == null) return;
         isFollowingCharacter = true;
-        targetPosition = character.position;
-        cameraTarget.position = targetPosition;
+        baseTargetPosition = character.position;
+        cameraTarget.position = baseTargetPosition + shakeOffset;
     }
 
     private void Start()
     {
         if (WorldSettingManager.Instance != null)
-        {
             WorldSettingManager.Instance.onCharactersSpawned.AddListener(OnCharactersSpawned);
-        }
-        
-        GameManager.Instance.onTurnStart.AddListener(OnTurnStart);
+
+        if (GameManager.Instance != null)
+            GameManager.Instance.onTurnStart.AddListener(OnTurnStart);
     }
 
     private void OnDestroy()
     {
         if (WorldSettingManager.Instance != null)
-        {
             WorldSettingManager.Instance.onCharactersSpawned.RemoveListener(OnCharactersSpawned);
-        }
-        
+
         if (GameManager.Instance != null)
-        {
             GameManager.Instance.onTurnStart.RemoveListener(OnTurnStart);
-        }
     }
-} 
+}

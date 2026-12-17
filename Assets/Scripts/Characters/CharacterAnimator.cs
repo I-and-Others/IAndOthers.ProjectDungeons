@@ -1,39 +1,40 @@
 using UnityEngine;
 using System.Collections.Generic;
 
-[RequireComponent(typeof(Animator))]
 public class CharacterAnimator : MonoBehaviour
 {
     private Animator animator;
     private Transform characterModel;
-    
-    // Animation parameter hashes
+
     private readonly int MovementSpeedHash = Animator.StringToHash("MovementSpeed");
     private readonly int AttackHash = Animator.StringToHash("Attack");
     private readonly int HitHash = Animator.StringToHash("Hit");
     private readonly int DeathHash = Animator.StringToHash("Death");
 
-    [SerializeField] private float rotationSpeed = 10f;
+    [SerializeField] private float rotationSpeed = 12f;
     [SerializeField] private float movementThreshold = 0.01f;
-    [SerializeField] private float speedMultiplier = 1f; // normalized 0..1 mapping
+    [SerializeField] private float speedMultiplier = 1f;
 
-    private Vector3 lastPosition;
     private bool isDead;
     private Vector3 targetDirection;
-    private float currentMovementSpeed;
+    private float targetMovementSpeed;
+    private float smoothedMovementSpeed;
 
     private readonly HashSet<int> availableParameters = new HashSet<int>();
 
     private void Awake()
     {
-        animator = GetComponent<Animator>();
+        animator = GetComponentInChildren<Animator>();
         characterModel = transform.childCount > 0 ? transform.GetChild(0) : transform;
-        lastPosition = transform.position;
         targetDirection = characterModel.forward;
 
-        // Cache which parameters actually exist on this controller
-        // (the bear controller has no "Hit" parameter, for example)
+        CacheParameters();
+    }
+
+    private void CacheParameters()
+    {
         availableParameters.Clear();
+        if (animator == null || animator.runtimeAnimatorController == null) return;
         foreach (var parameter in animator.parameters)
             availableParameters.Add(parameter.nameHash);
     }
@@ -43,6 +44,7 @@ public class CharacterAnimator : MonoBehaviour
         if (!isDead)
         {
             UpdateRotation();
+            UpdateSmoothedSpeed();
         }
     }
 
@@ -54,6 +56,14 @@ public class CharacterAnimator : MonoBehaviour
             Quaternion targetRotation = Quaternion.LookRotation(targetDirection, Vector3.up);
             characterModel.rotation = Quaternion.Slerp(characterModel.rotation, targetRotation, rotationSpeed * Time.deltaTime);
         }
+    }
+
+    private void UpdateSmoothedSpeed()
+    {
+        if (animator == null || !availableParameters.Contains(MovementSpeedHash)) return;
+        float dampRate = targetMovementSpeed > smoothedMovementSpeed ? 14f : 10f;
+        smoothedMovementSpeed = Mathf.MoveTowards(smoothedMovementSpeed, targetMovementSpeed, dampRate * Time.deltaTime);
+        animator.SetFloat(MovementSpeedHash, smoothedMovementSpeed);
     }
 
     public void FacePosition(Vector3 worldPos)
@@ -71,28 +81,33 @@ public class CharacterAnimator : MonoBehaviour
     /// <summary>Drives the walk->run blend with a normalized 0..1 speed value.</summary>
     public void UpdateMovementSpeed(float normalizedSpeed)
     {
-        currentMovementSpeed = normalizedSpeed;
-        if (animator == null || !availableParameters.Contains(MovementSpeedHash)) return;
-
-        float animationSpeed = Mathf.Clamp01(normalizedSpeed * speedMultiplier);
-        animator.SetFloat(MovementSpeedHash, animationSpeed);
+        targetMovementSpeed = Mathf.Clamp01(normalizedSpeed * speedMultiplier);
+        if (animator == null) return;
+        if (availableParameters.Count == 0) CacheParameters();
+        if (!availableParameters.Contains(MovementSpeedHash)) return;
+        if (normalizedSpeed <= 0.001f)
+        {
+            smoothedMovementSpeed = Mathf.Min(smoothedMovementSpeed, 0.15f);
+            animator.SetFloat(MovementSpeedHash, smoothedMovementSpeed);
+        }
     }
 
     public void UpdateMoveDirection(Vector3 direction)
     {
+        direction.y = 0f;
         if (direction.magnitude > movementThreshold)
-        {
-            targetDirection = direction;
-        }
+            targetDirection = direction.normalized;
     }
 
     public void PlayAttack()
     {
         if (isDead || animator == null) return;
+        if (availableParameters.Count == 0) CacheParameters();
         if (availableParameters.Contains(AttackHash))
         {
+            animator.ResetTrigger(HitHash);
             animator.SetTrigger(AttackHash);
-            animator.CrossFadeInFixedTime("Attack", 0.08f, 0);
+            animator.CrossFadeInFixedTime("Attack", 0.07f, 0);
         }
     }
 
@@ -100,10 +115,11 @@ public class CharacterAnimator : MonoBehaviour
     public void PlayHit()
     {
         if (isDead || animator == null) return;
+        if (availableParameters.Count == 0) CacheParameters();
         if (availableParameters.Contains(HitHash))
         {
             animator.SetTrigger(HitHash);
-            animator.CrossFadeInFixedTime("Hit", 0.06f, 0);
+            animator.CrossFadeInFixedTime("Hit", 0.05f, 0);
         }
     }
 
@@ -112,10 +128,17 @@ public class CharacterAnimator : MonoBehaviour
         if (!isDead)
         {
             isDead = true;
-            if (animator != null && availableParameters.Contains(DeathHash))
+            targetMovementSpeed = 0f;
+            if (animator != null)
             {
-                animator.SetTrigger(DeathHash);
-                animator.CrossFadeInFixedTime("Death", 0.08f, 0);
+                if (availableParameters.Count == 0) CacheParameters();
+                if (availableParameters.Contains(DeathHash))
+                {
+                    animator.ResetTrigger(HitHash);
+                    animator.ResetTrigger(AttackHash);
+                    animator.SetTrigger(DeathHash);
+                    animator.CrossFadeInFixedTime("Death", 0.08f, 0);
+                }
             }
         }
     }

@@ -13,12 +13,11 @@ namespace ProjectDungeons.RPG.EditorTools
     }
 
     /// <summary>
-    /// Animation overhaul for the KayKit Rig_Medium pack:
-    ///   1. Enumerate + classify every clip in the 8 animation FBX files.
-    ///   2. Build three controllers (Melee / Ranged / Caster) with shared
-    ///      parameters (MovementSpeed 0..1, Attack, Hit, Death triggers).
-    ///   3. Assign per-class controllers to hero + skeleton prefabs.
-    /// Headless-safe (menu item + -executeMethod).
+    /// Full Humanoid animation overhaul for the KayKit Rig_Medium pack + DireBear:
+    ///   1. Reimports all 8 Rig_Medium FBXs as Humanoid with root motion locked & proper looping.
+    ///   2. Enumerates + classifies every clip (filtering static *_Pose takes from active states).
+    ///   3. Rebuilds Melee, Ranged, Caster, and BearStandard (0..1 normalized + Hit state).
+    ///   4. Assigns per-class controllers cleanly to every hero + enemy prefab.
     /// </summary>
     public static class AnimationRebuilder
     {
@@ -27,6 +26,8 @@ namespace ProjectDungeons.RPG.EditorTools
         public const string MeleeControllerPath = ControllersDir + "/MeleeAnimator.controller";
         public const string RangedControllerPath = ControllersDir + "/RangedAnimator.controller";
         public const string CasterControllerPath = ControllersDir + "/CasterAnimator.controller";
+        public const string BearControllerPath = "Assets/Prefabs/Enemy/BearStandard.controller";
+        private const string BearAnimDir = "Assets/AssetPacks/Blink/Art/Animals/Stylized/Bear/Bear_Animations";
 
         public static readonly string[] AnimationFbxFiles =
         {
@@ -35,28 +36,21 @@ namespace ProjectDungeons.RPG.EditorTools
             "Rig_Medium_Simulation.fbx", "Rig_Medium_Special.fbx", "Rig_Medium_Tools.fbx"
         };
 
-        /// <summary>Every clip found, by name (filled by EnumAndClassifyClips).</summary>
         public static Dictionary<string, AnimationClip> Clips { get; private set; } = new Dictionary<string, AnimationClip>();
-
-        /// <summary>Classified role per clip name.</summary>
         public static Dictionary<string, AnimRole> ClipRoles { get; private set; } = new Dictionary<string, AnimRole>();
 
         [MenuItem("Tools/Project Dungeons/Rebuild Animations")]
         public static void RebuildAll()
         {
             ConfigureAnimationImports();
+            ConfigureBearAnimationImports();
             EnumAndClassifyClips();
             BuildControllers();
+            BuildBearController();
             AssignControllersToPrefabs();
-            Debug.Log($"[AnimRebuild] Done. Clips: {Clips.Count}, roles: {ClipRoles.Count}, controllers rebuilt + prefabs assigned.");
+            Debug.Log($"[AnimRebuild] Done. Humanoid clips: {Clips.Count}, controllers rebuilt + prefabs assigned.");
         }
 
-        /// <summary>
-        /// Reimports the Rig_Medium FBX files with Generic rig + per-take clips
-        /// that LOOP and keep the original pose (root motion stripped). Without
-        /// this, FBX-imported clips animate the file's own root bone and the
-        /// characters hold their bind pose (T-pose).
-        /// </summary>
         public static void ConfigureAnimationImports()
         {
             foreach (var file in AnimationFbxFiles)
@@ -67,34 +61,84 @@ namespace ProjectDungeons.RPG.EditorTools
                 var importer = AssetImporter.GetAtPath(path) as ModelImporter;
                 if (importer == null) continue;
 
-                importer.animationType = ModelImporterAnimationType.Generic;
+                importer.animationType = ModelImporterAnimationType.Human;
+                importer.avatarSetup = ModelImporterAvatarSetup.CreateFromThisModel;
                 importer.importAnimation = true;
 
-                // The importer's default clip definitions already carry the correct
-                // per-take frame ranges — loop only idle/walk/run, never one-shots!
+                var sourceClips = importer.clipAnimations != null && importer.clipAnimations.Length > 0
+                    ? importer.clipAnimations
+                    : importer.defaultClipAnimations;
+
                 var clips = new List<ModelImporterClipAnimation>();
-                foreach (var clip in importer.clipAnimations)
+                foreach (var clip in sourceClips)
                 {
                     var role = Classify(clip.name);
                     bool shouldLoop = role == AnimRole.Idle || role == AnimRole.Walk || role == AnimRole.Run;
+                    clip.loopTime = shouldLoop;
                     clip.loop = shouldLoop;
                     clip.loopPose = shouldLoop;
+                    clip.lockRootRotation = true;
+                    clip.lockRootHeightY = true;
+                    clip.lockRootPositionXZ = true;
                     clip.keepOriginalOrientation = true;
                     clip.keepOriginalPositionY = true;
                     clip.keepOriginalPositionXZ = true;
                     clips.Add(clip);
                 }
 
-                if (clips.Count == 0)
-                {
-                    Debug.LogWarning($"[AnimRebuild] No animation takes found in {file} — skipping.");
-                    continue;
-                }
+                if (clips.Count > 0)
+                    importer.clipAnimations = clips.ToArray();
 
-                importer.clipAnimations = clips.ToArray();
                 importer.SaveAndReimport();
             }
-            Debug.Log("[AnimRebuild] Rig_Medium imports configured (Generic, loop, root motion stripped).");
+            Debug.Log("[AnimRebuild] Rig_Medium imports configured (Humanoid, looped locomotion, locked root motion).");
+        }
+
+        private static void ConfigureBearAnimationImports()
+        {
+            var bearClips = new (string file, bool loop)[]
+            {
+                ("Bear_Idle.fbx", true),
+                ("Bear_WalkForward.fbx", true),
+                ("Bear_RunForward.fbx", true),
+                ("Bear_Attack1.fbx", false),
+                ("Bear_GetHitFront.fbx", false),
+                ("Bear_Death.fbx", false),
+            };
+
+            foreach (var (file, loop) in bearClips)
+            {
+                string path = $"{BearAnimDir}/{file}";
+                if (!File.Exists(path)) continue;
+                var importer = AssetImporter.GetAtPath(path) as ModelImporter;
+                if (importer == null) continue;
+
+                var source = importer.clipAnimations != null && importer.clipAnimations.Length > 0
+                    ? importer.clipAnimations
+                    : importer.defaultClipAnimations;
+                bool changed = false;
+                for (int i = 0; i < source.Length; i++)
+                {
+                    if (source[i].loopTime != loop || !source[i].keepOriginalPositionXZ)
+                    {
+                        source[i].loopTime = loop;
+                        source[i].loop = loop;
+                        source[i].loopPose = loop;
+                        source[i].lockRootRotation = true;
+                        source[i].lockRootHeightY = true;
+                        source[i].lockRootPositionXZ = true;
+                        source[i].keepOriginalOrientation = true;
+                        source[i].keepOriginalPositionY = true;
+                        source[i].keepOriginalPositionXZ = true;
+                        changed = true;
+                    }
+                }
+                if (changed && source.Length > 0)
+                {
+                    importer.clipAnimations = source;
+                    importer.SaveAndReimport();
+                }
+            }
         }
 
         [MenuItem("Tools/Project Dungeons/Log Animation Clips")]
@@ -102,7 +146,7 @@ namespace ProjectDungeons.RPG.EditorTools
         {
             EnumAndClassifyClips();
             foreach (var kvp in Clips)
-                Debug.Log($"[AnimClip] {kvp.Value.name} ({ClipRoles[kvp.Key]})");
+                Debug.Log($"[AnimClip] {kvp.Value.name} ({ClipRoles[kvp.Key]}) human={kvp.Value.isHumanMotion} len={kvp.Value.length:F2}s");
         }
 
         #region Enumeration + classification
@@ -121,9 +165,7 @@ namespace ProjectDungeons.RPG.EditorTools
                 {
                     if (subAsset is AnimationClip clip && !clip.legacy)
                     {
-                        // Skip editor preview duplicates and the T-pose reference
                         if (clip.name.StartsWith("__preview__") || clip.name == "T-Pose") continue;
-
                         Clips[clip.name] = clip;
                         ClipRoles[clip.name] = Classify(clip.name);
                     }
@@ -134,7 +176,6 @@ namespace ProjectDungeons.RPG.EditorTools
         public static AnimRole Classify(string name)
         {
             string n = name.ToLowerInvariant();
-
             if (n.Contains("death") || n.Contains("die")) return AnimRole.Death;
             if (n.Contains("hit") || n.Contains("hurt") || n.Contains("reaction")) return AnimRole.Hit;
             if (n.Contains("idle")) return AnimRole.Idle;
@@ -142,7 +183,7 @@ namespace ProjectDungeons.RPG.EditorTools
             if (n.Contains("walk")) return AnimRole.Walk;
             if (n.Contains("run") || n.Contains("sprint")) return AnimRole.Run;
             if (n.Contains("shoot") || n.Contains("bow") || n.Contains("crossbow") || n.Contains("throw")) return AnimRole.AttackRanged;
-            if (n.Contains("attack") || n.Contains("stab") || n.Contains("slash") || n.Contains("chop") || n.Contains("swing") || n.Contains("bash"))
+            if (n.Contains("attack") || n.Contains("stab") || n.Contains("slash") || n.Contains("chop") || n.Contains("swing") || n.Contains("bash") || n.Contains("slice"))
             {
                 if (n.Contains("2h") || n.Contains("twohand") || n.Contains("two_hand")) return AnimRole.Attack2H;
                 return AnimRole.Attack1H;
@@ -150,18 +191,15 @@ namespace ProjectDungeons.RPG.EditorTools
             return AnimRole.Unknown;
         }
 
-        /// <summary>
-        /// Picks the best clip for a role using ordered preference groups (each
-        /// group lists substrings that must ALL appear). Earlier groups win, so
-        /// "Melee_1H_Attack_Stab" beats a bare "Attack" clip.
-        /// </summary>
-        private static AnimationClip Pick(params string[][] preferenceGroups)
+        private static AnimationClip Pick(bool excludePoses, params string[][] preferenceGroups)
         {
             foreach (var tokens in preferenceGroups)
             {
                 foreach (var kvp in Clips)
                 {
                     string n = kvp.Key.ToLowerInvariant();
+                    if (excludePoses && (n.EndsWith("_pose") || n.Contains("pose"))) continue;
+
                     bool all = true;
                     foreach (var token in tokens)
                     {
@@ -181,36 +219,93 @@ namespace ProjectDungeons.RPG.EditorTools
         {
             EnsureFolder(ControllersDir);
 
+            var walkClip = Pick(true, new[] { "walking_a" }, new[] { "walking_b" }, new[] { "walking" }, new[] { "walk" });
+            var runClip = Pick(true, new[] { "running_a" }, new[] { "running_b" }, new[] { "running" }, new[] { "run" });
+            var hitClip = Pick(true, new[] { "hit_a" }, new[] { "hit_b" }, new[] { "hit" });
+            var deathA = Pick(true, new[] { "death_a" }, new[] { "death_b" }, new[] { "death" });
+            var deathB = Pick(true, new[] { "death_b" }, new[] { "death_a" }, new[] { "death" });
+
             BuildController(MeleeControllerPath,
-                idle: Pick(new[] { "melee", "1h", "idle" }, new[] { "melee", "unarmed", "idle" }, new[] { "melee", "idle" }, new[] { "idle" }),
-                walk: Pick(new[] { "walking", "1h" }, new[] { "walk", "1h" }, new[] { "walking", "melee" }, new[] { "walking" }, new[] { "walk" }),
-                run: Pick(new[] { "running", "1h" }, new[] { "run", "1h" }, new[] { "running", "melee" }, new[] { "running" }, new[] { "run" }),
-                attack: Pick(new[] { "melee", "1h", "attack", "stab" }, new[] { "melee", "1h", "attack" }, new[] { "melee", "2h", "attack" }, new[] { "melee", "dualwield", "attack" }, new[] { "melee", "attack" }, new[] { "attack", "stab" }, new[] { "attack" }),
-                hit: Pick(new[] { "hit", "a" }, new[] { "hit", "b" }, new[] { "hit" }),
-                death: Pick(new[] { "death", "a" }, new[] { "death", "b" }, new[] { "death" }));
+                idle: Pick(true, new[] { "idle_combat" }, new[] { "melee", "1h", "idle" }, new[] { "idle_a" }, new[] { "idle" }),
+                walk: walkClip,
+                run: runClip,
+                attack: Pick(true,
+                    new[] { "1h", "attack", "slice" },
+                    new[] { "melee", "1h", "attack", "chop" },
+                    new[] { "melee", "1h", "attack", "stab" },
+                    new[] { "melee", "1h", "attack" },
+                    new[] { "attack" }),
+                hit: hitClip,
+                death: deathA,
+                attackSpeed: 1.15f);
 
             BuildController(RangedControllerPath,
-                idle: Pick(new[] { "ranged", "idle" }, new[] { "melee", "unarmed", "idle" }, new[] { "idle" }),
-                walk: Pick(new[] { "walking", "ranged" }, new[] { "walk", "ranged" }, new[] { "walking" }, new[] { "walk" }),
-                run: Pick(new[] { "running", "ranged" }, new[] { "run", "ranged" }, new[] { "running" }, new[] { "run" }),
-                attack: Pick(new[] { "ranged", "bow", "release" }, new[] { "ranged", "2h", "shoot" }, new[] { "ranged", "1h", "shoot" }, new[] { "ranged", "shoot" }, new[] { "shoot" }),
-                hit: Pick(new[] { "hit", "a" }, new[] { "hit", "b" }, new[] { "hit" }),
-                death: Pick(new[] { "death", "a" }, new[] { "death", "b" }, new[] { "death" }));
+                idle: Pick(true, new[] { "ranged", "idle" }, new[] { "idle_combat" }, new[] { "idle_a" }, new[] { "idle" }),
+                walk: walkClip,
+                run: runClip,
+                attack: Pick(true,
+                    new[] { "ranged", "1h", "shoot" },
+                    new[] { "ranged", "2h", "shoot" },
+                    new[] { "ranged", "bow", "release" },
+                    new[] { "ranged", "shoot" },
+                    new[] { "shoot" }),
+                hit: hitClip,
+                death: deathB,
+                attackSpeed: 1.1f);
 
             BuildController(CasterControllerPath,
-                idle: Pick(new[] { "melee", "unarmed", "idle" }, new[] { "idle" }),
-                walk: Pick(new[] { "walking", "mage" }, new[] { "walk", "mage" }, new[] { "walking" }, new[] { "walk" }),
-                run: Pick(new[] { "running", "mage" }, new[] { "run", "mage" }, new[] { "running" }, new[] { "run" }),
-                attack: Pick(new[] { "ranged", "magic", "spellcasting", "long" }, new[] { "ranged", "magic", "spellcasting" }, new[] { "ranged", "magic", "shoot" }, new[] { "ranged", "magic", "raise" }, new[] { "ranged", "magic", "summon" }, new[] { "cast" }),
-                hit: Pick(new[] { "hit", "a" }, new[] { "hit", "b" }, new[] { "hit" }),
-                death: Pick(new[] { "death", "a" }, new[] { "death", "b" }, new[] { "death" }));
+                idle: Pick(true, new[] { "idle_b" }, new[] { "idle_a" }, new[] { "idle_combat" }, new[] { "idle" }),
+                walk: walkClip,
+                run: runClip,
+                attack: Pick(true,
+                    new[] { "spellcast_shoot" },
+                    new[] { "spellcast_raise" },
+                    new[] { "spellcast_long" },
+                    new[] { "spellcasting" },
+                    new[] { "magic", "shoot" },
+                    new[] { "cast" }),
+                hit: hitClip,
+                death: deathA,
+                attackSpeed: 1.1f);
 
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
-            Debug.Log("[AnimRebuild] Controllers built: Melee, Ranged, Caster.");
+            Debug.Log("[AnimRebuild] Humanoid controllers built: Melee, Ranged, Caster.");
         }
 
-        private static AnimatorController BuildController(string path, AnimationClip idle, AnimationClip walk, AnimationClip run, AnimationClip attack, AnimationClip hit, AnimationClip death)
+        public static void BuildBearController()
+        {
+            var idle = LoadBearClip("Bear_Idle.fbx");
+            var walk = LoadBearClip("Bear_WalkForward.fbx");
+            var run = LoadBearClip("Bear_RunForward.fbx");
+            var attack = LoadBearClip("Bear_Attack1.fbx");
+            var hit = LoadBearClip("Bear_GetHitFront.fbx");
+            var death = LoadBearClip("Bear_Death.fbx");
+
+            BuildController(BearControllerPath, idle, walk, run, attack, hit, death, attackSpeed: 1.15f);
+            AssetDatabase.SaveAssets();
+            Debug.Log("[AnimRebuild] BearStandard controller rebuilt (0..1 normalized locomotion + Hit state).");
+        }
+
+        private static AnimationClip LoadBearClip(string clipFbx)
+        {
+            foreach (var sub in AssetDatabase.LoadAllAssetsAtPath($"{BearAnimDir}/{clipFbx}"))
+            {
+                if (sub is AnimationClip c && !c.legacy && !c.name.StartsWith("__preview__"))
+                    return c;
+            }
+            return null;
+        }
+
+        private static AnimatorController BuildController(
+            string path,
+            AnimationClip idle,
+            AnimationClip walk,
+            AnimationClip run,
+            AnimationClip attack,
+            AnimationClip hit,
+            AnimationClip death,
+            float attackSpeed = 1.0f)
         {
             var controller = AssetDatabase.LoadAssetAtPath<AnimatorController>(path);
             if (controller != null)
@@ -238,15 +333,14 @@ namespace ProjectDungeons.RPG.EditorTools
 
             var stateMachine = controller.layers[0].stateMachine;
 
-            // Locomotion blend tree (walk @ 0.3 -> run @ 1.0)
             var tree = new BlendTree
             {
                 name = "Locomotion",
                 blendType = BlendTreeType.Simple1D,
                 blendParameter = "MovementSpeed"
             };
-            if (walk != null) tree.AddChild(walk, 0.3f);
-            if (run != null) tree.AddChild(run, 1f);
+            if (walk != null) tree.AddChild(walk, 0.35f);
+            if (run != null) tree.AddChild(run, 1.0f);
             AssetDatabase.AddObjectToAsset(tree, controller);
 
             var idleState = stateMachine.AddState("Idle");
@@ -255,14 +349,15 @@ namespace ProjectDungeons.RPG.EditorTools
             moveState.motion = tree;
             var attackState = stateMachine.AddState("Attack");
             attackState.motion = attack;
+            attackState.speed = attackSpeed;
             var hitState = stateMachine.AddState("Hit");
             hitState.motion = hit;
             var deathState = stateMachine.AddState("Death");
             deathState.motion = death;
             stateMachine.defaultState = idleState;
 
-            AddTransition(idleState, moveState, 0f, 0.1f, (AnimatorConditionMode.Greater, 0.05f, "MovementSpeed"));
-            AddTransition(moveState, idleState, 0f, 0.1f, (AnimatorConditionMode.Less, 0.05f, "MovementSpeed"));
+            AddTransition(idleState, moveState, 0.10f, (AnimatorConditionMode.Greater, 0.05f, "MovementSpeed"));
+            AddTransition(moveState, idleState, 0.12f, (AnimatorConditionMode.Less, 0.05f, "MovementSpeed"));
 
             AddTriggerTransition(idleState, attackState, "Attack", exitTime: 0f);
             AddTriggerTransition(moveState, attackState, "Attack", exitTime: 0f);
@@ -271,24 +366,23 @@ namespace ProjectDungeons.RPG.EditorTools
             AddTriggerTransition(idleState, deathState, "Death", exitTime: 0f);
             AddTriggerTransition(moveState, deathState, "Death", exitTime: 0f);
             AddTriggerTransition(hitState, deathState, "Death", exitTime: 0f);
-            AddTriggerTransition(attackState, deathState, "Death", exitTime: 0.9f);
+            AddTriggerTransition(attackState, deathState, "Death", exitTime: 0f);
 
-            // Attack / Hit return to idle when finished
             var attackReturn = attackState.AddTransition(idleState);
             attackReturn.hasExitTime = true;
-            attackReturn.exitTime = 0.92f;
-            attackReturn.duration = 0.1f;
+            attackReturn.exitTime = 0.90f;
+            attackReturn.duration = 0.12f;
 
             var hitReturn = hitState.AddTransition(idleState);
             hitReturn.hasExitTime = true;
             hitReturn.exitTime = 0.85f;
-            hitReturn.duration = 0.1f;
+            hitReturn.duration = 0.10f;
 
             EditorUtility.SetDirty(controller);
             return controller;
         }
 
-        private static void AddTransition(AnimatorState from, AnimatorState to, float exitTime, float duration, params (AnimatorConditionMode mode, float threshold, string parameter)[] conditions)
+        private static void AddTransition(AnimatorState from, AnimatorState to, float duration, params (AnimatorConditionMode mode, float threshold, string parameter)[] conditions)
         {
             var transition = from.AddTransition(to);
             transition.hasExitTime = false;
@@ -302,7 +396,7 @@ namespace ProjectDungeons.RPG.EditorTools
             var transition = from.AddTransition(to);
             transition.hasExitTime = exitTime > 0f;
             transition.exitTime = exitTime;
-            transition.duration = 0.1f;
+            transition.duration = 0.08f;
             transition.AddCondition(AnimatorConditionMode.If, 0f, parameter);
         }
 
@@ -310,48 +404,40 @@ namespace ProjectDungeons.RPG.EditorTools
 
         #region Prefab assignment
 
-        /// <summary>Assigns the per-class controller to hero + skeleton prefabs.</summary>
         public static void AssignControllersToPrefabs()
         {
             var melee = AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>(MeleeControllerPath);
             var ranged = AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>(RangedControllerPath);
             var caster = AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>(CasterControllerPath);
-            var bear = AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>("Assets/Prefabs/Enemy/BearStandard.controller");
+            var bear = AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>(BearControllerPath);
 
-            AssignToPrefab("Assets/Prefabs/Character/Knight.prefab", melee);   // Warrior
-            AssignToPrefab("Assets/Prefabs/Character/Archer.prefab", melee);   // Legacy Rogue
-            AssignToPrefab("Assets/Prefabs/Character/Rogue.prefab", melee);    // Hooded Rogue
-            AssignToPrefab("Assets/Prefabs/Character/Cleric.prefab", caster);  // Mage
-            AssignToPrefab("Assets/Prefabs/Character/Mage.prefab", caster);    // Mage
-            AssignToPrefab("Assets/Prefabs/Character/Priest.prefab", caster);  // Priest
+            AssignToPrefab("Assets/Prefabs/Character/Knight.prefab", melee);
+            AssignToPrefab("Assets/Prefabs/Character/Archer.prefab", melee);
+            AssignToPrefab("Assets/Prefabs/Character/Rogue.prefab", melee);
+            AssignToPrefab("Assets/Prefabs/Character/Cleric.prefab", caster);
+            AssignToPrefab("Assets/Prefabs/Character/Mage.prefab", caster);
+            AssignToPrefab("Assets/Prefabs/Character/Priest.prefab", caster);
             AssignToPrefab("Assets/Prefabs/Enemy/Skeleton_Warrior.prefab", melee);
             AssignToPrefab("Assets/Prefabs/Enemy/Skeleton_Rogue.prefab", melee);
             AssignToPrefab("Assets/Prefabs/Enemy/Skeleton_Archer.prefab", ranged);
             AssignToPrefab("Assets/Prefabs/Enemy/Skeleton_Mage.prefab", caster);
-            AssignToPrefab("Assets/Prefabs/Enemy/DireBear.prefab", bear);      // own controller (param-compatible)
+            AssignToPrefab("Assets/Prefabs/Enemy/DireBear.prefab", bear);
 
             AssetDatabase.SaveAssets();
-            Debug.Log("[AnimRebuild] Prefabs assigned per-class controllers.");
+            Debug.Log("[AnimRebuild] Prefabs assigned per-class Humanoid & Bear controllers.");
         }
 
         private static void AssignToPrefab(string prefabPath, RuntimeAnimatorController controller)
         {
-            if (!File.Exists(prefabPath) || controller == null)
-            {
-                Debug.LogWarning($"[AnimRebuild] Skipping AssignToPrefab({prefabPath}): controller={controller != null}");
-                return;
-            }
+            if (!File.Exists(prefabPath) || controller == null) return;
 
             var contents = PrefabUtility.LoadPrefabContents(prefabPath);
             try
             {
                 var animator = contents.GetComponentInChildren<Animator>();
-                if (animator == null)
-                {
-                    Debug.LogWarning($"[AnimRebuild] No Animator on {prefabPath}");
-                    return;
-                }
+                if (animator == null) return;
                 animator.runtimeAnimatorController = controller;
+                animator.applyRootMotion = false;
                 EditorUtility.SetDirty(animator);
                 EditorUtility.SetDirty(contents);
                 PrefabUtility.SaveAsPrefabAsset(contents, prefabPath);

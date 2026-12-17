@@ -214,14 +214,39 @@ namespace ProjectDungeons.RPG
                 EmitFloatingText(textPos + Vector3.up * 0.7f, physical ? "PHY ARMOR BROKEN" : "MAG ARMOR BROKEN", "combo");
             }
 
-            if (target.CurrentHealth <= 0)
+            // Visual impact juice: hit-flash + knockback jiggle + hit-react or death fall
+            var targetRig = target.GetComponent<CharacterVisualRig>();
+            if (targetRig != null)
+                targetRig.TriggerHitFlash(caster != null ? caster.transform.position : default);
+
+            bool killed = target.CurrentHealth <= 0;
+            if (killed)
+            {
                 target.Die();
+            }
+            else
+            {
+                var hitAnimator = target.GetComponent<CharacterAnimator>();
+                if (hitAnimator != null) hitAnimator.PlayHit();
+            }
 
-            var hitAnimator = target.GetComponent<CharacterAnimator>();
-            if (hitAnimator != null) hitAnimator.PlayHit();
-
-            if ((amount >= 22 || isCrit) && CameraController.Instance != null)
-                CameraController.Instance.Shake(isCrit ? 0.22f : 0.14f);
+            if (CameraController.Instance != null)
+            {
+                if (isCrit || killed)
+                {
+                    CameraController.Instance.Shake(0.26f, 0.24f);
+                    CameraController.Instance.TriggerHitstop(0.048f);
+                }
+                else if (brokeArmor || amount >= 18)
+                {
+                    CameraController.Instance.Shake(0.18f, 0.20f);
+                    CameraController.Instance.TriggerHitstop(0.036f);
+                }
+                else
+                {
+                    CameraController.Instance.Shake(0.08f, 0.14f);
+                }
+            }
 
             string tag = isCrit ? " (CRIT!)" : elevMult > 1.05f ? " (High Ground)" : "";
             UIBridge.PushLog($"{DisplayName(caster)} dealt {amount}{tag} to {DisplayName(target)}");

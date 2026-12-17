@@ -280,12 +280,17 @@ public class Character : MonoBehaviour
         else
             skillCooldowns[skill] = skill.cooldown;
 
-        // Face target smoothly & play attack animation
+        // Face target smoothly, play attack animation, and add melee lunge anticipation
         var animator = GetComponent<CharacterAnimator>();
         if (animator != null && !IsDead)
         {
             animator.FacePosition(targetCell.transform.position);
             animator.PlayAttack();
+        }
+        if (range <= 1)
+        {
+            var rig = GetComponent<CharacterVisualRig>();
+            if (rig != null) rig.TriggerAttackLunge(targetCell.transform.position);
         }
 
         // Presentation: cast VFX at the caster, projectile during the cast window
@@ -461,10 +466,29 @@ public class Character : MonoBehaviour
 
     private System.Collections.IEnumerator FadeOutModel(GameObject model)
     {
-        // Fade the model out with URP-compatible _BaseColor / _Surface properties
+        // Let the full death fall animation play out cleanly before dissolving
+        yield return new WaitForSeconds(1.35f);
+        if (model == null) yield break;
+
+        var rig = GetComponent<CharacterVisualRig>();
+        float duration = 0.9f;
+        float elapsed = 0f;
+
+        if (rig != null)
+        {
+            while (elapsed < duration)
+            {
+                elapsed += Time.deltaTime;
+                rig.SetFadeAlpha(1f - Mathf.Clamp01(elapsed / duration));
+                yield return null;
+            }
+            model.SetActive(false);
+            yield break;
+        }
+
+        // Fallback for models without CharacterVisualRig
         var renderers = model.GetComponentsInChildren<Renderer>();
         var materials = new List<Material>();
-
         foreach (var renderer in renderers)
         {
             foreach (var material in renderer.materials)
@@ -478,27 +502,14 @@ public class Character : MonoBehaviour
                     material.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
                     material.renderQueue = 3000;
                 }
-                else if (material.HasProperty("_Mode"))
-                {
-                    material.SetFloat("_Mode", 2);
-                    material.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.SrcAlpha);
-                    material.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
-                    material.SetInt("_ZWrite", 0);
-                    material.EnableKeyword("_ALPHABLEND_ON");
-                    material.renderQueue = 3000;
-                }
                 materials.Add(material);
             }
         }
 
-        float duration = 1.6f;
-        float elapsed = 0f;
-
         while (elapsed < duration)
         {
             elapsed += Time.deltaTime;
-            float alpha = 1f - (elapsed / duration);
-
+            float alpha = 1f - Mathf.Clamp01(elapsed / duration);
             foreach (var material in materials)
             {
                 if (material.HasProperty("_BaseColor"))
@@ -507,14 +518,7 @@ public class Character : MonoBehaviour
                     c.a = alpha;
                     material.SetColor("_BaseColor", c);
                 }
-                else if (material.HasProperty("_Color"))
-                {
-                    Color color = material.color;
-                    color.a = alpha;
-                    material.color = color;
-                }
             }
-
             yield return null;
         }
 
