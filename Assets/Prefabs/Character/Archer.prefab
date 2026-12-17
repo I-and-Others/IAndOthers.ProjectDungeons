@@ -701,7 +701,6 @@ MonoBehaviour:
   moveSpeed: 5
   rotationSpeed: 10
   accelerationTime: 0.2
-  decelerationTime: 0.2
 --- !u!95 &335035845633685151
 Animator:
   serializedVersion: 7

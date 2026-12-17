@@ -1,7 +1,7 @@
 fileFormatVersion: 2
 guid: 709cbb239b713f64bbe957a2b7537d4c
 ModelImporter:
-  serializedVersion: 22200
+  serializedVersion: 24600
   internalIDToNameTable: []
   externalObjects: {}
   materials:
@@ -9,6 +9,7 @@ ModelImporter:
     materialName: 0
     materialSearch: 1
     materialLocation: 1
+    searchTexturesGlobally: 1
   animations:
     legacyGenerateAnimations: 4
     bakeSimulation: 0
@@ -17,282 +18,7 @@ ModelImporter:
     removeConstantScaleCurves: 0
     motionNodeName: 
     animationImportErrors: 
-    animationImportWarnings: "\nClip 'Walking_A' has import animation warnings that
-      might lower retargeting quality:\nNote: Activate translation DOF on avatar
-      to improve retargeting quality.\n\t'chest' is inbetween humanoid transforms
-      and has rotation animation that will be discarded.\n\t'upperleg.l' has translation
-      animation that will be discarded.\n\t'upperleg.r' has translation animation
-      that will be discarded.\n\nClip 'Walking_B' has import animation warnings that
-      might lower retargeting quality:\nNote: Activate translation DOF on avatar
-      to improve retargeting quality.\n\t'chest' is inbetween humanoid transforms
-      and has rotation animation that will be discarded.\n\t'upperleg.l' has translation
-      animation that will be discarded.\n\t'upperleg.r' has translation animation
-      that will be discarded.\n\nClip 'Walking_C' has import animation warnings that
-      might lower retargeting quality:\nNote: Activate translation DOF on avatar
-      to improve retargeting quality.\n\t'upperleg.l' has translation animation that
-      will be discarded.\n\t'upperleg.r' has translation animation that will be discarded.\n\nClip
-      'Walking_Backwards' has import animation warnings that might lower retargeting
-      quality:\nNote: Activate translation DOF on avatar to improve retargeting quality.\n\t'chest'
-      is inbetween humanoid transforms and has rotation animation that will be discarded.\n\t'upperarm.r'
-      has translation animation that will be discarded.\n\t'upperleg.l' has translation
-      animation that will be discarded.\n\t'upperleg.r' has translation animation
-      that will be discarded.\n\nClip 'Running_A' has import animation warnings that
-      might lower retargeting quality:\nNote: Activate translation DOF on avatar
-      to improve retargeting quality.\n\t'chest' is inbetween humanoid transforms
-      and has rotation animation that will be discarded.\n\t'upperarm.l' has translation
-      animation that will be discarded.\n\t'upperarm.r' has translation animation
-      that will be discarded.\n\t'upperleg.l' has translation animation that will
-      be discarded.\n\t'upperleg.r' has translation animation that will be discarded.\n\nClip
-      'Running_B' has import animation warnings that might lower retargeting quality:\nNote:
-      Activate translation DOF on avatar to improve retargeting quality.\n\t'upperarm.l'
-      has translation animation that will be discarded.\n\t'upperarm.r' has translation
-      animation that will be discarded.\n\t'upperleg.l' has translation animation
-      that will be discarded.\n\t'upperleg.r' has translation animation that will
-      be discarded.\n\nClip 'Running_Strafe_Right' has import animation warnings
-      that might lower retargeting quality:\nNote: Activate translation DOF on avatar
-      to improve retargeting quality.\n\t'chest' is inbetween humanoid transforms
-      and has rotation animation that will be discarded.\n\t'upperarm.l' has translation
-      animation that will be discarded.\n\t'upperarm.r' has translation animation
-      that will be discarded.\n\t'upperleg.l' has translation animation that will
-      be discarded.\n\t'upperleg.r' has translation animation that will be discarded.\n\nClip
-      'Running_Strafe_Left' has import animation warnings that might lower retargeting
-      quality:\nNote: Activate translation DOF on avatar to improve retargeting quality.\n\t'chest'
-      is inbetween humanoid transforms and has rotation animation that will be discarded.\n\t'upperarm.l'
-      has translation animation that will be discarded.\n\t'upperarm.r' has translation
-      animation that will be discarded.\n\t'upperleg.l' has translation animation
-      that will be discarded.\n\t'upperleg.r' has translation animation that will
-      be discarded.\n\nClip 'Jump_Full_Short' has import animation warnings that
-      might lower retargeting quality:\nNote: Activate translation DOF on avatar
-      to improve retargeting quality.\n\t'chest' is inbetween humanoid transforms
-      and has rotation animation that will be discarded.\n\nClip 'Jump_Full_Long'
-      has import animation warnings that might lower retargeting quality:\nNote:
-      Activate translation DOF on avatar to improve retargeting quality.\n\t'chest'
-      is inbetween humanoid transforms and has rotation animation that will be discarded.\n\nClip
-      'Jump_Start' has import animation warnings that might lower retargeting quality:\nNote:
-      Activate translation DOF on avatar to improve retargeting quality.\n\t'chest'
-      is inbetween humanoid transforms and has rotation animation that will be discarded.\n\nClip
-      'Jump_Idle' has import animation warnings that might lower retargeting quality:\nNote:
-      Activate translation DOF on avatar to improve retargeting quality.\n\t'chest'
-      is inbetween humanoid transforms and has rotation animation that will be discarded.\n\nClip
-      'Jump_Land' has import animation warnings that might lower retargeting quality:\nNote:
-      Activate translation DOF on avatar to improve retargeting quality.\n\t'chest'
-      is inbetween humanoid transforms and has rotation animation that will be discarded.\n\nClip
-      'Dodge_Forward' has import animation warnings that might lower retargeting
-      quality:\nNote: Activate translation DOF on avatar to improve retargeting quality.\n\t'chest'
-      is inbetween humanoid transforms and has rotation animation that will be discarded.\n\t'upperleg.l'
-      has translation animation that will be discarded.\n\t'upperleg.r' has translation
-      animation that will be discarded.\n\nClip 'Dodge_Backward' has import animation
-      warnings that might lower retargeting quality:\nNote: Activate translation
-      DOF on avatar to improve retargeting quality.\n\t'chest' is inbetween humanoid
-      transforms and has rotation animation that will be discarded.\n\t'upperleg.l'
-      has translation animation that will be discarded.\n\t'upperleg.r' has translation
-      animation that will be discarded.\n\nClip 'Dodge_Right' has import animation
-      warnings that might lower retargeting quality:\nNote: Activate translation
-      DOF on avatar to improve retargeting quality.\n\t'chest' is inbetween humanoid
-      transforms and has rotation animation that will be discarded.\n\t'upperleg.r'
-      has translation animation that will be discarded.\n\nClip 'Dodge_Left' has
-      import animation warnings that might lower retargeting quality:\nNote: Activate
-      translation DOF on avatar to improve retargeting quality.\n\t'chest' is inbetween
-      humanoid transforms and has rotation animation that will be discarded.\n\t'upperleg.l'
-      has translation animation that will be discarded.\n\nClip 'PickUp' has import
-      animation warnings that might lower retargeting quality:\nNote: Activate translation
-      DOF on avatar to improve retargeting quality.\n\t'chest' is inbetween humanoid
-      transforms and has rotation animation that will be discarded.\n\t'upperarm.r'
-      has translation animation that will be discarded.\n\nClip 'Use_Item' has import
-      animation warnings that might lower retargeting quality:\nNote: Activate translation
-      DOF on avatar to improve retargeting quality.\n\t'chest' is inbetween humanoid
-      transforms and has rotation animation that will be discarded.\n\nClip 'Throw'
-      has import animation warnings that might lower retargeting quality:\nNote:
-      Activate translation DOF on avatar to improve retargeting quality.\n\t'chest'
-      is inbetween humanoid transforms and has rotation animation that will be discarded.\n\t'upperarm.l'
-      has translation animation that will be discarded.\n\t'upperarm.r' has translation
-      animation that will be discarded.\n\t'upperleg.l' has translation animation
-      that will be discarded.\n\t'upperleg.r' has translation animation that will
-      be discarded.\n\nClip 'Interact' has import animation warnings that might lower
-      retargeting quality:\nNote: Activate translation DOF on avatar to improve retargeting
-      quality.\n\t'upperarm.r' has translation animation that will be discarded.\n\nClip
-      'Cheer' has import animation warnings that might lower retargeting quality:\nNote:
-      Activate translation DOF on avatar to improve retargeting quality.\n\t'chest'
-      is inbetween humanoid transforms and has rotation animation that will be discarded.\n\t'upperarm.l'
-      has translation animation that will be discarded.\n\t'upperarm.r' has translation
-      animation that will be discarded.\n\nClip 'Hit_A' has import animation warnings
-      that might lower retargeting quality:\nNote: Activate translation DOF on avatar
-      to improve retargeting quality.\n\t'chest' is inbetween humanoid transforms
-      and has rotation animation that will be discarded.\n\nClip 'Death_A' has import
-      animation warnings that might lower retargeting quality:\nNote: Activate translation
-      DOF on avatar to improve retargeting quality.\n\t'chest' is inbetween humanoid
-      transforms and has rotation animation that will be discarded.\n\t'upperleg.r'
-      has translation animation that will be discarded.\n\nClip 'Death_B' has import
-      animation warnings that might lower retargeting quality:\nNote: Activate translation
-      DOF on avatar to improve retargeting quality.\n\t'chest' is inbetween humanoid
-      transforms and has rotation animation that will be discarded.\n\t'upperleg.l'
-      has translation animation that will be discarded.\n\t'upperleg.r' has translation
-      animation that will be discarded.\n\nClip '1H_Melee_Attack_Chop' has import
-      animation warnings that might lower retargeting quality:\nNote: Activate translation
-      DOF on avatar to improve retargeting quality.\n\t'chest' is inbetween humanoid
-      transforms and has rotation animation that will be discarded.\n\nClip '1H_Melee_Attack_Slice_Diagonal'
-      has import animation warnings that might lower retargeting quality:\nNote:
-      Activate translation DOF on avatar to improve retargeting quality.\n\t'chest'
-      is inbetween humanoid transforms and has rotation animation that will be discarded.\n\nClip
-      '1H_Melee_Attack_Stab' has import animation warnings that might lower retargeting
-      quality:\nNote: Activate translation DOF on avatar to improve retargeting quality.\n\t'chest'
-      is inbetween humanoid transforms and has rotation animation that will be discarded.\n\t'upperarm.r'
-      has translation animation that will be discarded.\n\t'upperleg.l' has translation
-      animation that will be discarded.\n\nClip '2H_Melee_Idle' has import animation
-      warnings that might lower retargeting quality:\nNote: Activate translation
-      DOF on avatar to improve retargeting quality.\n\t'chest' is inbetween humanoid
-      transforms and has rotation animation that will be discarded.\n\nClip '2H_Melee_Attack_Chop'
-      has import animation warnings that might lower retargeting quality:\nNote:
-      Activate translation DOF on avatar to improve retargeting quality.\n\t'chest'
-      is inbetween humanoid transforms and has rotation animation that will be discarded.\n\t'upperarm.l'
-      has translation animation that will be discarded.\n\t'upperarm.r' has translation
-      animation that will be discarded.\n\nClip '2H_Melee_Attack_Stab' has import
-      animation warnings that might lower retargeting quality:\nNote: Activate translation
-      DOF on avatar to improve retargeting quality.\n\t'chest' is inbetween humanoid
-      transforms and has rotation animation that will be discarded.\n\t'upperarm.r'
-      has translation animation that will be discarded.\n\nClip '2H_Melee_Attack_Spin'
-      has import animation warnings that might lower retargeting quality:\nNote:
-      Activate translation DOF on avatar to improve retargeting quality.\n\t'chest'
-      is inbetween humanoid transforms and has rotation animation that will be discarded.\n\t'upperarm.l'
-      has translation animation that will be discarded.\n\t'upperarm.r' has translation
-      animation that will be discarded.\n\nClip '2H_Melee_Attack_Spinning' has import
-      animation warnings that might lower retargeting quality:\nNote: Activate translation
-      DOF on avatar to improve retargeting quality.\n\t'chest' is inbetween humanoid
-      transforms and has rotation animation that will be discarded.\n\nClip 'Dualwield_Melee_Attack_Chop'
-      has import animation warnings that might lower retargeting quality:\nNote:
-      Activate translation DOF on avatar to improve retargeting quality.\n\t'upperarm.l'
-      has translation animation that will be discarded.\n\t'upperarm.r' has translation
-      animation that will be discarded.\n\t'upperleg.l' has translation animation
-      that will be discarded.\n\t'upperleg.r' has translation animation that will
-      be discarded.\n\nClip 'Dualwield_Melee_Attack_Slice' has import animation warnings
-      that might lower retargeting quality:\nNote: Activate translation DOF on avatar
-      to improve retargeting quality.\n\t'chest' is inbetween humanoid transforms
-      and has rotation animation that will be discarded.\n\nClip 'Dualwield_Melee_Attack_Stab'
-      has import animation warnings that might lower retargeting quality:\nNote:
-      Activate translation DOF on avatar to improve retargeting quality.\n\t'chest'
-      is inbetween humanoid transforms and has rotation animation that will be discarded.\n\t'upperarm.l'
-      has translation animation that will be discarded.\n\t'upperarm.r' has translation
-      animation that will be discarded.\n\nClip 'Unarmed_Melee_Attack_Punch_A' has
-      import animation warnings that might lower retargeting quality:\nNote: Activate
-      translation DOF on avatar to improve retargeting quality.\n\t'upperarm.r' has
-      translation animation that will be discarded.\n\nClip 'Unarmed_Melee_Attack_Punch_B'
-      has import animation warnings that might lower retargeting quality:\nNote:
-      Activate translation DOF on avatar to improve retargeting quality.\n\t'chest'
-      is inbetween humanoid transforms and has rotation animation that will be discarded.\n\t'upperarm.r'
-      has translation animation that will be discarded.\n\t'upperleg.l' has translation
-      animation that will be discarded.\n\t'upperleg.r' has translation animation
-      that will be discarded.\n\nClip 'Unarmed_Melee_Attack_Kick' has import animation
-      warnings that might lower retargeting quality:\nNote: Activate translation
-      DOF on avatar to improve retargeting quality.\n\t'chest' is inbetween humanoid
-      transforms and has rotation animation that will be discarded.\n\t'upperarm.l'
-      has translation animation that will be discarded.\n\t'upperleg.l' has translation
-      animation that will be discarded.\n\t'upperleg.r' has translation animation
-      that will be discarded.\n\nClip 'Block' has import animation warnings that
-      might lower retargeting quality:\nNote: Activate translation DOF on avatar
-      to improve retargeting quality.\n\t'chest' is inbetween humanoid transforms
-      and has rotation animation that will be discarded.\n\t'upperarm.l' has translation
-      animation that will be discarded.\n\t'upperleg.l' has translation animation
-      that will be discarded.\n\t'upperleg.r' has translation animation that will
-      be discarded.\n\nClip 'Blocking' has import animation warnings that might lower
-      retargeting quality:\nNote: Activate translation DOF on avatar to improve retargeting
-      quality.\n\t'chest' is inbetween humanoid transforms and has rotation animation
-      that will be discarded.\n\nClip 'Block_Attack' has import animation warnings
-      that might lower retargeting quality:\nNote: Activate translation DOF on avatar
-      to improve retargeting quality.\n\t'chest' is inbetween humanoid transforms
-      and has rotation animation that will be discarded.\n\t'upperarm.l' has translation
-      animation that will be discarded.\n\nClip '1H_Ranged_Aiming' has import animation
-      warnings that might lower retargeting quality:\nNote: Activate translation
-      DOF on avatar to improve retargeting quality.\n\t'chest' is inbetween humanoid
-      transforms and has rotation animation that will be discarded.\n\t'upperarm.r'
-      has translation animation that will be discarded.\n\t'upperleg.l' has translation
-      animation that will be discarded.\n\nClip '1H_Ranged_Shoot' has import animation
-      warnings that might lower retargeting quality:\nNote: Activate translation
-      DOF on avatar to improve retargeting quality.\n\t'chest' is inbetween humanoid
-      transforms and has rotation animation that will be discarded.\n\t'upperarm.r'
-      has translation animation that will be discarded.\n\t'upperleg.l' has translation
-      animation that will be discarded.\n\nClip '1H_Ranged_Shooting' has import animation
-      warnings that might lower retargeting quality:\nNote: Activate translation
-      DOF on avatar to improve retargeting quality.\n\t'chest' is inbetween humanoid
-      transforms and has rotation animation that will be discarded.\n\nClip '1H_Ranged_Reload'
-      has import animation warnings that might lower retargeting quality:\nNote:
-      Activate translation DOF on avatar to improve retargeting quality.\n\t'chest'
-      is inbetween humanoid transforms and has rotation animation that will be discarded.\n\t'upperarm.l'
-      has translation animation that will be discarded.\n\nClip '2H_Ranged_Aiming'
-      has import animation warnings that might lower retargeting quality:\nNote:
-      Activate translation DOF on avatar to improve retargeting quality.\n\t'chest'
-      is inbetween humanoid transforms and has rotation animation that will be discarded.\n\t'upperarm.l'
-      has translation animation that will be discarded.\n\t'upperarm.r' has translation
-      animation that will be discarded.\n\t'upperleg.l' has translation animation
-      that will be discarded.\n\t'upperleg.r' has translation animation that will
-      be discarded.\n\nClip '2H_Ranged_Shoot' has import animation warnings that
-      might lower retargeting quality:\nNote: Activate translation DOF on avatar
-      to improve retargeting quality.\n\t'chest' is inbetween humanoid transforms
-      and has rotation animation that will be discarded.\n\t'upperarm.l' has translation
-      animation that will be discarded.\n\t'upperarm.r' has translation animation
-      that will be discarded.\n\t'upperleg.l' has translation animation that will
-      be discarded.\n\t'upperleg.r' has translation animation that will be discarded.\n\nClip
-      '2H_Ranged_Shooting' has import animation warnings that might lower retargeting
-      quality:\nNote: Activate translation DOF on avatar to improve retargeting quality.\n\t'chest'
-      is inbetween humanoid transforms and has rotation animation that will be discarded.\n\t'upperleg.r'
-      has translation animation that will be discarded.\n\nClip '2H_Ranged_Reload'
-      has import animation warnings that might lower retargeting quality:\nNote:
-      Activate translation DOF on avatar to improve retargeting quality.\n\t'chest'
-      is inbetween humanoid transforms and has rotation animation that will be discarded.\n\nClip
-      'Spellcast_Shoot' has import animation warnings that might lower retargeting
-      quality:\nNote: Activate translation DOF on avatar to improve retargeting quality.\n\t'chest'
-      is inbetween humanoid transforms and has rotation animation that will be discarded.\n\t'upperarm.r'
-      has translation animation that will be discarded.\n\nClip 'Spellcast_Raise'
-      has import animation warnings that might lower retargeting quality:\nNote:
-      Activate translation DOF on avatar to improve retargeting quality.\n\t'chest'
-      is inbetween humanoid transforms and has rotation animation that will be discarded.\n\t'upperarm.r'
-      has translation animation that will be discarded.\n\t'upperleg.r' has translation
-      animation that will be discarded.\n\nClip 'Spellcast_Long' has import animation
-      warnings that might lower retargeting quality:\nNote: Activate translation
-      DOF on avatar to improve retargeting quality.\n\t'chest' is inbetween humanoid
-      transforms and has rotation animation that will be discarded.\n\nClip 'Lie_Down'
-      has import animation warnings that might lower retargeting quality:\nNote:
-      Activate translation DOF on avatar to improve retargeting quality.\n\t'chest'
-      is inbetween humanoid transforms and has rotation animation that will be discarded.\n\t'upperarm.l'
-      has translation animation that will be discarded.\n\t'upperarm.r' has translation
-      animation that will be discarded.\n\t'upperleg.l' has translation animation
-      that will be discarded.\n\t'upperleg.r' has translation animation that will
-      be discarded.\n\nClip 'Lie_StandUp' has import animation warnings that might
-      lower retargeting quality:\nNote: Activate translation DOF on avatar to improve
-      retargeting quality.\n\t'chest' is inbetween humanoid transforms and has rotation
-      animation that will be discarded.\n\t'upperarm.l' has translation animation
-      that will be discarded.\n\t'upperarm.r' has translation animation that will
-      be discarded.\n\t'upperleg.l' has translation animation that will be discarded.\n\t'upperleg.r'
-      has translation animation that will be discarded.\n\nClip 'Sit_Chair_Down'
-      has import animation warnings that might lower retargeting quality:\nNote:
-      Activate translation DOF on avatar to improve retargeting quality.\n\t'chest'
-      is inbetween humanoid transforms and has rotation animation that will be discarded.\n\t'upperleg.l'
-      has translation animation that will be discarded.\n\t'upperleg.r' has translation
-      animation that will be discarded.\n\nClip 'Sit_Chair_Idle' has import animation
-      warnings that might lower retargeting quality:\nNote: Activate translation
-      DOF on avatar to improve retargeting quality.\n\t'chest' is inbetween humanoid
-      transforms and has rotation animation that will be discarded.\n\nClip 'Sit_Chair_StandUp'
-      has import animation warnings that might lower retargeting quality:\nNote:
-      Activate translation DOF on avatar to improve retargeting quality.\n\t'chest'
-      is inbetween humanoid transforms and has rotation animation that will be discarded.\n\t'upperleg.l'
-      has translation animation that will be discarded.\n\t'upperleg.r' has translation
-      animation that will be discarded.\n\nClip 'Sit_Floor_Down' has import animation
-      warnings that might lower retargeting quality:\nNote: Activate translation
-      DOF on avatar to improve retargeting quality.\n\t'chest' is inbetween humanoid
-      transforms and has rotation animation that will be discarded.\n\t'upperarm.l'
-      has translation animation that will be discarded.\n\t'upperarm.r' has translation
-      animation that will be discarded.\n\t'upperleg.l' has translation animation
-      that will be discarded.\n\t'upperleg.r' has translation animation that will
-      be discarded.\n\nClip 'Sit_Floor_Idle' has import animation warnings that might
-      lower retargeting quality:\nNote: Activate translation DOF on avatar to improve
-      retargeting quality.\n\t'chest' is inbetween humanoid transforms and has rotation
-      animation that will be discarded.\n\nClip 'Sit_Floor_StandUp' has import animation
-      warnings that might lower retargeting quality:\nNote: Activate translation
-      DOF on avatar to improve retargeting quality.\n\t'chest' is inbetween humanoid
-      transforms and has rotation animation that will be discarded.\n\t'upperarm.l'
-      has translation animation that will be discarded.\n\t'upperarm.r' has translation
-      animation that will be discarded.\n\t'upperleg.l' has translation animation
-      that will be discarded.\n\t'upperleg.r' has translation animation that will
-      be discarded.\n"
+    animationImportWarnings: 
     animationRetargetingWarnings: 
     animationDoRetargetingWarnings: 0
     importAnimatedCustomProperties: 0
@@ -313,6 +39,8 @@ ModelImporter:
     addColliders: 0
     useSRGBMaterialColor: 1
     sortHierarchyByName: 1
+    preBakeConvexCollisionMesh: 0
+    preBakeTriangleCollisionMesh: 0
     importPhysicalCameras: 1
     importVisibility: 1
     importBlendShapes: 1
@@ -331,6 +59,11 @@ ModelImporter:
     maxBonesPerVertex: 4
     minBoneWeight: 0.001
     optimizeBones: 1
+    generateMeshLods: 0
+    meshLodGenerationFlags: 0
+    maximumMeshLod: -1
+    importUVs: -1
+    importVertexColors: 1
     meshOptimizationFlags: -1
     indexFormat: 0
     secondaryUVAngleDistortion: 8
@@ -350,147 +83,12 @@ ModelImporter:
     legacyComputeAllNormalsFromSmoothingGroupsWhenMeshHasBlendShapes: 0
     blendShapeNormalImportMode: 1
     normalSmoothingSource: 0
+    calculateBlendshapeNormalsDeltaFromImportedNormals: 1
   referencedClips: []
   importAnimation: 1
   humanDescription:
     serializedVersion: 3
-    human:
-    - boneName: hips
-      humanName: Hips
-      limit:
-        min: {x: 0, y: 0, z: 0}
-        max: {x: 0, y: 0, z: 0}
-        value: {x: 0, y: 0, z: 0}
-        length: 0
-        modified: 0
-    - boneName: upperleg.l
-      humanName: LeftUpperLeg
-      limit:
-        min: {x: 0, y: 0, z: 0}
-        max: {x: 0, y: 0, z: 0}
-        value: {x: 0, y: 0, z: 0}
-        length: 0
-        modified: 0
-    - boneName: upperleg.r
-      humanName: RightUpperLeg
-      limit:
-        min: {x: 0, y: 0, z: 0}
-        max: {x: 0, y: 0, z: 0}
-        value: {x: 0, y: 0, z: 0}
-        length: 0
-        modified: 0
-    - boneName: lowerleg.l
-      humanName: LeftLowerLeg
-      limit:
-        min: {x: 0, y: 0, z: 0}
-        max: {x: 0, y: 0, z: 0}
-        value: {x: 0, y: 0, z: 0}
-        length: 0
-        modified: 0
-    - boneName: lowerleg.r
-      humanName: RightLowerLeg
-      limit:
-        min: {x: 0, y: 0, z: 0}
-        max: {x: 0, y: 0, z: 0}
-        value: {x: 0, y: 0, z: 0}
-        length: 0
-        modified: 0
-    - boneName: foot.l
-      humanName: LeftFoot
-      limit:
-        min: {x: 0, y: 0, z: 0}
-        max: {x: 0, y: 0, z: 0}
-        value: {x: 0, y: 0, z: 0}
-        length: 0
-        modified: 0
-    - boneName: foot.r
-      humanName: RightFoot
-      limit:
-        min: {x: 0, y: 0, z: 0}
-        max: {x: 0, y: 0, z: 0}
-        value: {x: 0, y: 0, z: 0}
-        length: 0
-        modified: 0
-    - boneName: spine
-      humanName: Spine
-      limit:
-        min: {x: 0, y: 0, z: 0}
-        max: {x: 0, y: 0, z: 0}
-        value: {x: 0, y: 0, z: 0}
-        length: 0
-        modified: 0
-    - boneName: head
-      humanName: Head
-      limit:
-        min: {x: 0, y: 0, z: 0}
-        max: {x: 0, y: 0, z: 0}
-        value: {x: 0, y: 0, z: 0}
-        length: 0
-        modified: 0
-    - boneName: upperarm.l
-      humanName: LeftUpperArm
-      limit:
-        min: {x: 0, y: 0, z: 0}
-        max: {x: 0, y: 0, z: 0}
-        value: {x: 0, y: 0, z: 0}
-        length: 0
-        modified: 0
-    - boneName: upperarm.r
-      humanName: RightUpperArm
-      limit:
-        min: {x: 0, y: 0, z: 0}
-        max: {x: 0, y: 0, z: 0}
-        value: {x: 0, y: 0, z: 0}
-        length: 0
-        modified: 0
-    - boneName: lowerarm.l
-      humanName: LeftLowerArm
-      limit:
-        min: {x: 0, y: 0, z: 0}
-        max: {x: 0, y: 0, z: 0}
-        value: {x: 0, y: 0, z: 0}
-        length: 0
-        modified: 0
-    - boneName: lowerarm.r
-      humanName: RightLowerArm
-      limit:
-        min: {x: 0, y: 0, z: 0}
-        max: {x: 0, y: 0, z: 0}
-        value: {x: 0, y: 0, z: 0}
-        length: 0
-        modified: 0
-    - boneName: wrist.l
-      humanName: LeftHand
-      limit:
-        min: {x: 0, y: 0, z: 0}
-        max: {x: 0, y: 0, z: 0}
-        value: {x: 0, y: 0, z: 0}
-        length: 0
-        modified: 0
-    - boneName: wrist.r
-      humanName: RightHand
-      limit:
-        min: {x: 0, y: 0, z: 0}
-        max: {x: 0, y: 0, z: 0}
-        value: {x: 0, y: 0, z: 0}
-        length: 0
-        modified: 0
-    - boneName: toes.l
-      humanName: LeftToes
-      limit:
-        min: {x: 0, y: 0, z: 0}
-        max: {x: 0, y: 0, z: 0}
-        value: {x: 0, y: 0, z: 0}
-        length: 0
-        modified: 0
-    - boneName: toes.r
-      humanName: RightToes
-      limit:
-        min: {x: 0, y: 0, z: 0}
-        max: {x: 0, y: 0, z: 0}
-        value: {x: 0, y: 0, z: 0}
-        length: 0
-        modified: 0
+    human: []
     skeleton:
     - name: Mage(Clone)
       parentName: 
@@ -791,3 +389,9 @@ ModelImporter:
   userData: 
   assetBundleName: 
   assetBundleVariant: 
+  script: {fileID: 21018, guid: 0000000000000000e000000000000000, type: 0}
+  blockCollection:
+    blocks: []
+  references:
+    version: 2
+    RefIds: []

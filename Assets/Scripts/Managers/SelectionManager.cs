@@ -42,15 +42,10 @@ public class SelectionManager : MonoBehaviour
 
     private void Start()
     {
-        // Initialize all character outlines
-        foreach (var character in FindObjectsOfType<Character>())
+        // Initialize clean CharacterVisualRig ground auras (disable legacy harsh Outline)
+        foreach (var character in Object.FindObjectsByType<Character>(FindObjectsSortMode.None))
         {
-            Outline outline = character.GetComponent<Outline>();
-            if (outline != null)
-            {
-                outline.enabled = true;
-                outline.OutlineColor = unselectedCharacterColor;
-            }
+            UpdateCharacterOutline(character, false);
         }
     }
 
@@ -93,10 +88,20 @@ public class SelectionManager : MonoBehaviour
                 {
                     int idx = UIBridge.Instance.GetSelectedSkillIndex();
                     var skill = idx > 0 ? selectedCharacter.GetEquippedSkill(idx - 1) : null;
-                    if (skill != null && skill.aoeRadius > 0 && Character.HexDistance(selectedCharacter.CurrentTile, cell) <= skill.range)
-                        HexMarkerManager.Instance.ShowAoePreview(CombatSystem.GetCellsInRadius(cell, skill.aoeRadius));
+                    if (skill != null && Character.HexDistance(selectedCharacter.CurrentTile, cell) <= skill.range)
+                    {
+                        var previewCells = skill.aoeRadius > 0
+                            ? CombatSystem.GetCellsInRadius(cell, skill.aoeRadius)
+                            : new List<HexCell> { cell };
+                        if (skill.aoeRadius > 0 || HexMarkerManager.WillTriggerReaction(cell, skill))
+                            HexMarkerManager.Instance.ShowAoePreview(previewCells, skill);
+                        else
+                            HexMarkerManager.Instance.ClearAoePreview();
+                    }
                     else
+                    {
                         HexMarkerManager.Instance.ClearAoePreview();
+                    }
                 }
                 else
                 {
@@ -156,14 +161,14 @@ public class SelectionManager : MonoBehaviour
 
     private void UpdateCharacterOutline(Character character, bool isSelected)
     {
+        if (character == null) return;
+        var rig = character.GetComponent<CharacterVisualRig>();
+        if (rig == null) rig = character.gameObject.AddComponent<CharacterVisualRig>();
+        rig.SetSelected(isSelected);
+
         Outline outline = character.GetComponent<Outline>();
         if (outline != null)
-        {
-            outline.enabled = true;
-            outline.OutlineMode = Outline.Mode.OutlineAll;
-            outline.OutlineWidth = 5f;
-            outline.OutlineColor = isSelected ? selectedCharacterColor : unselectedCharacterColor;
-        }
+            outline.enabled = false;
     }
 
     private void HighlightReachableCells()
