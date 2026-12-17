@@ -518,10 +518,36 @@ namespace ProjectDungeons.RPG
 
                 if (cell.isRoad && cell.isRiver)
                 {
-                    // River crossing bridge aligned with road direction
-                    int rot = FindBestRotation(Bits(0, 3), cell.roadMask);
-                    cell.chosenTile = rng.NextDouble() < 0.5 ? WfcTileKind.RiverCrossingA : WfcTileKind.RiverCrossingB;
-                    cell.chosenRot = rot;
+                    // KayKit river_crossing_A: river (0,3) + road (1,4)
+                    // KayKit river_crossing_B: river (0,3) + road (2,5)
+                    WfcTileKind bestKind = WfcTileKind.RiverCrossingA;
+                    int bestRot = 0;
+                    int bestMismatch = int.MaxValue;
+                    for (int rot = 0; rot < 6; rot++)
+                    {
+                        int rivRot = RotateMask(Bits(0, 3), rot);
+                        int rivDiff = CountBits(rivRot ^ cell.riverMask);
+
+                        int roadA = RotateMask(Bits(1, 4), rot);
+                        int scoreA = rivDiff * 3 + CountBits(roadA ^ cell.roadMask) * 2;
+                        if (scoreA < bestMismatch)
+                        {
+                            bestMismatch = scoreA;
+                            bestKind = WfcTileKind.RiverCrossingA;
+                            bestRot = rot;
+                        }
+
+                        int roadB = RotateMask(Bits(2, 5), rot);
+                        int scoreB = rivDiff * 3 + CountBits(roadB ^ cell.roadMask) * 2;
+                        if (scoreB < bestMismatch)
+                        {
+                            bestMismatch = scoreB;
+                            bestKind = WfcTileKind.RiverCrossingB;
+                            bestRot = rot;
+                        }
+                    }
+                    cell.chosenTile = bestKind;
+                    cell.chosenRot = bestRot;
                     continue;
                 }
 

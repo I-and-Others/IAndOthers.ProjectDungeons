@@ -128,12 +128,46 @@ namespace ProjectDungeons.RPG.EditorTools
                 col.convex = false;
             }
 
+            if (name == "wfc_Water")
+            {
+                var waterMat = GetOrCreateWaterMaterial();
+                if (waterMat != null)
+                {
+                    foreach (var r in root.GetComponentsInChildren<Renderer>(true))
+                        r.sharedMaterial = waterMat;
+                }
+            }
+
             if (addHexCell && root.GetComponent<HexCell>() == null)
                 root.AddComponent<HexCell>();
 
             var saved = PrefabUtility.SaveAsPrefabAsset(root, savePath);
             Object.DestroyImmediate(root);
             return saved;
+        }
+
+        public static Material GetOrCreateWaterMaterial()
+        {
+            EnsureFolder("Assets/Resources/Materials");
+            const string matPath = "Assets/Resources/Materials/StylizedWater_URP.mat";
+            var shader = Shader.Find("ProjectDungeons/StylizedWater_URP");
+            if (shader == null) return null;
+
+            var mat = AssetDatabase.LoadAssetAtPath<Material>(matPath);
+            if (mat == null)
+            {
+                mat = new Material(shader);
+                AssetDatabase.CreateAsset(mat, matPath);
+            }
+            mat.shader = shader;
+            mat.SetColor("_ShallowColor", new Color(0.14f, 0.64f, 0.86f, 0.92f));
+            mat.SetColor("_DeepColor", new Color(0.04f, 0.24f, 0.48f, 0.96f));
+            mat.SetColor("_FoamColor", new Color(0.85f, 0.96f, 1f, 1f));
+            mat.SetFloat("_WaveSpeed", 0.85f);
+            mat.SetFloat("_WaveScale", 0.75f);
+            mat.SetFloat("_WaveHeight", 0.035f);
+            EditorUtility.SetDirty(mat);
+            return mat;
         }
 
         private static GameObject BuildPropPrefab(string fbxPath, string name, bool isBarrel)

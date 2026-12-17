@@ -65,7 +65,10 @@ public class WorldGenerator : MonoBehaviour
     {
         ClearMap();
 
-        int seed = useRandomSeed ? Random.Range(1, int.MaxValue) : customSeed;
+        int seed = useRandomSeed
+            ? ((System.Environment.TickCount ^ System.Guid.NewGuid().GetHashCode()) & 0x7FFFFFFF)
+            : customSeed;
+        if (seed <= 0) seed = 197221;
         var layout = HexWfcSolver.Generate(mapRadius, seed);
         var catalog = HexTileCatalog.Instance;
 
@@ -146,7 +149,32 @@ public class WorldGenerator : MonoBehaviour
             mapCells.Add(cell);
         }
 
+        SpawnOceanBackdrop();
         Debug.Log($"[WorldGenerator] WFC generated {mapCells.Count} hexes (seed={seed}, radius={mapRadius}).");
+    }
+
+    private void SpawnOceanBackdrop()
+    {
+        var waterMat = Resources.Load<Material>("Materials/StylizedWater_URP");
+        if (waterMat == null) return;
+
+        var sea = GameObject.CreatePrimitive(PrimitiveType.Plane);
+        sea.name = "WfcOceanSea";
+        sea.transform.SetParent(transform, false);
+        sea.transform.position = new Vector3(0f, -0.23f, 0f);
+        sea.transform.localScale = new Vector3(18f, 1f, 18f);
+        var col = sea.GetComponent<Collider>();
+        if (col != null)
+        {
+            if (Application.isPlaying) Destroy(col);
+            else DestroyImmediate(col);
+        }
+        var ren = sea.GetComponent<Renderer>();
+        if (ren != null)
+        {
+            ren.sharedMaterial = waterMat;
+            ren.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        }
     }
 
     private GameObject ResolveFallbackPrefab(HexWfcCellResult entry)

@@ -30,6 +30,7 @@ public class HexCell : MonoBehaviour
     public int cloudTurnsRemaining;
 
     private HexSurfaceVisualizer visualizer;
+    private float? cachedColliderTopY;
 
     /// <summary>Top Y world coordinate where characters, markers, and surface overlays stand.</summary>
     public float SurfaceWorldY
@@ -37,8 +38,19 @@ public class HexCell : MonoBehaviour
         get
         {
             if (terrain == TerrainType.Water) return transform.position.y - 0.2f;
-            if (isSlope) return transform.position.y + 0.25f;
-            return transform.position.y;
+            if (!cachedColliderTopY.HasValue)
+            {
+                var col = GetComponentInChildren<Collider>();
+                if (col != null)
+                {
+                    var ray = new Ray(new Vector3(transform.position.x, transform.position.y + 3f, transform.position.z), Vector3.down);
+                    if (col.Raycast(ray, out var hit, 6f))
+                        cachedColliderTopY = hit.point.y;
+                }
+                if (!cachedColliderTopY.HasValue)
+                    cachedColliderTopY = isSlope ? transform.position.y + 0.35f : transform.position.y;
+            }
+            return cachedColliderTopY.Value;
         }
     }
 
@@ -71,6 +83,7 @@ public class HexCell : MonoBehaviour
         this.isRoad = isRoad;
         this.isRiver = isRiver;
         this.isImpassable = isImpassable;
+        cachedColliderTopY = null;
         occupant = null;
         surface = SurfaceType.None;
         surfaceTurnsRemaining = 0;

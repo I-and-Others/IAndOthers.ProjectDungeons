@@ -39,8 +39,9 @@ public class WorldSettingManager : MonoBehaviour
 
     private void OnDestroy()
     {
-        if (GameState.HasInstance && spawnedCharacters.Count > 0)
-            GameState.Instance.SyncCharacters(spawnedCharacters);
+        var gs = GameState.HasInstance ? GameState.Instance : null;
+        if (gs != null && spawnedCharacters.Count > 0)
+            gs.SyncCharacters(spawnedCharacters);
     }
 
     private void SpawnCharacters()
@@ -52,18 +53,22 @@ public class WorldSettingManager : MonoBehaviour
             return;
         }
 
-        // Partition connected tiles into West/SW hero zone and East/NE enemy zone
+        // Partition connected tiles into West/SW hero zone and East/NE enemy zone (avoid slopes & rivers at spawn)
         var heroZone = connectedTiles
-            .Where(t => t.q <= -1 && t.barrel == null && t.surface == SurfaceType.None)
+            .Where(t => t.q <= -1 && !t.isSlope && !t.isRiver && t.barrel == null && t.surface == SurfaceType.None)
             .OrderBy(t => Mathf.Abs(t.q + 3) + Mathf.Abs(t.r + 1) + t.elevation)
             .ToList();
+        if (heroZone.Count < 4)
+            heroZone = connectedTiles.Where(t => !t.isSlope && !t.isRiver).OrderBy(t => t.q).ToList();
         if (heroZone.Count < 4)
             heroZone = connectedTiles.OrderBy(t => t.q).ToList();
 
         var enemyZone = connectedTiles
-            .Where(t => t.q >= 1 && t.barrel == null && t.surface == SurfaceType.None)
+            .Where(t => t.q >= 1 && !t.isSlope && !t.isRiver && t.barrel == null && t.surface == SurfaceType.None)
             .OrderByDescending(t => t.q + t.elevation * 2)
             .ToList();
+        if (enemyZone.Count < 4)
+            enemyZone = connectedTiles.Where(t => !t.isSlope && !t.isRiver).OrderByDescending(t => t.q).ToList();
         if (enemyZone.Count < 4)
             enemyZone = connectedTiles.OrderByDescending(t => t.q).ToList();
 
