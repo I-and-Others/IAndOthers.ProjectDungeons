@@ -451,12 +451,28 @@ namespace ProjectDungeons.UI
             return JsonUtility.ToJson(payload);
         }
 
+        private static string ResolveDisplayClass(Character character)
+        {
+            if (character == null || character.data == null) return "";
+            if (character is Enemy)
+            {
+                string n = character.data.characterName ?? "";
+                if (n.Contains("Bear")) return "Apex Beast";
+                if (n.Contains("Warrior")) return "Undead Warrior";
+                if (n.Contains("Rogue")) return "Undead Rogue";
+                if (n.Contains("Archer")) return "Undead Archer";
+                if (n.Contains("Mage")) return "Undead Mage";
+                return "Hostile";
+            }
+            return character.data.characterType.ToString();
+        }
+
         private CharacterSnapshot BuildCharacterSnapshot(Character character)
         {
             var snap = new CharacterSnapshot
             {
                 name = character.data != null ? character.data.characterName : character.name,
-                characterClass = character.data != null ? character.data.characterType.ToString() : "",
+                characterClass = ResolveDisplayClass(character),
                 level = character.Level,
                 hp = character.CurrentHealth,
                 maxHp = character.MaxHealth,
@@ -719,6 +735,12 @@ namespace ProjectDungeons.UI
 
             if (iconCache.TryGetValue(key, out var cached) && cached != null)
                 return cached;
+
+            if (key == "brand.logo")
+            {
+                var logo = Resources.Load<Sprite>("Branding/HexHeroesGameLogo");
+                if (logo != null) { iconCache[key] = logo; return logo; }
+            }
 
             var catalog = IconCatalog.Instance;
             var sprite = catalog != null ? catalog.Get(key) : null;

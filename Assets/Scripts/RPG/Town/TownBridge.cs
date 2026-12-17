@@ -88,11 +88,13 @@ namespace ProjectDungeons.UI
     public class TownBridge : MonoBehaviour
     {
         private static TownBridge instance;
+        private static bool applicationQuitting;
 
         public static TownBridge Instance
         {
             get
             {
+                if (applicationQuitting) return null;
                 if (instance == null && Application.isPlaying)
                 {
                     var go = new GameObject("TownBridge");
@@ -116,10 +118,16 @@ namespace ProjectDungeons.UI
                 Destroy(gameObject);
                 return;
             }
+            applicationQuitting = false;
             instance = this;
 
             if (GameState.Instance != null)
                 GameState.Instance.OnStateChanged += OnGameStateChanged;
+        }
+
+        private void OnApplicationQuit()
+        {
+            applicationQuitting = true;
         }
 
         private void OnDestroy()
@@ -346,6 +354,12 @@ namespace ProjectDungeons.UI
         {
             if (string.IsNullOrEmpty(key)) return null;
             if (iconCache.TryGetValue(key, out var cached) && cached != null) return cached;
+
+            if (key == "brand.logo")
+            {
+                var logo = Resources.Load<Sprite>("Branding/HexHeroesGameLogo");
+                if (logo != null) { iconCache[key] = logo; return logo; }
+            }
 
             var catalog = IconCatalog.Instance;
             var sprite = catalog != null ? catalog.Get(key) : null;

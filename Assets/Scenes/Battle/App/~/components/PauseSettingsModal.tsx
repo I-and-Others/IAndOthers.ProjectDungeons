@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react"
-import { View, Text, Button } from "onejs-react"
-import { bridge } from "../bridge"
+import { View, Text, Button, Image } from "onejs-react"
+import { bridge, icon } from "../bridge"
 import type { BattleState, GameSettings } from "../types"
 
 const RES_LABELS = ["Fullscreen", "Window 1080p", "Window 720p"]
@@ -36,14 +36,18 @@ export function PauseSettingsModal({ state }: { state: BattleState }) {
 
     const sfxPct = Math.round(cfg.sfxVolume * 100)
     const musicPct = Math.round(cfg.musicVolume * 100)
+    const brandLogo = icon("brand.logo")
 
     return (
         <View className="absolute inset-0 bg-slate-950/85 items-center justify-center">
             <View className="w-96 bg-slate-900 border-2 border-amber-400 rounded-2xl p-5">
                 <View className="flex-row items-center justify-between pb-3 mb-3 border-b border-slate-700">
-                    <View>
-                        <Text className="text-lg font-bold text-amber-300" text="TACTICAL MENU" />
-                        <Text className="text-xs text-slate-400" text={`Round ${state.round} — Audio, Graphics & Navigation`} />
+                    <View className="flex-row items-center">
+                        {brandLogo && <Image sprite={brandLogo} style={{ width: 34, height: 34, marginRight: 8, flexShrink: 0 }} />}
+                        <View>
+                            <Text className="text-lg font-bold text-amber-300" text="TACTICAL MENU" />
+                            <Text className="text-xs text-slate-400" text={`Round ${state.round} — Audio, Graphics & Navigation`} />
+                        </View>
                     </View>
                     <Button
                         className="bg-amber-600 border border-amber-300 rounded-lg px-3 py-1.5"

@@ -1,5 +1,5 @@
 import { useState } from "react"
-import { render, View, Text, Button, Image, ScreenProvider } from "onejs-react"
+import { render, View, Text, Button, Image, ScrollView, ScreenProvider } from "onejs-react"
 import "onejs:tailwind"
 import { bridge, icon, useTownState } from "./bridge"
 import { SkillTreePanel } from "./components/SkillTreePanel"
@@ -38,12 +38,16 @@ function TownApp() {
 
     const activeMember = state.party[selectedMemberIdx] ?? state.party[0] ?? null
     const totalSkillPoints = state.party.reduce((acc, m) => acc + (m.skillPoints || 0), 0)
+    const brandLogo = icon("brand.logo")
 
     return (
         <View className="w-full h-full justify-between p-4">
-            {/* Top Bar: Brand + Journey Status + Gold + Settings/Menu + Embark */}
-            <View className="flex-row items-center justify-between bg-slate-950/90 border-2 border-amber-500/45 rounded-2xl px-4 py-2.5">
+            {/* Top Bar: Brand Crest + Journey Status + Gold + Settings/Menu + Embark */}
+            <View className="flex-row items-center justify-between bg-slate-950/92 border-2 border-amber-500/45 rounded-2xl px-4 py-2" style={{ flexShrink: 0 }}>
                 <View className="flex-row items-center">
+                    {brandLogo && (
+                        <Image sprite={brandLogo} style={{ width: 42, height: 42, marginRight: 10, flexShrink: 0 }} />
+                    )}
                     <View className="mr-3">
                         <Text className="text-base font-bold text-amber-300" text="HEX HEROES — SANCTUARY" />
                         <Text className="text-xs text-slate-400" text="Prepare Skills, Gear & Blessings" />
@@ -142,12 +146,12 @@ function TownApp() {
                     </View>
                 </View>
 
-                <View className="min-h-80">
+                <ScrollView style={{ height: 350 }}>
                     {tab === "skills" && activeMember && <SkillTreePanel member={activeMember} />}
                     {tab === "camp" && activeMember && <CampPanel member={activeMember} inventory={state.inventory} />}
                     {tab === "market" && <MarketPanel state={state} />}
                     {tab === "inn" && <InnPanel state={state} />}
-                </View>
+                </ScrollView>
             </View>
 
             {settingsOpen && <SettingsModal onClose={() => setSettingsOpen(false)} />}

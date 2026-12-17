@@ -2,15 +2,26 @@ import { View, Text, Button, Image } from "onejs-react"
 import { bridge, icon } from "../bridge"
 import type { BattleState } from "../types"
 
+function shortTurnName(name: string): string {
+    if (name === "Skeleton Warrior") return "Sk. War"
+    if (name === "Skeleton Rogue") return "Sk. Rog"
+    if (name === "Skeleton Archer") return "Sk. Arc"
+    if (name === "Skeleton Mage") return "Sk. Mag"
+    if (name === "Dire Bear") return "Bear"
+    return name.length > 8 ? name.slice(0, 8) : name
+}
+
 export function TurnOrderBar({ state }: { state: BattleState }) {
     const coinSprite = icon("iconset.menu.02.gems")
     const flagSprite = icon("title.flag.01.shadow.navy")
+    const brandLogo = icon("brand.logo")
 
     return (
         <View className="flex-row items-center justify-between px-4 pt-3">
-            {/* Round Badge */}
-            <View className="relative bg-slate-950/90 border border-amber-500/50 rounded-lg px-3.5 py-2 flex-row items-center overflow-hidden">
-                {flagSprite && <Image sprite={flagSprite} className="absolute inset-0 w-full h-full opacity-35" />}
+            {/* Round Badge + Brand Crest */}
+            <View className="relative bg-slate-950/92 border border-amber-500/55 rounded-xl px-3 py-1.5 flex-row items-center overflow-hidden">
+                {flagSprite && <Image sprite={flagSprite} className="absolute inset-0 w-full h-full opacity-30" />}
+                {brandLogo && <Image sprite={brandLogo} style={{ width: 32, height: 32, marginRight: 8, flexShrink: 0 }} />}
                 <View>
                     <Text className="text-xs font-bold text-amber-300" text={`ROUND ${state.round}`} />
                     <Text className="text-xs text-slate-300" text="Turn Order" />
@@ -36,8 +47,8 @@ export function TurnOrderBar({ state }: { state: BattleState }) {
                                 )}
                             </View>
                             <Text
-                                className={`text-xs mt-0.5 ${t.isActive ? "text-amber-300 font-bold" : t.isEnemy ? "text-red-300" : "text-slate-400"}`}
-                                text={t.name.length > 9 ? t.name.slice(0, 9) : t.name}
+                                className={`text-xs mt-0.5 ${t.isActive ? "text-amber-300 font-bold" : t.isEnemy ? "text-red-300" : "text-slate-300"}`}
+                                text={shortTurnName(t.name)}
                             />
                         </View>
                     )
@@ -52,15 +63,17 @@ export function TurnOrderBar({ state }: { state: BattleState }) {
                 </View>
 
                 <Button
-                    className="bg-slate-900/95 border border-slate-600 rounded-lg px-2.5 py-1.5 mr-2"
+                    className="border border-slate-500 rounded-lg mr-2 items-center justify-center"
+                    style={{ backgroundColor: "#0f172a", paddingLeft: 10, paddingRight: 10, paddingTop: 6, paddingBottom: 6 }}
                     onClick={() => bridge()?.ToggleMute()}
                 >
-                    <Text className="text-xs font-bold text-slate-200" text={state.muted ? "SFX: OFF" : "SFX: ON"} />
+                    <Text className="text-xs font-bold text-slate-100" text={state.muted ? "SFX: OFF" : "SFX: ON"} />
                 </Button>
 
                 {state.phase === "battle" && (
                     <Button
-                        className="bg-stone-900/95 border border-red-700/70 rounded-lg px-3 py-1.5 mr-2"
+                        className="border border-red-600/80 rounded-lg mr-2 items-center justify-center"
+                        style={{ backgroundColor: "#1c1917", paddingLeft: 12, paddingRight: 12, paddingTop: 6, paddingBottom: 6 }}
                         onClick={() => bridge()?.RetreatToTown()}
                     >
                         <Text className="text-xs font-bold text-red-200" text="Retreat" />
@@ -68,7 +81,8 @@ export function TurnOrderBar({ state }: { state: BattleState }) {
                 )}
 
                 <Button
-                    className="bg-slate-900/95 border border-amber-500/60 rounded-lg px-3 py-1.5"
+                    className="border border-amber-500/70 rounded-lg items-center justify-center"
+                    style={{ backgroundColor: "#0f172a", paddingLeft: 12, paddingRight: 12, paddingTop: 6, paddingBottom: 6 }}
                     onClick={() => bridge()?.TogglePause()}
                 >
                     <Text className="text-xs font-bold text-amber-300" text="Menu [Esc]" />

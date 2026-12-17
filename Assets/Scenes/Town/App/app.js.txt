@@ -16513,10 +16513,6 @@ var __exports = (() => {
     flex-basis: 0;
 }
 
-.shrink-0 {
-    flex-shrink: 0;
-}
-
 .justify-between {
     justify-content: space-between;
 }
@@ -16525,28 +16521,12 @@ var __exports = (() => {
     justify-content: center;
 }
 
-.justify-start {
-    justify-content: flex-start;
-}
-
 .items-center {
     align-items: center;
 }
 
 .items-start {
     align-items: flex-start;
-}
-
-.w-10 {
-    width: 40px;
-}
-
-.w-11 {
-    width: 44px;
-}
-
-.w-12 {
-    width: 48px;
 }
 
 .w-24 {
@@ -16577,18 +16557,6 @@ var __exports = (() => {
     width: 100%;
 }
 
-.h-10 {
-    height: 40px;
-}
-
-.h-11 {
-    height: 44px;
-}
-
-.h-12 {
-    height: 48px;
-}
-
 .h-2_d_5 {
     height: 10px;
 }
@@ -16607,10 +16575,6 @@ var __exports = (() => {
 
 .h-full {
     height: 100%;
-}
-
-.min-h-80 {
-    min-height: 320px;
 }
 
 .max-h-36 {
@@ -16633,9 +16597,9 @@ var __exports = (() => {
     margin-top: auto;
 }
 
-.mx-1_d_5 {
-    margin-left: 6px;
-    margin-right: 6px;
+.mx-2 {
+    margin-left: 8px;
+    margin-right: 8px;
 }
 
 .mr-1_d_5 {
@@ -16676,10 +16640,6 @@ var __exports = (() => {
 
 .mb-4 {
     margin-bottom: 16px;
-}
-
-.mb-5 {
-    margin-bottom: 20px;
 }
 
 .p-0 {
@@ -16749,14 +16709,14 @@ var __exports = (() => {
     padding-bottom: 10px;
 }
 
-.py-3 {
-    padding-top: 12px;
-    padding-bottom: 12px;
-}
-
 .py-4 {
     padding-top: 16px;
     padding-bottom: 16px;
+}
+
+.py-5 {
+    padding-top: 20px;
+    padding-bottom: 20px;
 }
 
 .px-1_d_5 {
@@ -16787,6 +16747,11 @@ var __exports = (() => {
 .px-6 {
     padding-left: 24px;
     padding-right: 24px;
+}
+
+.px-7 {
+    padding-left: 28px;
+    padding-right: 28px;
 }
 
 .pb-3 {
@@ -17001,10 +16966,6 @@ var __exports = (() => {
     background-color: rgba(2, 6, 23, 0.92);
 }
 
-.bg-stone-900 {
-    background-color: #1c1917;
-}
-
 .bg-transparent {
     background-color: transparent;
 }
@@ -17057,6 +17018,10 @@ var __exports = (() => {
     border-color: #fbbf24b3;
 }
 
+.border-amber-400_s_80 {
+    border-color: #fbbf24cc;
+}
+
 .border-amber-500_s_35 {
     border-color: #f59e0b59;
 }
@@ -17075,6 +17040,10 @@ var __exports = (() => {
 
 .border-amber-500_s_60 {
     border-color: #f59e0b99;
+}
+
+.border-amber-500_s_65 {
+    border-color: #f59e0ba6;
 }
 
 .border-emerald-300 {
@@ -17105,8 +17074,8 @@ var __exports = (() => {
     border-color: #ef444499;
 }
 
-.border-red-800_s_70 {
-    border-color: #991b1bb3;
+.border-red-800_s_80 {
+    border-color: #991b1bcc;
 }
 
 .border-sky-200 {
@@ -17137,8 +17106,8 @@ var __exports = (() => {
     opacity: 0.5;
 }
 
-.opacity-60 {
-    opacity: 0.6;
+.opacity-65 {
+    opacity: 0.65;
 }`;
   compileStyleSheet(css, "tailwind.uss");
 
@@ -17201,41 +17170,77 @@ var __exports = (() => {
     onUnlock
   }) {
     const spr = icon(node.iconKey);
-    const styleCls = node.unlocked ? "bg-amber-950/85 border-2 border-amber-400" : node.canUnlock ? "bg-emerald-950/80 border-2 border-emerald-400" : "bg-slate-900/90 border border-slate-700 opacity-60";
-    return /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)(View, { className: `rounded-xl p-2.5 mb-2 ${styleCls} ${isSelected ? "border-amber-200" : ""}`, children: [
-      /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)(View, { className: "flex-row items-center justify-between mb-1.5", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)(
-          Button,
-          {
-            className: "flex-row items-center justify-start flex-1 mr-2 bg-transparent border-0 p-0",
-            style: { justifyContent: "flex-start" },
-            onClick: onSelect,
-            children: [
-              /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(View, { className: "w-10 h-10 rounded-lg bg-slate-950 border border-slate-600 items-center justify-center mr-2.5 overflow-hidden shrink-0", children: spr ? /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Image, { sprite: spr, className: "w-9 h-9" }) : /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Text, { className: "text-xs font-bold text-amber-300", text: node.title.slice(0, 2).toUpperCase() }) }),
-              /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)(View, { className: "flex-1 items-start", children: [
-                /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Text, { className: "text-xs font-bold text-slate-100 text-left", text: node.title }),
-                /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(
-                  Text,
-                  {
-                    className: `text-xs text-left ${node.isPassive ? "text-sky-300" : "text-orange-300"}`,
-                    text: node.isPassive ? `Tier ${node.tier} Passive` : `Tier ${node.tier} Active Skill`
-                  }
-                )
-              ] })
-            ]
-          }
-        ),
-        node.unlocked ? /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(View, { className: "bg-amber-500/20 border border-amber-400/70 rounded px-2 py-0.5", children: /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Text, { className: "text-xs font-bold text-amber-300", text: "OWNED" }) }) : node.canUnlock ? /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(
-          Button,
-          {
-            className: "bg-emerald-600 border border-emerald-300 rounded-lg px-2.5 py-1",
-            onClick: onUnlock,
-            children: /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Text, { className: "text-xs font-bold text-slate-950", text: "Unlock (1 SP)" })
-          }
-        ) : /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(View, { className: "bg-slate-950 border border-slate-700 rounded px-2 py-0.5", children: /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Text, { className: "text-xs text-slate-500", text: "LOCKED" }) })
-      ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Text, { className: "text-xs text-slate-300", text: node.description })
-    ] });
+    const styleCls = node.unlocked ? "bg-amber-950/85 border-2 border-amber-400" : node.canUnlock ? "bg-emerald-950/80 border-2 border-emerald-400" : "bg-slate-900/90 border border-slate-700 opacity-65";
+    return /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)(
+      View,
+      {
+        className: `rounded-xl p-3 mb-2.5 ${styleCls} ${isSelected ? "border-amber-200" : ""}`,
+        style: { flexShrink: 0 },
+        children: [
+          /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)(View, { className: "flex-row items-center justify-between mb-1.5", style: { flexShrink: 0 }, children: [
+            /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)(
+              Button,
+              {
+                className: "flex-row items-center flex-1 mr-3 bg-transparent border-0 p-0",
+                style: { justifyContent: "flex-start", alignItems: "center", flexShrink: 1 },
+                onClick: onSelect,
+                children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(
+                    View,
+                    {
+                      className: "rounded-lg bg-slate-950 border border-slate-600 items-center justify-center mr-3 overflow-hidden",
+                      style: { width: 42, height: 42, flexShrink: 0 },
+                      children: spr ? /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Image, { sprite: spr, style: { width: 38, height: 38 } }) : /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Text, { className: "text-xs font-bold text-amber-300", text: node.title.slice(0, 2).toUpperCase() })
+                    }
+                  ),
+                  /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)(View, { className: "flex-1 items-start", children: [
+                    /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Text, { className: "text-sm font-bold text-slate-100 text-left", text: node.title }),
+                    /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(
+                      Text,
+                      {
+                        className: `text-xs text-left ${node.isPassive ? "text-sky-300" : "text-orange-300"}`,
+                        text: node.isPassive ? `Tier ${node.tier} Passive` : `Tier ${node.tier} Active Skill`
+                      }
+                    )
+                  ] })
+                ]
+              }
+            ),
+            node.unlocked ? /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(
+              View,
+              {
+                className: "bg-amber-500/20 border border-amber-400/80 rounded-lg items-center justify-center",
+                style: { paddingLeft: 10, paddingRight: 10, paddingTop: 5, paddingBottom: 5, flexShrink: 0 },
+                children: /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Text, { className: "text-xs font-bold text-amber-300", text: "OWNED" })
+              }
+            ) : node.canUnlock ? /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(
+              Button,
+              {
+                className: "border border-emerald-300 rounded-lg items-center justify-center",
+                style: { backgroundColor: "#10b981", paddingLeft: 12, paddingRight: 12, paddingTop: 6, paddingBottom: 6, flexShrink: 0 },
+                onClick: onUnlock,
+                children: /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Text, { className: "text-xs font-bold text-slate-950", text: "Unlock (1 SP)" })
+              }
+            ) : /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(
+              View,
+              {
+                className: "bg-slate-950 border border-slate-700 rounded-lg items-center justify-center",
+                style: { paddingLeft: 10, paddingRight: 10, paddingTop: 5, paddingBottom: 5, flexShrink: 0 },
+                children: /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Text, { className: "text-xs font-bold text-slate-500", text: "LOCKED" })
+              }
+            )
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(
+            Text,
+            {
+              className: "text-xs text-slate-300",
+              style: { whiteSpace: "normal", marginTop: 2 },
+              text: node.description
+            }
+          )
+        ]
+      }
+    );
   }
   function SkillTreePanel({ member }) {
     const [selectedNodeId, setSelectedNodeId] = (0, import_react16.useState)("");
@@ -17243,38 +17248,54 @@ var __exports = (() => {
     const rootNode = nodes.find((n) => n.tier === 1) ?? null;
     const branches = Array.from(new Set(nodes.filter((n) => n.tier > 1).map((n) => n.branch)));
     const selectedNode = nodes.find((n) => n.nodeId === selectedNodeId) ?? rootNode;
-    return /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)(View, { className: "flex-1", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)(View, { className: "flex-row items-center justify-between bg-slate-900/90 border border-amber-500/35 rounded-xl px-4 py-2.5 mb-3", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)(View, { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Text, { className: "text-sm font-bold text-amber-300", text: `${member.name} \u2014 ${member.characterClass} Specialization` }),
-          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(
-            Text,
-            {
-              className: "text-xs text-slate-400",
-              text: `Loadout Slots: ${member.equippedSkills.length}/${member.maxEquippedSkills} | Active Skills Learned: ${member.learnedSkills.length}`
-            }
-          )
-        ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)(View, { className: "flex-row items-center", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(View, { className: `border rounded-lg px-3 py-1 mr-2 ${member.skillPoints > 0 ? "bg-emerald-950 border-emerald-400" : "bg-slate-950 border-slate-700"}`, children: /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(
-            Text,
-            {
-              className: `text-xs font-bold ${member.skillPoints > 0 ? "text-emerald-300" : "text-slate-400"}`,
-              text: `Skill Points: ${member.skillPoints}`
-            }
-          ) }),
-          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(
-            Button,
-            {
-              className: "bg-slate-800 border border-slate-600 rounded-lg px-3 py-1",
-              onClick: () => bridge()?.ResetSkillTree(member.memberIndex),
-              children: /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Text, { className: "text-xs font-bold text-slate-200", text: "Reset Tree" })
-            }
-          )
-        ] })
-      ] }),
-      rootNode && /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)(View, { className: "mb-2", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Text, { className: "text-xs font-bold text-amber-300 mb-1", text: "TIER 1 \u2014 CLASS CORE" }),
+    return /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)(View, { style: { flexShrink: 0 }, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)(
+        View,
+        {
+          className: "flex-row items-center justify-between bg-slate-900/90 border border-amber-500/35 rounded-xl px-4 py-2.5 mb-3",
+          style: { flexShrink: 0 },
+          children: [
+            /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)(View, { style: { flexShrink: 1 }, children: [
+              /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Text, { className: "text-sm font-bold text-amber-300", text: `${member.name} \u2014 ${member.characterClass} Specialization` }),
+              /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(
+                Text,
+                {
+                  className: "text-xs text-slate-400",
+                  style: { marginTop: 2 },
+                  text: `Loadout Slots: ${member.equippedSkills.length}/${member.maxEquippedSkills}  |  Active Skills Learned: ${member.learnedSkills.length}`
+                }
+              )
+            ] }),
+            /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)(View, { className: "flex-row items-center", style: { flexShrink: 0 }, children: [
+              /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(
+                View,
+                {
+                  className: `border rounded-lg mr-2 items-center justify-center ${member.skillPoints > 0 ? "bg-emerald-950 border-emerald-400" : "bg-slate-950 border-slate-700"}`,
+                  style: { paddingLeft: 12, paddingRight: 12, paddingTop: 6, paddingBottom: 6, flexShrink: 0 },
+                  children: /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(
+                    Text,
+                    {
+                      className: `text-xs font-bold ${member.skillPoints > 0 ? "text-emerald-300" : "text-slate-400"}`,
+                      text: `Skill Points: ${member.skillPoints}`
+                    }
+                  )
+                }
+              ),
+              /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(
+                Button,
+                {
+                  className: "border border-slate-600 rounded-lg items-center justify-center",
+                  style: { backgroundColor: "#1e293b", paddingLeft: 12, paddingRight: 12, paddingTop: 6, paddingBottom: 6, flexShrink: 0 },
+                  onClick: () => bridge()?.ResetSkillTree(member.memberIndex),
+                  children: /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Text, { className: "text-xs font-bold text-slate-200", text: "Reset Tree" })
+                }
+              )
+            ] })
+          ]
+        }
+      ),
+      rootNode && /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)(View, { className: "mb-2", style: { flexShrink: 0 }, children: [
+        /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Text, { className: "text-xs font-bold text-amber-300 mb-1.5", text: "TIER 1 \u2014 CLASS CORE" }),
         /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(
           TreeNodeCard,
           {
@@ -17285,12 +17306,13 @@ var __exports = (() => {
           }
         )
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(View, { className: "flex-row", children: branches.map((branchName, bIdx) => {
+      /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(View, { className: "flex-row", style: { flexShrink: 0 }, children: branches.map((branchName, bIdx) => {
         const branchNodes = nodes.filter((n) => n.branch === branchName).sort((a, b) => a.tier - b.tier);
         return /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)(
           View,
           {
             className: `flex-1 bg-slate-900/65 border border-slate-700/80 rounded-xl p-3 ${bIdx === 0 ? "mr-3" : ""}`,
+            style: { flexShrink: 0 },
             children: [
               /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Text, { className: "text-xs font-bold text-amber-300 mb-2", text: `BRANCH: ${branchName.toUpperCase()}` }),
               branchNodes.map((n) => /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(
@@ -17603,10 +17625,10 @@ var __exports = (() => {
         /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
           Button,
           {
-            className: `rounded-xl px-4 py-2.5 border ${hasWellRested ? "bg-amber-950 border-amber-400" : state.gold >= 40 ? "bg-amber-600 border-amber-300" : "bg-slate-800 border-slate-700 opacity-50"}`,
-            disabled: hasWellRested || state.gold < 40,
+            className: `rounded-xl px-4 py-2.5 border ${hasWellRested ? "bg-amber-950 border-amber-400" : state.gold >= 50 ? "bg-amber-600 border-amber-300" : "bg-slate-800 border-slate-700 opacity-50"}`,
+            disabled: hasWellRested || state.gold < 50,
             onClick: () => bridge()?.BuyBuff("well_rested"),
-            children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Text, { className: `text-xs font-bold ${hasWellRested ? "text-amber-300" : "text-slate-950"}`, text: hasWellRested ? "ACTIVE" : "Buy Blessing (40g)" })
+            children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Text, { className: `text-xs font-bold ${hasWellRested ? "text-amber-300" : "text-slate-950"}`, text: hasWellRested ? "ACTIVE" : "Buy Blessing (50g)" })
           }
         )
       ] }),
@@ -17616,10 +17638,10 @@ var __exports = (() => {
         /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
           Button,
           {
-            className: `rounded-xl px-4 py-2.5 border ${hasIronSkin ? "bg-amber-950 border-amber-400" : state.gold >= 50 ? "bg-sky-500 border-sky-200" : "bg-slate-800 border-slate-700 opacity-50"}`,
-            disabled: hasIronSkin || state.gold < 50,
+            className: `rounded-xl px-4 py-2.5 border ${hasIronSkin ? "bg-amber-950 border-amber-400" : state.gold >= 40 ? "bg-sky-500 border-sky-200" : "bg-slate-800 border-slate-700 opacity-50"}`,
+            disabled: hasIronSkin || state.gold < 40,
             onClick: () => bridge()?.BuyBuff("iron_skin"),
-            children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Text, { className: `text-xs font-bold ${hasIronSkin ? "text-amber-300" : "text-slate-950"}`, text: hasIronSkin ? "ACTIVE" : "Buy Elixir (50g)" })
+            children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Text, { className: `text-xs font-bold ${hasIronSkin ? "text-amber-300" : "text-slate-950"}`, text: hasIronSkin ? "ACTIVE" : "Buy Elixir (40g)" })
           }
         )
       ] })
@@ -17764,51 +17786,83 @@ var __exports = (() => {
     state,
     onOpenSettings
   }) {
-    return /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(View, { className: "w-full h-full items-center justify-center p-6", children: /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)(View, { className: "w-96 bg-slate-950/92 border-2 border-amber-400 rounded-2xl p-6 items-center", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Text, { className: "text-xs font-bold text-amber-400 mb-1", text: "TACTICAL ELEMENTAL RPG" }),
-      /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Text, { className: "text-2xl font-bold text-amber-200 mb-1", text: "HEX HEROES" }),
-      /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Text, { className: "text-xs text-slate-300 text-center mb-4", text: "Procedural WFC Elevation, Elemental Surface Combos & Party Mastery" }),
-      /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(View, { className: "flex-row items-center justify-center mb-5", children: state.party.map((m) => {
-        const spr = icon(m.portraitKey);
-        return /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)(View, { className: "items-center mx-1.5", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(View, { className: "w-12 h-12 rounded-xl bg-slate-900 border-2 border-amber-500/60 items-center justify-center overflow-hidden", children: spr ? /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Image, { sprite: spr, className: "w-11 h-11" }) : /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Text, { className: "text-xs font-bold text-amber-300", text: m.name.slice(0, 2) }) }),
-          /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Text, { className: "text-xs text-slate-300 mt-1", text: m.name })
-        ] }, m.name);
-      }) }),
-      /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(
-        Button,
-        {
-          className: "w-full bg-amber-600 border-2 border-amber-300 rounded-xl py-3 mb-2.5",
-          style: { backgroundColor: "#d97706" },
-          onClick: () => bridge()?.EnterSanctuary(),
-          children: /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Text, { className: "text-sm font-bold text-slate-950", text: "ENTER SANCTUARY HUB" })
-        }
-      ),
-      /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(
-        Button,
-        {
-          className: "w-full bg-emerald-700 border-2 border-emerald-400 rounded-xl py-2.5 mb-2.5",
-          onClick: () => bridge()?.StartJourney(),
-          children: /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Text, { className: "text-xs font-bold text-white", text: "QUICK BATTLE (NEW WFC MAP)" })
-        }
-      ),
-      /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(
-        Button,
-        {
-          className: "w-full bg-slate-800 border border-slate-600 rounded-xl py-2.5 mb-2.5",
-          onClick: onOpenSettings,
-          children: /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Text, { className: "text-xs font-bold text-slate-100", text: "SETTINGS & CONTROLS" })
-        }
-      ),
-      /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(
-        Button,
-        {
-          className: "w-full bg-stone-900 border border-red-800/70 rounded-xl py-2",
-          onClick: () => bridge()?.QuitGame(),
-          children: /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Text, { className: "text-xs font-bold text-red-200", text: "QUIT TO DESKTOP" })
-        }
-      )
-    ] }) });
+    const logoSprite = icon("brand.logo");
+    return /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(View, { className: "w-full h-full items-center justify-center p-6", children: /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)(
+      View,
+      {
+        className: "bg-slate-950/92 border-2 border-amber-400/80 rounded-2xl px-7 py-5 items-center",
+        style: { width: 410 },
+        children: [
+          logoSprite ? /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(
+            Image,
+            {
+              sprite: logoSprite,
+              style: { width: 196, height: 196, marginBottom: 4, flexShrink: 0 }
+            }
+          ) : /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)(View, { className: "items-center mb-2", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Text, { className: "text-xs font-bold text-amber-400 mb-1", text: "TACTICAL ELEMENTAL RPG" }),
+            /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Text, { className: "text-2xl font-bold text-amber-200 mb-1", text: "HEX HEROES" })
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(
+            Text,
+            {
+              className: "text-xs text-slate-300 text-center mb-3",
+              text: "Procedural WFC Elevation \u2022 Elemental Combos \u2022 Party Mastery"
+            }
+          ),
+          /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(View, { className: "flex-row items-center justify-center mb-4", children: state.party.map((m) => {
+            const spr = icon(m.portraitKey);
+            return /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)(View, { className: "items-center mx-2", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(
+                View,
+                {
+                  className: "rounded-xl bg-slate-900 border-2 border-amber-500/65 items-center justify-center overflow-hidden",
+                  style: { width: 48, height: 48 },
+                  children: spr ? /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Image, { sprite: spr, style: { width: 44, height: 44 } }) : /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Text, { className: "text-xs font-bold text-amber-300", text: m.name.slice(0, 2) })
+                }
+              ),
+              /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Text, { className: "text-xs text-slate-200 mt-1", text: m.name })
+            ] }, m.name);
+          }) }),
+          /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(
+            Button,
+            {
+              className: "w-full border-2 border-amber-300 rounded-xl mb-2.5 items-center justify-center",
+              style: { backgroundColor: "#d97706", height: 42, flexShrink: 0 },
+              onClick: () => bridge()?.EnterSanctuary(),
+              children: /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Text, { className: "text-sm font-bold text-slate-950", text: "ENTER SANCTUARY HUB" })
+            }
+          ),
+          /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(
+            Button,
+            {
+              className: "w-full border-2 border-emerald-400 rounded-xl mb-2.5 items-center justify-center",
+              style: { backgroundColor: "#047857", height: 38, flexShrink: 0 },
+              onClick: () => bridge()?.StartJourney(),
+              children: /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Text, { className: "text-xs font-bold text-white", text: "QUICK BATTLE (NEW WFC MAP)" })
+            }
+          ),
+          /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(
+            Button,
+            {
+              className: "w-full border border-slate-600 rounded-xl mb-2.5 items-center justify-center",
+              style: { backgroundColor: "#1e293b", height: 36, flexShrink: 0 },
+              onClick: onOpenSettings,
+              children: /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Text, { className: "text-xs font-bold text-slate-100", text: "SETTINGS & CONTROLS" })
+            }
+          ),
+          /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(
+            Button,
+            {
+              className: "w-full border border-red-800/80 rounded-xl items-center justify-center",
+              style: { backgroundColor: "#1c1917", height: 34, flexShrink: 0 },
+              onClick: () => bridge()?.QuitGame(),
+              children: /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Text, { className: "text-xs font-bold text-red-200", text: "QUIT TO DESKTOP" })
+            }
+          )
+        ]
+      }
+    ) });
   }
 
   // index.tsx
@@ -17832,9 +17886,11 @@ var __exports = (() => {
     }
     const activeMember = state.party[selectedMemberIdx] ?? state.party[0] ?? null;
     const totalSkillPoints = state.party.reduce((acc, m) => acc + (m.skillPoints || 0), 0);
+    const brandLogo = icon("brand.logo");
     return /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)(View, { className: "w-full h-full justify-between p-4", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)(View, { className: "flex-row items-center justify-between bg-slate-950/90 border-2 border-amber-500/45 rounded-2xl px-4 py-2.5", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)(View, { className: "flex-row items-center justify-between bg-slate-950/92 border-2 border-amber-500/45 rounded-2xl px-4 py-2", style: { flexShrink: 0 }, children: [
         /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)(View, { className: "flex-row items-center", children: [
+          brandLogo && /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Image, { sprite: brandLogo, style: { width: 42, height: 42, marginRight: 10, flexShrink: 0 } }),
           /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)(View, { className: "mr-3", children: [
             /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Text, { className: "text-base font-bold text-amber-300", text: "HEX HEROES \u2014 SANCTUARY" }),
             /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Text, { className: "text-xs text-slate-400", text: "Prepare Skills, Gear & Blessings" })
@@ -17910,7 +17966,7 @@ var __exports = (() => {
             );
           }) })
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)(View, { className: "min-h-80", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)(ScrollView, { style: { height: 350 }, children: [
           tab === "skills" && activeMember && /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(SkillTreePanel, { member: activeMember }),
           tab === "camp" && activeMember && /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(CampPanel, { member: activeMember, inventory: state.inventory }),
           tab === "market" && /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(MarketPanel, { state }),

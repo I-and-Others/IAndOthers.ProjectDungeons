@@ -107,11 +107,11 @@ export function InnPanel({ state }: { state: TownState }) {
                 <Text className="text-sm font-bold text-amber-300 mb-1" text="WELL RESTED BLESSING" />
                 <Text className="text-xs text-slate-300 mb-4" text="Next expedition starts with +2 Bonus Action Points on Turn 1." />
                 <Button
-                    className={`rounded-xl px-4 py-2.5 border ${hasWellRested ? "bg-amber-950 border-amber-400" : state.gold >= 40 ? "bg-amber-600 border-amber-300" : "bg-slate-800 border-slate-700 opacity-50"}`}
-                    disabled={hasWellRested || state.gold < 40}
+                    className={`rounded-xl px-4 py-2.5 border ${hasWellRested ? "bg-amber-950 border-amber-400" : state.gold >= 50 ? "bg-amber-600 border-amber-300" : "bg-slate-800 border-slate-700 opacity-50"}`}
+                    disabled={hasWellRested || state.gold < 50}
                     onClick={() => bridge()?.BuyBuff("well_rested")}
                 >
-                    <Text className={`text-xs font-bold ${hasWellRested ? "text-amber-300" : "text-slate-950"}`} text={hasWellRested ? "ACTIVE" : "Buy Blessing (40g)"} />
+                    <Text className={`text-xs font-bold ${hasWellRested ? "text-amber-300" : "text-slate-950"}`} text={hasWellRested ? "ACTIVE" : "Buy Blessing (50g)"} />
                 </Button>
             </View>
 
@@ -119,11 +119,11 @@ export function InnPanel({ state }: { state: TownState }) {
                 <Text className="text-sm font-bold text-amber-300 mb-1" text="IRON SKIN ELIXIR" />
                 <Text className="text-xs text-slate-300 mb-4" text="Next expedition grants +15 Physical & Magic Armor to all heroes." />
                 <Button
-                    className={`rounded-xl px-4 py-2.5 border ${hasIronSkin ? "bg-amber-950 border-amber-400" : state.gold >= 50 ? "bg-sky-500 border-sky-200" : "bg-slate-800 border-slate-700 opacity-50"}`}
-                    disabled={hasIronSkin || state.gold < 50}
+                    className={`rounded-xl px-4 py-2.5 border ${hasIronSkin ? "bg-amber-950 border-amber-400" : state.gold >= 40 ? "bg-sky-500 border-sky-200" : "bg-slate-800 border-slate-700 opacity-50"}`}
+                    disabled={hasIronSkin || state.gold < 40}
                     onClick={() => bridge()?.BuyBuff("iron_skin")}
                 >
-                    <Text className={`text-xs font-bold ${hasIronSkin ? "text-amber-300" : "text-slate-950"}`} text={hasIronSkin ? "ACTIVE" : "Buy Elixir (50g)"} />
+                    <Text className={`text-xs font-bold ${hasIronSkin ? "text-amber-300" : "text-slate-950"}`} text={hasIronSkin ? "ACTIVE" : "Buy Elixir (40g)"} />
                 </Button>
             </View>
         </View>

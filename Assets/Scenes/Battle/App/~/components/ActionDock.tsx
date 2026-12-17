@@ -88,7 +88,8 @@ export function ActionDock({ state }: { state: BattleState }) {
                         return (
                             <View
                                 key={s.index}
-                                className="items-center mr-2"
+                                className="items-center mr-1.5"
+                                style={{ width: 76, flexShrink: 0 }}
                                 onMouseEnter={() => setHoveredSkill(s)}
                                 onMouseLeave={() => setHoveredSkill((prev) => (prev?.index === s.index ? null : prev))}
                             >
@@ -118,8 +119,9 @@ export function ActionDock({ state }: { state: BattleState }) {
                                     )}
                                 </Button>
                                 <Text
-                                    className={`text-xs mt-0.5 ${isSelected ? "text-amber-300 font-bold" : "text-slate-300"}`}
-                                    text={s.name.length > 10 ? s.name.slice(0, 10) : s.name}
+                                    className={`mt-0.5 text-center ${isSelected ? "text-amber-300 font-bold" : "text-slate-200"}`}
+                                    style={{ fontSize: 10, whiteSpace: "normal", maxWidth: 74 }}
+                                    text={s.name}
                                 />
                             </View>
                         )
