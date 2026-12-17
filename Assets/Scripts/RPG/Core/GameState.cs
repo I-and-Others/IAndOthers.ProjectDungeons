@@ -17,9 +17,13 @@ public class PartyMemberState
     public int level = 1;
     public int xp;
     public int attributePoints;
+    public int skillPoints = 1;
 
     /// <summary>Attribute points spent on top of the data asset's base values (never mutates the asset).</summary>
     public int[] attributeBonuses = new int[6];
+
+    // Skill tree unlocked node IDs (tier 1 root auto-unlocked on creation)
+    public List<string> unlockedTreeNodes = new List<string>();
 
     // Skill knowledge & loadout
     public List<SkillDefinition> learnedSkills = new List<SkillDefinition>();
@@ -49,11 +53,44 @@ public class PartyMemberState
         return equipment;
     }
 
+    /// <summary>Ensures the class Tier-1 root node is unlocked at game start.</summary>
+    public void EnsureRootTreeNode()
+    {
+        if (data == null) return;
+        string rootId = SkillTreeLibrary.GetRootNodeId(data.characterType);
+        if (!string.IsNullOrEmpty(rootId) && !unlockedTreeNodes.Contains(rootId))
+            unlockedTreeNodes.Add(rootId);
+    }
+
+    public int GetTreeStatFlat(StatType stat)
+    {
+        if (data == null) return 0;
+        EnsureRootTreeNode();
+        int total = 0;
+        foreach (string nodeId in unlockedTreeNodes)
+        {
+            var node = SkillTreeLibrary.FindNode(data.characterType, nodeId);
+            if (node != null && node.isPassive && node.passiveBonus.stat == stat)
+                total += node.passiveBonus.flat;
+        }
+        return total;
+    }
+
+    public int GetEffectiveMaxEquippedSkills()
+    {
+        int memory = data != null ? data.memory + attributeBonuses[(int)AttributeType.Memory] : 10;
+        int bonusSlots = GetTreeStatFlat(StatType.MaxEquippedSkills);
+        return Mathf.Clamp(
+            CharacterStats.BaseEquippedSkillSlots + Mathf.Max(0, memory - 10) / 8 + bonusSlots,
+            0, CharacterStats.MaxEquippedSkillSlots);
+    }
+
     /// <summary>Applies this snapshot onto a live character (spawn flow).</summary>
     public void ApplyTo(Character character)
     {
         if (character == null || data == null) return;
 
+        EnsureRootTreeNode();
         character.data = data;
         character.InitializeCharacter(); // builds Stats + default loadout from the data asset
 
@@ -69,11 +106,20 @@ public class PartyMemberState
                 character.Stats.SetBaseAttribute((AttributeType)i, data.GetBaseAttributeValue((AttributeType)i) + attributeBonuses[i]);
         }
 
-        character.SetLearnedSkills(learnedSkills);
-        character.SetEquippedSkills(equippedSkills);
-
         character.Equipment = BuildEquipment();
         character.RefreshStatsFromEquipment();
+
+        // Apply skill tree passive bonuses after equipment refresh (so MaxEquippedSkills / MaxVitality / AP apply cleanly)
+        foreach (string nodeId in unlockedTreeNodes)
+        {
+            var node = SkillTreeLibrary.FindNode(data.characterType, nodeId);
+            if (node == null) continue;
+            if (node.isPassive && (node.passiveBonus.flat != 0 || !Mathf.Approximately(node.passiveBonus.percent, 0f)))
+                character.Stats.AddModifier(node.passiveBonus);
+        }
+
+        character.SetLearnedSkills(learnedSkills);
+        character.SetEquippedSkills(equippedSkills);
 
         character.RestoreVitals(currentHealth, currentPhysicalArmor, currentMagicArmor);
     }
@@ -84,6 +130,8 @@ public class PartyMemberState
         if (character == null) return;
 
         data = character.data;
+        int levelsGained = Mathf.Max(0, character.Level - level);
+        skillPoints += levelsGained;
         level = character.Level;
         xp = character.XP;
         attributePoints = character.AttributePoints;
@@ -121,11 +169,15 @@ public class PartyMemberState
 public class GameState : MonoBehaviour
 {
     private static GameState instance;
+    private static bool applicationQuitting;
+
+    public static bool HasInstance => instance != null;
 
     public static GameState Instance
     {
         get
         {
+            if (applicationQuitting) return null;
             if (instance == null)
             {
                 var go = new GameObject("GameState");
@@ -166,6 +218,11 @@ public class GameState : MonoBehaviour
         DontDestroyOnLoad(gameObject);
     }
 
+    private void OnApplicationQuit()
+    {
+        applicationQuitting = true;
+    }
+
     /// <summary>Ensures the singleton exists (safe to call from any scene).</summary>
     public static void EnsureExists()
     {
@@ -189,6 +246,7 @@ public class GameState : MonoBehaviour
             member.xp = data.experience;
             member.learnedSkills = new List<SkillDefinition>(data.startingSkills);
             member.equippedSkills = new List<SkillDefinition>(data.startingEquipped);
+            member.EnsureRootTreeNode();
         }
         party.Add(member);
         NotifyChanged();

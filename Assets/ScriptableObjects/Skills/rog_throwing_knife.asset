@@ -14,16 +14,16 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ProjectDungeons.RPG.SkillDefinition
   skillId: rog_throwing_knife
   skillName: Throwing Knife
-  description: Hurl a knife at a distant target.
+  description: Hurl a precision knife at range. Gains High Ground bonus.
   icon: {fileID: 21300000, guid: d0c5183aa4f091d4bb70ccd82c1a6930, type: 3}
   apCost: 2
-  cooldown: 2
-  castTime: 0.55
-  range: 3
+  cooldown: 1
+  castTime: 0.45
+  range: 4
   aoeRadius: 0
   targetRule: 0
   powerType: 0
-  basePower: 12
+  basePower: 14
   element: 0
   scalingAttribute: 1
   statusChance: 1

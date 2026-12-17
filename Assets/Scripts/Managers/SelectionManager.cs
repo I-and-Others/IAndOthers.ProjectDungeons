@@ -68,11 +68,14 @@ public class SelectionManager : MonoBehaviour
         }
     }
 
+    public HexCell HoveredCell { get; private set; }
+
     /// <summary>Pointer marker that follows the mouse over hexes (move + targeting).</summary>
     private void UpdateHoverMarker()
     {
         if (selectedCharacter == null || EventSystem.current.IsPointerOverGameObject())
         {
+            HoveredCell = null;
             if (HexMarkerManager.Instance != null) HexMarkerManager.Instance.ClearHover();
             return;
         }
@@ -83,10 +86,26 @@ public class SelectionManager : MonoBehaviour
             var cell = hit.collider.GetComponent<HexCell>();
             if (cell != null)
             {
+                HoveredCell = cell;
                 HexMarkerManager.Instance.ShowHover(cell);
+
+                if (currentMode == SelectionMode.TargetSelect && UIBridge.Instance != null)
+                {
+                    int idx = UIBridge.Instance.GetSelectedSkillIndex();
+                    var skill = idx > 0 ? selectedCharacter.GetEquippedSkill(idx - 1) : null;
+                    if (skill != null && skill.aoeRadius > 0 && Character.HexDistance(selectedCharacter.CurrentTile, cell) <= skill.range)
+                        HexMarkerManager.Instance.ShowAoePreview(CombatSystem.GetCellsInRadius(cell, skill.aoeRadius));
+                    else
+                        HexMarkerManager.Instance.ClearAoePreview();
+                }
+                else
+                {
+                    HexMarkerManager.Instance.ClearAoePreview();
+                }
                 return;
             }
         }
+        HoveredCell = null;
         HexMarkerManager.Instance.ClearHover();
     }
 
@@ -166,10 +185,15 @@ public class SelectionManager : MonoBehaviour
         }
         else
         {
+            int idx = UIBridge.Instance != null ? UIBridge.Instance.GetSelectedSkillIndex() : -1;
+            var skill = idx > 0 ? selectedCharacter.GetEquippedSkill(idx - 1) : null;
+            bool allowGround = skill != null && (skill.targetRule == SkillTargetRule.Ground || skill.aoeRadius > 0);
             var targetCells = new List<HexCell>();
             foreach (var cell in reachableCells)
             {
-                if (CombatSystem.FindCharactersOn(cell).Count > 0)
+                if (allowGround && !cell.isImpassable)
+                    targetCells.Add(cell);
+                else if (CombatSystem.FindCharactersOn(cell).Count > 0)
                     targetCells.Add(cell);
             }
             HexMarkerManager.Instance.ShowAttack(targetCells);

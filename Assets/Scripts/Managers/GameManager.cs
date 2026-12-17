@@ -34,6 +34,7 @@ public class GameManager : MonoBehaviour
     // Read-only accessors for the UI bridge / HUD
     public IReadOnlyList<Character> AllCharacters => characters;
     public IReadOnlyList<Character> TurnOrder => turnOrder;
+    public int CurrentRound { get; private set; } = 1;
     public int CurrentTurnIndex => currentTurnIndex;
     public bool IsGameOver => isGameOver;
     public string GameOverMessage { get; private set; } = "";
@@ -55,6 +56,7 @@ public class GameManager : MonoBehaviour
     {
         characters = spawnedCharacters;
         
+        CurrentRound = 1;
         // Sort characters by initiative (DOS2-style: from stat block)
         characters.Sort((a, b) => b.Initiative.CompareTo(a.Initiative));
         turnOrder = new List<Character>(characters);
@@ -64,6 +66,7 @@ public class GameManager : MonoBehaviour
         {
             activeCharacter = characters[0];
             uiManager.UpdateCharacterInfo(activeCharacter);
+            ProjectDungeons.UI.UIBridge.Instance?.ForceRefresh();
             
             // Wait a frame to ensure all components are properly initialized
             StartCoroutine(StartGameDelayed());
@@ -155,6 +158,11 @@ public class GameManager : MonoBehaviour
         
         if (!isGameOver)
         {
+            CurrentRound++;
+            foreach (var cell in HexGrid.All())
+            {
+                if (cell != null) cell.TickDurations();
+            }
             foreach (var character in turnOrder)
             {
                 if (!character.IsDead)

@@ -14,20 +14,20 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ProjectDungeons.RPG.SkillDefinition
   skillId: mag_flame_touch
   skillName: Flame Touch
-  description: A quick burst of fire at melee range.
+  description: A quick melee-range burst of fire.
   icon: {fileID: 21300000, guid: 2e7906fb8b137c54981ff469f86f37ba, type: 3}
   apCost: 1
   cooldown: 1
-  castTime: 0.55
+  castTime: 0.45
   range: 1
   aoeRadius: 0
   targetRule: 0
   powerType: 0
-  basePower: 12
+  basePower: 14
   element: 1
   scalingAttribute: 2
-  statusChance: 0.5
+  statusChance: 0.65
   statusesApplied: 01000000i
-  surfaceApplied: 3
+  surfaceApplied: 4
   vfxKey: 
   animTrigger: Attack

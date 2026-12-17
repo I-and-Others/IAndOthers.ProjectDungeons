@@ -14,16 +14,16 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ProjectDungeons.RPG.SkillDefinition
   skillId: mag_shock
   skillName: Shock
-  description: A small arc of lightning.
+  description: A fast arc of lightning for 1 AP.
   icon: {fileID: 21300000, guid: 82f946e94b74ab742a290f30420e7e13, type: 3}
   apCost: 1
   cooldown: 1
-  castTime: 0.55
-  range: 3
+  castTime: 0.45
+  range: 4
   aoeRadius: 0
   targetRule: 0
   powerType: 0
-  basePower: 8
+  basePower: 10
   element: 3
   scalingAttribute: 2
   statusChance: 0.35

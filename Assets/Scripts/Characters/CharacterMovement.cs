@@ -9,6 +9,7 @@ public class CharacterMovement : MonoBehaviour
     private Character character;
     private List<HexCell> currentPath = new List<HexCell>();
     private bool isMoving = false;
+    public bool IsMoving => isMoving;
 
     [SerializeField] private float moveSpeed = 5f;
     [SerializeField] private float rotationSpeed = 10f;
@@ -75,9 +76,12 @@ public class CharacterMovement : MonoBehaviour
 
             foreach (var neighbor in HexGrid.GetNeighbors(current))
             {
-                if (!IsWalkable(neighbor)) continue;
+                if (!current.CanStepTo(neighbor)) continue;
 
-                int newCost = cost + neighbor.EffectiveMovementCost;
+                int stepCost = neighbor.EffectiveMovementCost;
+                if (neighbor.elevation > current.elevation && !current.isSlope && !neighbor.isSlope)
+                    stepCost += 1; // climbing a non-ramp step costs +1 MP
+                int newCost = cost + stepCost;
                 if (newCost > character.MovementPoints) continue;
                 if (bestCost.TryGetValue(neighbor, out int known) && known <= newCost) continue;
 
@@ -91,7 +95,7 @@ public class CharacterMovement : MonoBehaviour
 
     private bool IsWalkable(HexCell cell)
     {
-        return cell.terrain != TerrainType.Water && cell.terrain != TerrainType.Mountain;
+        return cell != null && cell.IsWalkable;
     }
 
     private List<HexCell> GetNeighbors(HexCell cell)
@@ -124,9 +128,12 @@ public class CharacterMovement : MonoBehaviour
 
             foreach (var next in GetNeighbors(currentCell))
             {
-                if (!IsWalkable(next)) continue;
+                if (!currentCell.CanStepTo(next)) continue;
 
-                int newCost = pathCosts[currentCell] + next.EffectiveMovementCost;
+                int stepCost = next.EffectiveMovementCost;
+                if (next.elevation > currentCell.elevation && !currentCell.isSlope && !next.isSlope)
+                    stepCost += 1;
+                int newCost = pathCosts[currentCell] + stepCost;
                 if (!pathCosts.ContainsKey(next) || newCost < pathCosts[next])
                 {
                     pathCosts[next] = newCost;
@@ -179,10 +186,16 @@ public class CharacterMovement : MonoBehaviour
 
         // The path is only affordable if its total movement cost fits the budget
         int totalCost = 0;
-        foreach (var cell in path) totalCost += cell.EffectiveMovementCost;
+        var prev = character.CurrentTile;
+        foreach (var cell in path)
+        {
+            totalCost += cell.EffectiveMovementCost;
+            if (prev != null && cell.elevation > prev.elevation && !prev.isSlope && !cell.isSlope)
+                totalCost += 1;
+            prev = cell;
+        }
         if (totalCost > character.MovementPoints)
         {
-            // Debug.Log($"Path too long: {totalCost} cost but only {character.MovementPoints} movement points available");
             return;
         }
 
@@ -199,8 +212,9 @@ public class CharacterMovement : MonoBehaviour
         foreach (var cell in path)
         {
             Vector3 startPos = transform.position;
-            Vector3 targetPos = cell.transform.position + Vector3.up * 0.1f;
-            moveDirection = (targetPos - startPos).normalized;
+            Vector3 targetPos = cell.SurfaceWorldPosition + Vector3.up * 0.05f;
+            Vector3 flatDir = new Vector3(targetPos.x - startPos.x, 0f, targetPos.z - startPos.z);
+            moveDirection = flatDir.sqrMagnitude > 0.001f ? flatDir.normalized : transform.forward;
             
             // Update direction BEFORE starting movement
             characterAnimator.UpdateMoveDirection(moveDirection);
@@ -230,11 +244,24 @@ public class CharacterMovement : MonoBehaviour
             transform.position = targetPos;
 
             // Maintain hex occupancy
-            if (character.CurrentTile != null && character.CurrentTile.occupant == gameObject)
-                character.CurrentTile.occupant = null;
+            var prevTile = character.CurrentTile;
+            if (prevTile != null && prevTile.occupant == gameObject)
+                prevTile.occupant = null;
             cell.occupant = gameObject;
             character.CurrentTile = cell;
-            character.MovementPoints -= cell.EffectiveMovementCost;
+            int stepCost = cell.EffectiveMovementCost;
+            if (prevTile != null && cell.elevation > prevTile.elevation && !prevTile.isSlope && !cell.isSlope)
+                stepCost += 1;
+            character.MovementPoints -= stepCost;
+
+            // Surface/Cloud enter interactions (Burn, Poison, Shock, Chill)
+            CombatSystem.OnCharacterEnterCell(character, cell);
+            if (character.IsDead)
+            {
+                isMoving = false;
+                currentPath.Clear();
+                yield break;
+            }
             
             // Slippery surfaces (ice): chance to end movement early
             if (cell.SlipChance > 0f && Random.value <= cell.SlipChance)

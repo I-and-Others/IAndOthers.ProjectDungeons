@@ -14,16 +14,16 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ProjectDungeons.RPG.SkillDefinition
   skillId: war_rend
   skillName: Rend
-  description: A deep wound that chills the target's blood.
+  description: A crippling wound that chills the target.
   icon: {fileID: 0}
   apCost: 2
   cooldown: 2
-  castTime: 0.55
+  castTime: 0.45
   range: 1
   aoeRadius: 0
   targetRule: 0
   powerType: 0
-  basePower: 8
+  basePower: 12
   element: 0
   scalingAttribute: 0
   statusChance: 1

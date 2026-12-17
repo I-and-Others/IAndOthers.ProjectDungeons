@@ -1,65 +1,170 @@
+using UnityEngine;
+
 namespace ProjectDungeons.RPG
 {
     /// <summary>
-    /// Elemental surface that can cover a hex (DOS2-style). Surfaces are
-    /// applied by skills, tint the hex and show an icon billboard, and
-    /// interact with elements: Air on Water doubles damage and may stun,
-    /// Fire on Oil explodes, Water on Fire extinguishes, etc.
+    /// Ground elemental surface covering a hex (DOS2-style).
+    /// Surfaces interact with elements and chain-react across connected hexes.
     /// </summary>
     public enum SurfaceType
     {
         None = 0,
-        Water = 1,          // +lightning vulnerability, extinguishes fire
-        Oil = 2,            // flammable: fire on it explodes (AoE burn)
-        Fire = 3,           // burning: standing on it applies Burn
-        Ice = 4,            // slippery: +1 movement cost, chance to slip (end movement)
-        Poison = 5          // toxic: standing on it applies Poison
+        Water = 1,             // +lightning vulnerability, extinguishes fire, freezes to Ice
+        ElectrifiedWater = 2,  // electrified puddle: lightning damage + stun chance
+        Oil = 3,               // flammable & slowing: Fire triggers chain explosion -> Fire
+        Fire = 4,              // burning: damages & applies Burn on enter / turn start
+        Ice = 5,               // slippery: +1 move cost, slip chance, melts to Water
+        Poison = 6,            // toxic: applies Poison on enter / turn start; Fire detonates -> Fire + Smoke
+        Blood = 7              // conductible like Water (electrifies with Air)
     }
 
-    /// <summary>Static helpers for surface rules.</summary>
+    /// <summary>
+    /// Airborne cloud layer hovering above a hex (DOS2-style second layer).
+    /// Clouds can coexist with ground surfaces and react independently.
+    /// </summary>
+    public enum CloudType
+    {
+        None = 0,
+        Steam = 1,             // from Water + Fire or Fire + Ice; wets targets, conducts Air
+        ElectrifiedSteam = 2,  // from Air + Steam; shocks & may stun on enter / turn start
+        PoisonCloud = 3,       // toxic gas; applies Poison, explodes on Fire
+        Smoke = 4              // obscures vision / extinguishes minor sparks
+    }
+
+    /// <summary>Static gameplay and presentation rules for surfaces and clouds.</summary>
     public static class SurfaceInfo
     {
-        /// <summary>Movement cost added by the surface (ice is slippery).</summary>
         public static int GetMovementBonus(SurfaceType surface)
         {
             switch (surface)
             {
                 case SurfaceType.Ice: return 1;
+                case SurfaceType.Oil: return 1;
                 default: return 0;
             }
         }
 
-        /// <summary>Chance (0..1) to slip and end movement when ENTERING this surface.</summary>
         public static float GetSlipChance(SurfaceType surface)
         {
-            return surface == SurfaceType.Ice ? 0.2f : 0f;
+            return surface == SurfaceType.Ice ? 0.25f : 0f;
         }
 
-        /// <summary>Icon catalog short keys tried when showing the surface (first hit wins).</summary>
+        public static int GetDefaultDuration(SurfaceType surface)
+        {
+            switch (surface)
+            {
+                case SurfaceType.Fire: return 3;
+                case SurfaceType.ElectrifiedWater: return 3;
+                case SurfaceType.Poison: return 4;
+                case SurfaceType.Ice: return 4;
+                case SurfaceType.Oil: return 5;
+                case SurfaceType.Water: return 5;
+                case SurfaceType.Blood: return 5;
+                default: return 0;
+            }
+        }
+
+        public static int GetDefaultDuration(CloudType cloud)
+        {
+            switch (cloud)
+            {
+                case CloudType.Steam: return 3;
+                case CloudType.ElectrifiedSteam: return 2;
+                case CloudType.PoisonCloud: return 3;
+                case CloudType.Smoke: return 2;
+                default: return 0;
+            }
+        }
+
+        public static bool IsConductive(SurfaceType surface)
+        {
+            return surface == SurfaceType.Water || surface == SurfaceType.ElectrifiedWater || surface == SurfaceType.Blood;
+        }
+
+        public static bool IsFlammable(SurfaceType surface)
+        {
+            return surface == SurfaceType.Oil || surface == SurfaceType.Poison;
+        }
+
+        public static string GetDisplayName(SurfaceType surface)
+        {
+            switch (surface)
+            {
+                case SurfaceType.Water: return "Water";
+                case SurfaceType.ElectrifiedWater: return "Electrified Water";
+                case SurfaceType.Oil: return "Oil";
+                case SurfaceType.Fire: return "Fire";
+                case SurfaceType.Ice: return "Ice";
+                case SurfaceType.Poison: return "Poison";
+                case SurfaceType.Blood: return "Blood";
+                default: return "";
+            }
+        }
+
+        public static string GetDisplayName(CloudType cloud)
+        {
+            switch (cloud)
+            {
+                case CloudType.Steam: return "Steam Cloud";
+                case CloudType.ElectrifiedSteam: return "Storm Cloud";
+                case CloudType.PoisonCloud: return "Poison Cloud";
+                case CloudType.Smoke: return "Smoke Cloud";
+                default: return "";
+            }
+        }
+
         public static string[] GetIconKeys(SurfaceType surface)
         {
             switch (surface)
             {
                 case SurfaceType.Water: return new[] { "bucketofwater", "blackwater.nobg", "holywater.nobg" };
+                case SurfaceType.ElectrifiedWater: return new[] { "big.lightning.nobg", "bucketofwater" };
                 case SurfaceType.Oil: return new[] { "oliveoil" };
                 case SurfaceType.Fire: return new[] { "torchfire", "big.fire.arrow.nobg" };
                 case SurfaceType.Ice: return new[] { "big.frost.arrow.nobg", "frost.arrow.nobg" };
                 case SurfaceType.Poison: return new[] { "tech.poison" };
+                case SurfaceType.Blood: return new[] { "deadly.potion.nobg" };
                 default: return new string[0];
             }
         }
 
-        /// <summary>Hex tint used when the surface is applied.</summary>
-        public static UnityEngine.Color GetTint(SurfaceType surface)
+        public static Color GetTint(SurfaceType surface)
         {
             switch (surface)
             {
-                case SurfaceType.Water: return new UnityEngine.Color(0.35f, 0.55f, 1f, 0.55f);
-                case SurfaceType.Oil: return new UnityEngine.Color(0.25f, 0.2f, 0.12f, 0.55f);
-                case SurfaceType.Fire: return new UnityEngine.Color(1f, 0.45f, 0.15f, 0.6f);
-                case SurfaceType.Ice: return new UnityEngine.Color(0.7f, 0.9f, 1f, 0.55f);
-                case SurfaceType.Poison: return new UnityEngine.Color(0.35f, 0.8f, 0.3f, 0.55f);
-                default: return UnityEngine.Color.clear;
+                case SurfaceType.Water: return new Color(0.18f, 0.52f, 0.95f, 0.72f);
+                case SurfaceType.ElectrifiedWater: return new Color(0.35f, 0.85f, 1.0f, 0.82f);
+                case SurfaceType.Oil: return new Color(0.14f, 0.11f, 0.08f, 0.88f);
+                case SurfaceType.Fire: return new Color(1.0f, 0.36f, 0.08f, 0.85f);
+                case SurfaceType.Ice: return new Color(0.68f, 0.92f, 1.0f, 0.82f);
+                case SurfaceType.Poison: return new Color(0.32f, 0.88f, 0.22f, 0.82f);
+                case SurfaceType.Blood: return new Color(0.62f, 0.06f, 0.08f, 0.82f);
+                default: return Color.clear;
+            }
+        }
+
+        public static Color GetEmission(SurfaceType surface)
+        {
+            switch (surface)
+            {
+                case SurfaceType.Fire: return new Color(2.4f, 0.65f, 0.1f, 1f);
+                case SurfaceType.ElectrifiedWater: return new Color(0.4f, 1.6f, 2.4f, 1f);
+                case SurfaceType.Poison: return new Color(0.25f, 1.3f, 0.15f, 1f);
+                case SurfaceType.Ice: return new Color(0.25f, 0.55f, 0.8f, 1f);
+                case SurfaceType.Water: return new Color(0.05f, 0.2f, 0.45f, 1f);
+                default: return Color.black;
+            }
+        }
+
+        public static Color GetCloudColor(CloudType cloud)
+        {
+            switch (cloud)
+            {
+                case CloudType.Steam: return new Color(0.85f, 0.92f, 0.98f, 0.5f);
+                case CloudType.ElectrifiedSteam: return new Color(0.45f, 0.82f, 1f, 0.65f);
+                case CloudType.PoisonCloud: return new Color(0.38f, 0.92f, 0.25f, 0.62f);
+                case CloudType.Smoke: return new Color(0.22f, 0.22f, 0.25f, 0.68f);
+                default: return Color.clear;
             }
         }
     }

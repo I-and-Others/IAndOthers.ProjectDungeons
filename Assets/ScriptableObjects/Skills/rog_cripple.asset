@@ -18,12 +18,12 @@ MonoBehaviour:
   icon: {fileID: 21300000, guid: 3c6fa935e3bfb824abf52132bf9cfeef, type: 3}
   apCost: 2
   cooldown: 2
-  castTime: 0.55
+  castTime: 0.45
   range: 1
   aoeRadius: 0
   targetRule: 0
   powerType: 0
-  basePower: 8
+  basePower: 12
   element: 0
   scalingAttribute: 1
   statusChance: 1

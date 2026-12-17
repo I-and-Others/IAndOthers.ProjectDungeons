@@ -1,0 +1,33 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a14737c0d8b86b14b823258e71b9a343, type: 3}
+  m_Name: Venom Mist
+  m_EditorClassIdentifier: Assembly-CSharp::ProjectDungeons.RPG.SkillDefinition
+  skillId: rog_venom_mist
+  skillName: Venom Mist
+  description: Shatter a toxic vial to create a Poison surface & cloud. Explodes if ignited!
+  icon: {fileID: 21300000, guid: 79c97206e29f0c842a09f80f3511b9dd, type: 3}
+  apCost: 2
+  cooldown: 3
+  castTime: 0.45
+  range: 4
+  aoeRadius: 1
+  targetRule: 3
+  powerType: 0
+  basePower: 8
+  element: 5
+  scalingAttribute: 1
+  statusChance: 1
+  statusesApplied: 05000000i
+  surfaceApplied: 6
+  vfxKey: 
+  animTrigger: Attack

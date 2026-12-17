@@ -15,7 +15,7 @@ MonoBehaviour:
   characterName: Priest
   characterType: 5
   characterIcon: {fileID: 0}
-  characterPrefab: {fileID: 2157009533924800307, guid: 66f1d71ed4a80184893883d6d5b7e11c, type: 3}
+  characterPrefab: {fileID: 2157009533924800307, guid: eafae5bb60c59324b9453231fc37e778, type: 3}
   strength: 8
   finesse: 8
   intelligence: 12

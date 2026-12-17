@@ -34,6 +34,7 @@ namespace ProjectDungeons.RPG
         private GameObject attackPrefab;
         private GameObject targetPrefab;
         private GameObject hoverMarker;
+        private readonly List<(GameObject marker, GameObject prefab)> aoeMarkers = new List<(GameObject, GameObject)>();
 
         private void Awake()
         {
@@ -86,12 +87,13 @@ namespace ProjectDungeons.RPG
             }
             hoverMarker.SetActive(true);
             hoverMarker.transform.position = cell != null
-                ? cell.transform.position + Vector3.up * 0.2f
+                ? cell.SurfaceWorldPosition + Vector3.up * 0.18f
                 : hoverMarker.transform.position;
         }
 
         public void ClearHover()
         {
+            ClearAoePreview();
             if (hoverMarker == null) return;
             hoverMarker.SetActive(false);
             if (!free.TryGetValue(targetPrefab, out var list))
@@ -101,6 +103,41 @@ namespace ProjectDungeons.RPG
             }
             list.Add(hoverMarker);
             hoverMarker = null;
+        }
+
+        public void ShowAoePreview(IEnumerable<HexCell> cells)
+        {
+            ClearAoePreview();
+            ResolvePrefabs();
+            var prefab = attackPrefab ?? targetPrefab;
+            if (prefab == null || cells == null) return;
+
+            int count = 0;
+            foreach (var cell in cells)
+            {
+                if (cell == null || count >= 19) break;
+                var m = GetFromPool(prefab);
+                m.transform.position = cell.SurfaceWorldPosition + Vector3.up * 0.22f;
+                m.SetActive(true);
+                aoeMarkers.Add((m, prefab));
+                count++;
+            }
+        }
+
+        public void ClearAoePreview()
+        {
+            foreach (var (marker, prefab) in aoeMarkers)
+            {
+                if (marker == null) continue;
+                marker.SetActive(false);
+                if (!free.TryGetValue(prefab, out var list))
+                {
+                    list = new List<GameObject>();
+                    free[prefab] = list;
+                }
+                list.Add(marker);
+            }
+            aoeMarkers.Clear();
         }
 
         private void Show(IEnumerable<HexCell> cells, GameObject prefab)
@@ -115,7 +152,7 @@ namespace ProjectDungeons.RPG
                 if (cell == null || placed >= MaxMarkers) break;
 
                 var marker = GetFromPool(prefab);
-                marker.transform.position = cell.transform.position + Vector3.up * 0.12f;
+                marker.transform.position = cell.SurfaceWorldPosition + Vector3.up * 0.12f;
                 marker.SetActive(true);
                 active.Add((marker, prefab));
                 placed++;

@@ -350,8 +350,15 @@ public class Character : MonoBehaviour
     {
         if (cost < 0 || currentActionPoints < cost) return false;
         currentActionPoints -= cost;
-        EventManager.Instance.Trigger(GameEvents.ON_CHARACTER_STAT_INFO_CHANGED, this, EventArgs.Empty);
+        EventManager.Instance?.Trigger(GameEvents.ON_CHARACTER_STAT_INFO_CHANGED, this, EventArgs.Empty);
         return true;
+    }
+
+    public void RestoreActionPoints(int amount)
+    {
+        if (amount <= 0) return;
+        currentActionPoints = Mathf.Clamp(currentActionPoints + amount, 0, MaxActionPoints);
+        EventManager.Instance?.Trigger(GameEvents.ON_CHARACTER_STAT_INFO_CHANGED, this, EventArgs.Empty);
     }
 
     /// <summary>
@@ -415,34 +422,39 @@ public class Character : MonoBehaviour
 
     private System.Collections.IEnumerator FadeOutModel(GameObject model)
     {
-        // Get all renderers in the model
+        // Fade the model out with URP-compatible _BaseColor / _Surface properties
         var renderers = model.GetComponentsInChildren<Renderer>();
         var materials = new List<Material>();
 
-        // Collect all materials and make them transparent
         foreach (var renderer in renderers)
         {
             foreach (var material in renderer.materials)
             {
-                if (material.HasProperty("_Mode"))
+                if (material.HasProperty("_Surface"))
                 {
-                    material.SetFloat("_Mode", 2); // Set to fade mode
+                    material.SetFloat("_Surface", 1f);
                     material.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.SrcAlpha);
                     material.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
                     material.SetInt("_ZWrite", 0);
-                    material.DisableKeyword("_ALPHATEST_ON");
+                    material.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+                    material.renderQueue = 3000;
+                }
+                else if (material.HasProperty("_Mode"))
+                {
+                    material.SetFloat("_Mode", 2);
+                    material.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.SrcAlpha);
+                    material.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+                    material.SetInt("_ZWrite", 0);
                     material.EnableKeyword("_ALPHABLEND_ON");
-                    material.DisableKeyword("_ALPHAPREMULTIPLY_ON");
                     material.renderQueue = 3000;
                 }
                 materials.Add(material);
             }
         }
 
-        // Fade out over 2 seconds
-        float duration = 2f;
+        float duration = 1.6f;
         float elapsed = 0f;
-        
+
         while (elapsed < duration)
         {
             elapsed += Time.deltaTime;
@@ -450,24 +462,35 @@ public class Character : MonoBehaviour
 
             foreach (var material in materials)
             {
-                Color color = material.color;
-                color.a = alpha;
-                material.color = color;
+                if (material.HasProperty("_BaseColor"))
+                {
+                    Color c = material.GetColor("_BaseColor");
+                    c.a = alpha;
+                    material.SetColor("_BaseColor", c);
+                }
+                else if (material.HasProperty("_Color"))
+                {
+                    Color color = material.color;
+                    color.a = alpha;
+                    material.color = color;
+                }
             }
 
             yield return null;
         }
 
-        // After fade out, disable the model
         model.SetActive(false);
     }
 
-    public void StartTurn()
+    public virtual void StartTurn()
     {
         MovementPoints = maxMovementPoints;
         ActionPoints = MaxActionPoints;
 
-        // Tick DoTs/statuses; a stunned character loses their turn
+        if (HasStatus(StatusEffect.Chill))
+            MovementPoints = Mathf.Max(1, MovementPoints - 1);
+
+        // Tick DoTs/statuses + surface hazards; a stunned character loses their turn
         bool stunned = CombatSystem.TickStatuses(this);
         if (stunned)
         {

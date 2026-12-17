@@ -14,16 +14,16 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ProjectDungeons.RPG.SkillDefinition
   skillId: pri_holy_light
   skillName: Holy Light
-  description: A radiant burst that heals all allies nearby.
+  description: A radiant AoE burst that heals all allies around the target hex.
   icon: {fileID: 21300000, guid: 7124baf92844f08409878b1cdc480a9c, type: 3}
-  apCost: 4
-  cooldown: 5
-  castTime: 0.55
+  apCost: 3
+  cooldown: 4
+  castTime: 0.45
   range: 4
   aoeRadius: 1
   targetRule: 1
   powerType: 1
-  basePower: 12
+  basePower: 18
   element: 6
   scalingAttribute: 2
   statusChance: 1

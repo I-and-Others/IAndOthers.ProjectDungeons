@@ -14,16 +14,16 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ProjectDungeons.RPG.SkillDefinition
   skillId: rog_flurry
   skillName: Flurry
-  description: A rapid barrage of dagger strikes.
+  description: A rapid barrage of twin-dagger strikes.
   icon: {fileID: 0}
-  apCost: 3
-  cooldown: 3
-  castTime: 0.55
+  apCost: 2
+  cooldown: 2
+  castTime: 0.45
   range: 1
   aoeRadius: 0
   targetRule: 0
   powerType: 0
-  basePower: 16
+  basePower: 18
   element: 0
   scalingAttribute: 1
   statusChance: 1

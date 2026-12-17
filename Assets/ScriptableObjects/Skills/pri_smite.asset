@@ -14,16 +14,16 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ProjectDungeons.RPG.SkillDefinition
   skillId: pri_smite
   skillName: Smite
-  description: Call down holy light to sear an enemy.
+  description: Call down holy light to sear a distant enemy.
   icon: {fileID: 21300000, guid: 7124baf92844f08409878b1cdc480a9c, type: 3}
   apCost: 2
   cooldown: 2
-  castTime: 0.55
-  range: 3
+  castTime: 0.45
+  range: 4
   aoeRadius: 0
   targetRule: 0
   powerType: 0
-  basePower: 12
+  basePower: 14
   element: 6
   scalingAttribute: 2
   statusChance: 1

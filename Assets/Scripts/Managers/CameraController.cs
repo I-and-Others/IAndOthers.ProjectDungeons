@@ -39,15 +39,15 @@ public class CameraController : MonoBehaviour
         }
     }
 
+    private CinemachinePositionComposer positionComposer;
+
     private void ConfigureVirtualCamera()
     {
-        var transposer = virtualCamera.GetComponent<CinemachineTransposer>();
-        if (transposer != null)
+        positionComposer = virtualCamera.GetComponent<CinemachinePositionComposer>();
+        if (positionComposer != null)
         {
-            transposer.m_FollowOffset = new Vector3(0, cameraDistance, -cameraDistance);
-            transposer.m_XDamping = smoothTime;
-            transposer.m_YDamping = smoothTime;
-            transposer.m_ZDamping = smoothTime;
+            positionComposer.CameraDistance = Mathf.Clamp(cameraDistance, 7f, 18f);
+            positionComposer.Damping = new Vector3(smoothTime, smoothTime, smoothTime);
         }
 
         virtualCamera.transform.rotation = Quaternion.Euler(cameraAngle, 0, 0);
@@ -63,7 +63,19 @@ public class CameraController : MonoBehaviour
 
     private void Update()
     {
+        HandleZoom();
         UpdateCameraPosition();
+    }
+
+    private void HandleZoom()
+    {
+        if (positionComposer == null || Mouse.current == null) return;
+        float scroll = Mouse.current.scroll.ReadValue().y;
+        if (Mathf.Abs(scroll) > 0.01f)
+        {
+            cameraDistance = Mathf.Clamp(cameraDistance - Mathf.Sign(scroll) * 1.1f, 7f, 18f);
+            positionComposer.CameraDistance = cameraDistance;
+        }
     }
 
     private void UpdateCameraPosition()

@@ -15,7 +15,7 @@ MonoBehaviour:
   characterName: Rogue
   characterType: 3
   characterIcon: {fileID: 0}
-  characterPrefab: {fileID: 1005824932370710125, guid: 85c889674f6658a4fadbec8620514676, type: 3}
+  characterPrefab: {fileID: 1005824932370710125, guid: 26378787f8d410a408a8ff99ed155e99, type: 3}
   strength: 8
   finesse: 14
   intelligence: 8

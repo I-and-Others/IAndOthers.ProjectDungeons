@@ -7,85 +7,89 @@ using ProjectDungeons.RPG;
 public class WorldSettingManager : MonoBehaviour
 {
     public static WorldSettingManager Instance { get; private set; }
-    
+
     [SerializeField] private WorldGenerator worldGenerator;
-    
+
     [Header("Character Spawning")]
     public CharacterData[] heroesToSpawn;
     public EnemyData[] enemiesToSpawn;
-    [SerializeField] private GameObject enemyPrefab;  // Base enemy prefab
-    [SerializeField] private int minEnemyCount = 1;
-    [SerializeField] private int maxEnemyCount = 3;
-    
-    private List<Character> spawnedCharacters = new List<Character>();
-    
+    [SerializeField] private GameObject enemyPrefab;
+    [SerializeField] private int minEnemyCount = 2;
+    [SerializeField] private int maxEnemyCount = 4;
+
+    private readonly List<Character> spawnedCharacters = new List<Character>();
+
     public UnityEvent<List<Character>> onCharactersSpawned = new UnityEvent<List<Character>>();
 
     private void Awake()
     {
-        if (Instance == null)
-        {
-            Instance = this;
-        }
-        else
-        {
-            Destroy(gameObject);
-        }
+        if (Instance == null) Instance = this;
+        else Destroy(gameObject);
     }
 
     private void Start()
     {
-        // Ensure the persistent game state exists before spawning
         GameState.EnsureExists();
 
-        // Journeys use a compact battle map (radius 9)
         if (worldGenerator != null)
-            worldGenerator.GenerateMap(9);
+            worldGenerator.GenerateMap(8);
 
-        // Wait a frame to ensure world generation is complete
-        Invoke(nameof(SpawnCharacters), 0.1f);
+        Invoke(nameof(SpawnCharacters), 0.08f);
     }
 
     private void OnDestroy()
     {
-        // Persist the live characters back into GameState before the scene unloads
-        if (GameState.Instance != null && spawnedCharacters != null && spawnedCharacters.Count > 0)
-        {
+        if (GameState.HasInstance && spawnedCharacters.Count > 0)
             GameState.Instance.SyncCharacters(spawnedCharacters);
-        }
     }
 
     private void SpawnCharacters()
     {
-        var availableTiles = FindSpawnableTiles();
+        var connectedTiles = FindConnectedWalkableTiles();
+        if (connectedTiles.Count == 0)
+        {
+            Debug.LogError("[Spawn] No walkable tiles available!");
+            return;
+        }
 
-        // Seed the persistent party from the inspector list on the first play
+        // Partition connected tiles into West/SW hero zone and East/NE enemy zone
+        var heroZone = connectedTiles
+            .Where(t => t.q <= -1 && t.barrel == null && t.surface == SurfaceType.None)
+            .OrderBy(t => Mathf.Abs(t.q + 3) + Mathf.Abs(t.r + 1) + t.elevation)
+            .ToList();
+        if (heroZone.Count < 4)
+            heroZone = connectedTiles.OrderBy(t => t.q).ToList();
+
+        var enemyZone = connectedTiles
+            .Where(t => t.q >= 1 && t.barrel == null && t.surface == SurfaceType.None)
+            .OrderByDescending(t => t.q + t.elevation * 2)
+            .ToList();
+        if (enemyZone.Count < 4)
+            enemyZone = connectedTiles.OrderByDescending(t => t.q).ToList();
+
+        var used = new HashSet<HexCell>();
         var state = GameState.Instance;
         if (state.party.Count == 0)
         {
             foreach (var heroData in heroesToSpawn)
             {
-                if (heroData == null) continue;
-                state.CreateMember(heroData);
+                if (heroData != null) state.CreateMember(heroData);
             }
         }
 
-        // Spawn heroes from the persistent party state
         int partyLevel = 1;
         for (int i = 0; i < state.party.Count; i++)
         {
             var member = state.party[i];
             if (member == null || member.data == null) continue;
             partyLevel = Mathf.Max(partyLevel, member.level);
-            if (availableTiles.Count == 0)
-            {
-                Debug.LogError("Not enough spawn tiles!");
-                break;
-            }
-            SpawnCharacterFromMember(member, availableTiles);
+            var tile = PickFirstFree(heroZone, used) ?? PickFirstFree(connectedTiles, used);
+            if (tile == null) break;
+            used.Add(tile);
+            SpawnCharacterFromMember(member, tile);
         }
 
-        // Inn buffs are consumed by this journey
+        // Apply inn journey buffs
         bool wellRested = state.journeyBuffs.Contains("well_rested");
         bool ironSkin = state.journeyBuffs.Contains("iron_skin");
         state.journeyBuffs.Clear();
@@ -104,22 +108,26 @@ public class WorldSettingManager : MonoBehaviour
             }
         }
 
-        // Spawn enemies scaled to the party level
-        int enemyCount = Mathf.Clamp(2 + partyLevel / 2, 2, 5);
+        // Spawn balanced enemy squad (scaled to party level; ranged enemies prefer high ground!)
+        int enemyCount = Mathf.Clamp(2 + partyLevel / 2, Mathf.Max(2, minEnemyCount), Mathf.Max(3, maxEnemyCount));
+        var highGroundEnemyTiles = enemyZone.OrderByDescending(t => t.elevation).ThenByDescending(t => t.q).ToList();
+        var frontlineEnemyTiles = enemyZone.OrderBy(t => t.elevation).ThenBy(t => t.q).ToList();
+
         for (int i = 0; i < enemyCount; i++)
         {
-            if (availableTiles.Count == 0 || enemiesToSpawn.Length == 0)
-            {
-                break;
-            }
+            if (enemiesToSpawn == null || enemiesToSpawn.Length == 0) break;
 
-            // Randomly select an enemy type; use its own model prefab when available
             EnemyData enemyData = enemiesToSpawn[Random.Range(0, enemiesToSpawn.Length)];
+            bool isRanged = enemyData != null && enemyData.preferredRange >= 2;
+            var preferredList = isRanged ? highGroundEnemyTiles : frontlineEnemyTiles;
+            var tile = PickFirstFree(preferredList, used) ?? PickFirstFree(connectedTiles, used);
+            if (tile == null) break;
+            used.Add(tile);
+
             GameObject prefab = enemyData != null && enemyData.characterPrefab != null ? enemyData.characterPrefab : enemyPrefab;
-            var enemy = SpawnCharacter(enemyData, availableTiles, prefab) as Enemy;
+            var enemy = SpawnCharacter(enemyData, tile, prefab) as Enemy;
             if (enemy != null && enemy.Stats != null)
             {
-                // Scale the enemy to the party (level + flat armor/health growth)
                 enemy.Stats.SetLevel(Mathf.Max(1, partyLevel));
                 enemy.Stats.AddModifier(new StatModifier(StatType.PhysicalArmor, 4 + 3 * partyLevel));
                 enemy.Stats.AddModifier(new StatModifier(StatType.MagicArmor, 4 + 3 * partyLevel));
@@ -128,62 +136,77 @@ public class WorldSettingManager : MonoBehaviour
             }
         }
 
-        // Notify that characters are spawned
         onCharactersSpawned.Invoke(spawnedCharacters);
-        
-        // Initialize game
         GameManager.Instance.InitializeGame(spawnedCharacters);
     }
 
-    private void SpawnCharacterFromMember(PartyMemberState member, List<HexCell> availableTiles)
+    private static HexCell PickFirstFree(List<HexCell> pool, HashSet<HexCell> used)
     {
-        // Get random spawn position
-        int randomIndex = Random.Range(0, availableTiles.Count);
-        HexCell spawnTile = availableTiles[randomIndex];
-        availableTiles.RemoveAt(randomIndex);
+        foreach (var cell in pool)
+        {
+            if (cell != null && cell.IsWalkable && !used.Contains(cell) && cell.occupant == null)
+                return cell;
+        }
+        return null;
+    }
 
-        // Spawn character
+    private void SpawnCharacterFromMember(PartyMemberState member, HexCell spawnTile)
+    {
         GameObject characterObj = Instantiate(member.data.characterPrefab,
-            spawnTile.transform.position,
-            Quaternion.identity);
+            spawnTile.SurfaceWorldPosition,
+            Quaternion.Euler(0f, 90f, 0f));
 
         Character character = characterObj.GetComponent<Character>();
         character.CurrentTile = spawnTile;
         spawnTile.occupant = characterObj;
         member.ApplyTo(character);
-
         spawnedCharacters.Add(character);
     }
 
-    private Character SpawnCharacter(CharacterData characterData, List<HexCell> availableTiles, GameObject overridePrefab = null)
+    private Character SpawnCharacter(CharacterData characterData, HexCell spawnTile, GameObject overridePrefab = null)
     {
-        // Get random spawn position
-        int randomIndex = Random.Range(0, availableTiles.Count);
-        HexCell spawnTile = availableTiles[randomIndex];
-        availableTiles.RemoveAt(randomIndex);
-
-        // Use override prefab if provided, otherwise use character's default prefab
         GameObject prefabToSpawn = overridePrefab != null ? overridePrefab : characterData.characterPrefab;
+        GameObject characterObj = Instantiate(prefabToSpawn,
+            spawnTile.SurfaceWorldPosition,
+            Quaternion.Euler(0f, -90f, 0f));
 
-        // Spawn character
-        GameObject characterObj = Instantiate(prefabToSpawn, 
-            spawnTile.transform.position + Vector3.up * 0.0f,
-            Quaternion.identity);
-        
         Character character = characterObj.GetComponent<Character>();
         character.data = characterData;
         character.CurrentTile = spawnTile;
         spawnTile.occupant = characterObj;
         character.InitializeCharacter();
-
         spawnedCharacters.Add(character);
         return character;
     }
 
-    private List<HexCell> FindSpawnableTiles()
+    private static List<HexCell> FindConnectedWalkableTiles()
     {
-        return FindObjectsOfType<HexCell>()
-            .Where(hex => hex.terrain == TerrainType.Ground)
-            .ToList();
+        var start = HexGrid.Get(0, 0);
+        if (start == null || !start.IsWalkable)
+        {
+            foreach (var c in HexGrid.All())
+            {
+                if (c != null && c.IsWalkable) { start = c; break; }
+            }
+        }
+        if (start == null) return new List<HexCell>();
+
+        var visited = new HashSet<HexCell> { start };
+        var result = new List<HexCell>();
+        var queue = new Queue<HexCell>();
+        queue.Enqueue(start);
+
+        while (queue.Count > 0)
+        {
+            var cur = queue.Dequeue();
+            result.Add(cur);
+            foreach (var nb in HexGrid.GetNeighbors(cur))
+            {
+                if (visited.Contains(nb) || !cur.CanStepTo(nb)) continue;
+                visited.Add(nb);
+                queue.Enqueue(nb);
+            }
+        }
+        return result;
     }
-} 
+}

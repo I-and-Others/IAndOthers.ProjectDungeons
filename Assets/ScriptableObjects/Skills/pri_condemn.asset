@@ -16,14 +16,14 @@ MonoBehaviour:
   skillName: Condemn
   description: Overwhelming holy judgment on a single foe.
   icon: {fileID: 21300000, guid: 7124baf92844f08409878b1cdc480a9c, type: 3}
-  apCost: 4
-  cooldown: 5
-  castTime: 0.55
+  apCost: 3
+  cooldown: 4
+  castTime: 0.45
   range: 4
   aoeRadius: 0
   targetRule: 0
   powerType: 0
-  basePower: 24
+  basePower: 26
   element: 6
   scalingAttribute: 2
   statusChance: 1

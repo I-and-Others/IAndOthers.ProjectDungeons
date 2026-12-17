@@ -14,11 +14,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ProjectDungeons.RPG.SkillDefinition
   skillId: mag_lightning_bolt
   skillName: Lightning Bolt
-  description: A jolt of electricity. Devastating against wet targets.
+  description: A jolt of electricity. Deals 2x damage and electrifies Water & Steam!
   icon: {fileID: 21300000, guid: 82f946e94b74ab742a290f30420e7e13, type: 3}
-  apCost: 3
+  apCost: 2
   cooldown: 3
-  castTime: 0.55
+  castTime: 0.45
   range: 4
   aoeRadius: 0
   targetRule: 0
@@ -26,7 +26,7 @@ MonoBehaviour:
   basePower: 18
   element: 3
   scalingAttribute: 2
-  statusChance: 0.25
+  statusChance: 0.3
   statusesApplied: 04000000i
   surfaceApplied: 0
   vfxKey: 

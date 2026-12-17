@@ -14,16 +14,16 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ProjectDungeons.RPG.SkillDefinition
   skillId: mag_water_bolt
   skillName: Water Bolt
-  description: A freezing splash of water that drenches the target.
+  description: Launch a freezing wave that wets targets and creates a Water puddle.
   icon: {fileID: 21300000, guid: 04844f0ddcefb3344902fcac7b1c3d93, type: 3}
   apCost: 2
   cooldown: 2
-  castTime: 0.55
+  castTime: 0.45
   range: 4
-  aoeRadius: 0
-  targetRule: 0
+  aoeRadius: 1
+  targetRule: 3
   powerType: 0
-  basePower: 10
+  basePower: 12
   element: 2
   scalingAttribute: 2
   statusChance: 1
