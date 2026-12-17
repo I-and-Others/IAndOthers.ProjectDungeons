@@ -1,410 +1,183 @@
-using UnityEngine;
 using System.Collections.Generic;
-using System.Linq;
 using ProjectDungeons.RPG;
+using UnityEngine;
 
 public class WorldGenerator : MonoBehaviour
 {
     [Header("Hex Map Settings")]
-    public int mapRadius = 15;       // hex radius
-    public float hexSize = 1.15f;   // how large each hex is
+    public int mapRadius = 8;
+    public float hexSize = 1.1547f; // exact KayKit width 2.00 / sqrt(3)
 
     [Header("Random Seed")]
     public bool useRandomSeed = true;
-    public int customSeed = 197221;   // try 197221 or any other
+    public int customSeed = 197221;
 
-    [Header("Noise Settings")]
+    [Header("Noise Settings (legacy inspector compatibility)")]
     public float elevScale = 12f;
     public float tempScale = 15f;
     public float moistScale = 10f;
-
-    private float elevOffsetX, elevOffsetY;
-    private float tempOffsetX, tempOffsetY;
-    private float moistOffsetX, moistOffsetY;
-
-    [Header("Thresholds")]
     [Range(0f, 1f)] public float seaLevel = 0.35f;
     [Range(0f, 1f)] public float mountainLevel = 0.75f;
 
-    // Terrain Prefabs
-    [Header("Prefabs")]
-    public GameObject waterPrefab;     // WaterHex
-    public GameObject mountainPrefab;  // MountainHex
-    public GameObject snowPrefab;      // SnowHex
-    public GameObject desertPrefab;    // DesertHex
-    public GameObject forestPrefab;    // ForestHex
-    public GameObject grassPrefab;     // GrassHex
-
-    private List<HexCell> mapCells = new List<HexCell>();
-
+    [Header("Legacy Prefabs (fallback if HexTileCatalog missing)")]
+    public GameObject waterPrefab;
+    public GameObject mountainPrefab;
+    public GameObject snowPrefab;
+    public GameObject desertPrefab;
+    public GameObject forestPrefab;
+    public GameObject grassPrefab;
     public BiomeSettings biomeSettings;
 
-    void Start()
+    private readonly List<HexCell> mapCells = new List<HexCell>();
+
+    public IReadOnlyList<HexCell> MapCells => mapCells;
+
+    private void Start()
     {
-        GenerateMap();
+        if (mapCells.Count == 0)
+            GenerateMap();
     }
 
-    /// <summary>Regenerates the map with the current radius setting.</summary>
     public void GenerateMap()
     {
         GenerateMap(mapRadius);
     }
 
-    /// <summary>Regenerates the map with a custom radius (battle maps, Phase 4).</summary>
     public void GenerateMap(int radius)
     {
-        mapRadius = Mathf.Max(3, radius);
-        GenerateMapInternal();
+        mapRadius = Mathf.Clamp(radius, 4, 16);
+        GenerateWfcMap();
     }
 
     public void ClearMap()
     {
-        foreach (Transform child in transform)
-            DestroyImmediate(child.gameObject);
+        for (int i = transform.childCount - 1; i >= 0; i--)
+        {
+            var child = transform.GetChild(i).gameObject;
+            if (Application.isPlaying) Destroy(child);
+            else DestroyImmediate(child);
+        }
         mapCells.Clear();
         HexGrid.Clear();
     }
 
-    private void GenerateMapInternal()
+    private void GenerateWfcMap()
     {
         ClearMap();
 
-        // Validate required components
-        if (waterPrefab == null || mountainPrefab == null || snowPrefab == null || 
-            desertPrefab == null || forestPrefab == null || grassPrefab == null)
+        int seed = useRandomSeed ? Random.Range(1, int.MaxValue) : customSeed;
+        var layout = HexWfcSolver.Generate(mapRadius, seed);
+        var catalog = HexTileCatalog.Instance;
+
+        foreach (var entry in layout)
         {
-            Debug.LogError("Some prefabs are not assigned in the WorldGenerator!");
-            return;
-        }
+            float baseY = entry.elevation <= 0 ? 0f : entry.elevation * HexCell.ElevationStepY;
+            Vector3 worldPos = AxialToWorldPosition(entry.q, entry.r, baseY);
+            Quaternion rot = Quaternion.Euler(0f, entry.rotationSteps * 60f, 0f);
 
-        if (biomeSettings == null)
-        {
-            Debug.LogError("BiomeSettings not assigned!");
-            return;
-        }
+            GameObject tilePrefab = catalog != null ? catalog.GetTile(entry.tileKind) : null;
+            if (tilePrefab == null) tilePrefab = ResolveFallbackPrefab(entry);
+            if (tilePrefab == null) continue;
 
-        // Setup seed
-        int seed = useRandomSeed ? Random.Range(int.MinValue, int.MaxValue) : customSeed;
-        System.Random rng = new System.Random(seed);
+            GameObject hexGO = Instantiate(tilePrefab, worldPos, rot, transform);
+            hexGO.name = $"Hex_{entry.q}_{entry.r}_E{entry.elevation}";
+            hexGO.layer = 7;
 
-        // Generate noise offsets
-        SetupNoiseOffsets(rng);
+            var cell = hexGO.GetComponent<HexCell>();
+            if (cell == null) cell = hexGO.AddComponent<HexCell>();
 
-        // Generate the base map
-        for (int q = -mapRadius; q <= mapRadius; q++)
-        {
-            for (int r = -mapRadius; r <= mapRadius; r++)
+            cell.Initialize(
+                entry.q, entry.r,
+                entry.terrainType,
+                entry.movementCost,
+                entry.elevation,
+                entry.isSlope,
+                entry.isRoad,
+                entry.isRiver,
+                entry.isImpassable);
+
+            // Stack KayKit hex_grass_bottom beneath elevated tiles so cliffs have solid sides
+            if (entry.elevation > 0 && catalog != null)
             {
-                int s = -q - r;
-                if (Mathf.Abs(s) <= mapRadius)
+                var bottomPrefab = catalog.GetTile(WfcTileKind.GrassBottom);
+                if (bottomPrefab != null)
                 {
-                    GenerateHexAt(q, r, rng);
+                    // Bottom mesh is 1.0 unit tall (minY=-1, maxY=0). Stack at y=0 and +0.5 if needed
+                    int stacks = Mathf.CeilToInt(baseY);
+                    for (int s = 0; s < stacks; s++)
+                    {
+                        float stackY = baseY - (s + 1) * 1.0f;
+                        // Avoid sinking far below water floor
+                        if (stackY < -0.5f) stackY = -0.5f;
+                        var under = Instantiate(bottomPrefab, new Vector3(worldPos.x, stackY, worldPos.z), rot, hexGO.transform);
+                        under.name = $"CliffBase_{s}";
+                    }
                 }
             }
+
+            // Spawn decoration / tactical barrel prop if present
+            if (entry.propKind != WfcPropKind.None && catalog != null)
+            {
+                var propPrefab = catalog.GetProp(entry.propKind);
+                if (propPrefab != null)
+                {
+                    var propPos = new Vector3(worldPos.x, cell.SurfaceWorldY, worldPos.z);
+                    var propGO = Instantiate(propPrefab, propPos, Quaternion.Euler(0f, ((entry.q * 73 + entry.r * 31) & 5) * 60f, 0f), hexGO.transform);
+                    propGO.name = $"Prop_{entry.propKind}";
+
+                    var barrel = propGO.GetComponent<SurfaceBarrel>();
+                    if (barrel != null)
+                    {
+                        cell.barrel = barrel;
+                        if (entry.propKind == WfcPropKind.OilBarrel)
+                            barrel.Bind(cell, SurfaceType.Oil);
+                        else if (entry.propKind == WfcPropKind.PoisonBarrel)
+                            barrel.Bind(cell, SurfaceType.Poison, CloudType.PoisonCloud);
+                        else
+                            barrel.Bind(cell, SurfaceType.Water);
+                    }
+                }
+            }
+
+            if (entry.initialSurface != SurfaceType.None)
+                cell.SetSurface(entry.initialSurface);
+
+            HexGrid.Register(cell);
+            mapCells.Add(cell);
         }
 
-        // Apply special rules
-        if (biomeSettings.enableSeaBorder)
-            GenerateSeaBorder();
-        if (biomeSettings.enableIceCaps)
-            GenerateIceCaps();
-        if (biomeSettings.enableMountainRanges)
-            GenerateMountainRanges();
+        Debug.Log($"[WorldGenerator] WFC generated {mapCells.Count} hexes (seed={seed}, radius={mapRadius}).");
     }
 
-    private void GenerateHexAt(int q, int r, System.Random rng)
+    private GameObject ResolveFallbackPrefab(HexWfcCellResult entry)
     {
-        Vector3 worldPos = AxialToWorldPosition(q, r);
-        
-        float elevation = GetElevation(q, r);
-        float temperature = GetTemperature(q, r);
-        float moisture = GetMoisture(q, r);
-
-        // Determine biome based on settings and noise values (seeded RNG — reproducible maps)
-        BiomeDefinition biome = DetermineBiome(rng, elevation, temperature, moisture);
-        
-        // Instantiate hex
-        GameObject hexGO = Instantiate(biome.prefab, worldPos, Quaternion.identity, transform);
-        
-        // Setup cell
-        HexCell cell = hexGO.GetComponent<HexCell>();
-        if (cell == null)
-            cell = hexGO.AddComponent<HexCell>();
-        
-        cell.Initialize(q, r, biome.terrainType, biome.movementCost);
-        HexGrid.Register(cell);
-        mapCells.Add(cell);
+        if (entry.terrainType == TerrainType.Water) return waterPrefab;
+        if (entry.terrainType == TerrainType.Mountain) return mountainPrefab != null ? mountainPrefab : grassPrefab;
+        if (entry.terrainType == TerrainType.Forest) return forestPrefab != null ? forestPrefab : grassPrefab;
+        return grassPrefab;
     }
 
-    /// <summary>
-    /// Picks a biome from the distribution table using the SEEDED rng, so the
-    /// same seed always produces the same map.
-    /// </summary>
+    public Vector3 AxialToWorldPosition(int q, int r, float y = 0f)
+    {
+        float x = hexSize * Mathf.Sqrt(3f) * (q + (r * 0.5f));
+        float z = hexSize * (1.5f * r);
+        return new Vector3(x, y, z);
+    }
+
+    /// <summary>Kept for headless determinism tests.</summary>
     public BiomeDefinition DetermineBiome(System.Random rng, float elevation, float temperature, float moisture)
     {
-        BiomeDefinition result = new BiomeDefinition();
-        if (rng == null) rng = new System.Random();
-
-        // First check if we should force water based on biome settings
-        if (elevation < seaLevel || (biomeSettings.enableSeaBorder && GetDistanceFromMapEdge(0, 0) < biomeSettings.coastalBiomeWidth))
+        var result = new BiomeDefinition();
+        if (elevation < seaLevel)
         {
             result.terrainType = TerrainType.Water;
             result.prefab = waterPrefab;
             result.movementCost = 3;
             return result;
         }
-
-        // Get the normalized position for biome distribution
-        float normalizedTemp = (temperature + 1f) / 2f; // Convert from -1..1 to 0..1
-        float totalWeight = 0f;
-        
-        // Calculate weights based on environmental factors and biome settings
-        Dictionary<BiomeType, float> weights = new Dictionary<BiomeType, float>();
-        
-        foreach (var biome in biomeSettings.biomeDistributions)
-        {
-            if (!biome.enabled) continue;
-            
-            float weight = biome.targetPercentage / 100f; // Base weight from distribution settings
-            
-            // Modify weight based on environmental factors
-            switch (biome.biomeType)
-            {
-                case BiomeType.Desert:
-                    weight *= (normalizedTemp * (1f - moisture)); // More likely in hot, dry areas
-                    break;
-                case BiomeType.Snow:
-                    weight *= (1f - normalizedTemp); // More likely in cold areas
-                    break;
-                case BiomeType.Forest:
-                    weight *= moisture; // More likely in wet areas
-                    break;
-                case BiomeType.Mountain:
-                    weight *= elevation; // More likely in high elevation
-                    break;
-                case BiomeType.Water:
-                    weight *= (1f - elevation); // More likely in low elevation
-                    break;
-            }
-            
-            weights[biome.biomeType] = weight;
-            totalWeight += weight;
-        }
-        // Normalize weights
-        if (totalWeight > 0)
-        {
-            float random = (float)rng.NextDouble() * totalWeight;
-            float currentSum = 0f;
-            
-            foreach (var kvp in weights)
-            {
-                currentSum += kvp.Value;
-                if (random <= currentSum)
-                {
-                    // Set the biome based on the selected type
-                    switch (kvp.Key)
-                    {
-                        case BiomeType.Desert:
-                            result.terrainType = TerrainType.Ground;
-                            result.prefab = desertPrefab;
-                            result.movementCost = 1;
-                            break;
-                        case BiomeType.Snow:
-                            result.terrainType = TerrainType.Ice;
-                            result.prefab = snowPrefab;
-                            result.movementCost = 2;
-                            break;
-                        case BiomeType.Forest:
-                            result.terrainType = TerrainType.Forest;
-                            result.prefab = forestPrefab;
-                            result.movementCost = 2;
-                            break;
-                        case BiomeType.Mountain:
-                            result.terrainType = TerrainType.Mountain;
-                            result.prefab = mountainPrefab;
-                            result.movementCost = 3;
-                            break;
-                        default:
-                            result.terrainType = TerrainType.Ground;
-                            result.prefab = grassPrefab;
-                            result.movementCost = 1;
-                            break;
-                    }
-                    return result;
-                }
-            }
-        }
-        
-        // Fallback to grass if something goes wrong
-        result.terrainType = TerrainType.Ground;
-        result.prefab = grassPrefab;
-        result.movementCost = 1;
-        
+        result.terrainType = elevation > mountainLevel ? TerrainType.Mountain : TerrainType.Ground;
+        result.prefab = elevation > mountainLevel ? mountainPrefab : grassPrefab;
+        result.movementCost = elevation > mountainLevel ? 3 : 1;
         return result;
     }
-
-    private Vector3 AxialToWorldPosition(int q, int r)
-    {
-        float x = hexSize * Mathf.Sqrt(3f) * (q + (r * 0.5f));
-        float z = hexSize * (1.5f * r);
-        return new Vector3(x, 0f, z);
-    }
-
-    // Elevation: 0..1
-    private float GetElevation(int q, int r)
-    {
-        float nx = (q + elevOffsetX) / elevScale;
-        float ny = (r + elevOffsetY) / elevScale;
-        return Mathf.PerlinNoise(nx, ny); // 0..1
-    }
-
-    // Temperature: -1..1
-    private float GetTemperature(int q, int r)
-    {
-        float nx = (q + tempOffsetX) / tempScale;
-        float ny = (r + tempOffsetY) / tempScale;
-        float val = Mathf.PerlinNoise(nx, ny); // 0..1
-        return val * 2f - 1f;                  // Map to -1..1
-    }
-
-    // Moisture: 0..1
-    private float GetMoisture(int q, int r)
-    {
-        float nx = (q + moistOffsetX) / moistScale;
-        float ny = (r + moistOffsetY) / moistScale;
-        return Mathf.PerlinNoise(nx, ny);      // 0..1
-    }
-
-    private void SetupNoiseOffsets(System.Random rng)
-    {
-        elevOffsetX = (float)rng.NextDouble() * 99999f;
-        elevOffsetY = (float)rng.NextDouble() * 99999f;
-        tempOffsetX = (float)rng.NextDouble() * 99999f;
-        tempOffsetY = (float)rng.NextDouble() * 99999f;
-        moistOffsetX = (float)rng.NextDouble() * 99999f;
-        moistOffsetY = (float)rng.NextDouble() * 99999f;
-    }
-
-    private void GenerateSeaBorder()
-    {
-        float borderWidth = biomeSettings.coastalBiomeWidth;
-        // Create a copy of the list to safely iterate over
-        foreach (var cell in mapCells.ToList())
-        {
-            float distanceFromEdge = GetDistanceFromMapEdge(cell.q, cell.r);
-            if (distanceFromEdge < borderWidth)
-            {
-                // Convert to water
-                ReplaceHexWithWater(cell);
-            }
-        }
-    }
-
-    private void GenerateIceCaps()
-    {
-        // Create a copy of the list to safely iterate over
-        foreach (var cell in mapCells.ToList())
-        {
-            float normalizedLatitude = GetNormalizedLatitude(cell.q, cell.r);
-            if (normalizedLatitude > 0.8f || normalizedLatitude < -0.8f)
-            {
-                // Convert to ice
-                ReplaceHexWithIce(cell);
-            }
-        }
-    }
-
-    private void GenerateMountainRanges()
-    {
-        // Use a different noise scale for mountain ranges
-        float mountainNoiseScale = 8f;
-        float mountainThreshold = 1f - biomeSettings.mountainRangeDensity;
-        
-        foreach (var cell in mapCells.ToList()) // Use ToList() to avoid collection modification issues
-        {
-            if (cell.terrain == TerrainType.Water || cell.terrain == TerrainType.Ice)
-                continue;
-
-            float nx = (cell.q + elevOffsetX) / mountainNoiseScale;
-            float ny = (cell.r + elevOffsetY) / mountainNoiseScale;
-            float mountainNoise = Mathf.PerlinNoise(nx, ny);
-
-            if (mountainNoise > mountainThreshold)
-            {
-                GameObject oldHex = cell.gameObject;
-                Vector3 position = oldHex.transform.position;
-                
-                GameObject mountainHex = Instantiate(mountainPrefab, position, Quaternion.identity, transform);
-                HexCell newCell = mountainHex.GetComponent<HexCell>();
-                if (newCell == null) newCell = mountainHex.AddComponent<HexCell>();
-                
-                newCell.Initialize(cell.q, cell.r, TerrainType.Mountain, 3);
-                
-                mapCells.Remove(cell);
-                mapCells.Add(newCell);
-                HexGrid.Unregister(cell);
-                HexGrid.Register(newCell);
-                
-                DestroyImmediate(oldHex);
-            }
-        }
-    }
-
-    private float GetDistanceFromMapEdge(int q, int r)
-    {
-        // Calculate distance from hex to map edge
-        float maxDistance = mapRadius;
-        float distance = Mathf.Max(Mathf.Abs(q), Mathf.Abs(r), Mathf.Abs(-q-r));
-        return 1 - (distance / maxDistance);
-    }
-
-    private float GetNormalizedLatitude(int q, int r)
-    {
-        // Convert hex coordinates to a latitude value between -1 and 1
-        return r / (float)mapRadius;
-    }
-
-    private void ReplaceHexWithWater(HexCell cell)
-    {
-        // Destroy existing hex
-        GameObject oldHex = cell.gameObject;
-        Vector3 position = oldHex.transform.position;
-        
-        // Create new water hex
-        GameObject waterHex = Instantiate(waterPrefab, position, Quaternion.identity, transform);
-        HexCell newCell = waterHex.GetComponent<HexCell>();
-        if (newCell == null) newCell = waterHex.AddComponent<HexCell>();
-        
-        // Initialize with same coordinates but water terrain
-        newCell.Initialize(cell.q, cell.r, TerrainType.Water, 3);
-        
-        // Update map cells list
-        mapCells.Remove(cell);
-        mapCells.Add(newCell);
-        HexGrid.Unregister(cell);
-        HexGrid.Register(newCell);
-        
-        // Destroy old hex
-        DestroyImmediate(oldHex);
-    }
-
-    private void ReplaceHexWithIce(HexCell cell)
-    {
-        GameObject oldHex = cell.gameObject;
-        Vector3 position = oldHex.transform.position;
-        
-        GameObject iceHex = Instantiate(snowPrefab, position, Quaternion.identity, transform);
-        HexCell newCell = iceHex.GetComponent<HexCell>();
-        if (newCell == null) newCell = iceHex.AddComponent<HexCell>();
-        
-        newCell.Initialize(cell.q, cell.r, TerrainType.Ice, 2);
-        
-        mapCells.Remove(cell);
-        mapCells.Add(newCell);
-        HexGrid.Unregister(cell);
-        HexGrid.Register(newCell);
-        
-        DestroyImmediate(oldHex);
-    }
 }
-

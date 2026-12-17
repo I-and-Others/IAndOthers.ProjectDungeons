@@ -1,0 +1,96 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 33185d9e9984fb54e84701823a031fca, type: 3}
+  m_Name: HexTileCatalog
+  m_EditorClassIdentifier: Assembly-CSharp::ProjectDungeons.RPG.HexTileCatalog
+  tiles:
+  - kind: 0
+    prefab: {fileID: 3687950528938742971, guid: 2d6d496b51f499b4587384cd8114c311, type: 3}
+  - kind: 29
+    prefab: {fileID: 1457045596110351463, guid: 80937a32b13a312439de1db9863aad92, type: 3}
+  - kind: 1
+    prefab: {fileID: 5932960306474599671, guid: 77d29d090e5a10a4fb6bb7f945f4ef01, type: 3}
+  - kind: 6
+    prefab: {fileID: 760331627673886455, guid: ebb51a975015b9b44abf0db149aaea22, type: 3}
+  - kind: 2
+    prefab: {fileID: 5716147217406681319, guid: 2b87639434e93854c925115984a77bbb, type: 3}
+  - kind: 3
+    prefab: {fileID: 3398221926026983512, guid: c5daa92a0b64472469bbfa209beb6199, type: 3}
+  - kind: 4
+    prefab: {fileID: 5461586552048003581, guid: 46a24d5afe5c0544d84e6e6ff901852c, type: 3}
+  - kind: 5
+    prefab: {fileID: 6387914469174246688, guid: 2d700e48f52cb7848b3858a4d95fbd12, type: 3}
+  - kind: 7
+    prefab: {fileID: 4173728269336938921, guid: 4fab3df7257b5a441a510ce1346d464a, type: 3}
+  - kind: 8
+    prefab: {fileID: 2630932396288952888, guid: fdf81c331adcd524f943cc7eca43f545, type: 3}
+  - kind: 9
+    prefab: {fileID: 3808147161768785515, guid: 0007319be40d8a94e907dcc11a57d6a5, type: 3}
+  - kind: 10
+    prefab: {fileID: 1659179120085574121, guid: a2c41bef9afc0de49946000bc7e145f8, type: 3}
+  - kind: 11
+    prefab: {fileID: 8889850036253751583, guid: 6a54956f57546fe4eb0391c5af3b028d, type: 3}
+  - kind: 12
+    prefab: {fileID: 8865138602201924489, guid: f7e7a4a9abcc8ef4ab1e631d3f8fb6b0, type: 3}
+  - kind: 13
+    prefab: {fileID: 5720044557762824774, guid: e040b438c12793c47a2e92f54c8b67b7, type: 3}
+  - kind: 14
+    prefab: {fileID: 110912386415119029, guid: 0daf0dd3ea0ae9b46b9262cdc531ab26, type: 3}
+  - kind: 15
+    prefab: {fileID: 7847865066493559790, guid: b34ba695d1d614d4b8b5890fb2302902, type: 3}
+  - kind: 16
+    prefab: {fileID: 5466024306413810579, guid: 8b456fb374a71604283a216a0147314d, type: 3}
+  - kind: 17
+    prefab: {fileID: 6204545357951473268, guid: da15f9d923e3aa444b23b102da30e794, type: 3}
+  - kind: 18
+    prefab: {fileID: 8497329242395840379, guid: 8f209ed2f89563945957bcc0142deaf9, type: 3}
+  - kind: 19
+    prefab: {fileID: 8150504916578149690, guid: d8b9ca84e4a78d24fb3234f5dedcb504, type: 3}
+  - kind: 20
+    prefab: {fileID: 8195401744980411531, guid: 08e04ba2e9cece64b8567af65b01c5da, type: 3}
+  - kind: 21
+    prefab: {fileID: 2897563594116518417, guid: 48557f26e4393a54795cb1da9a0ca520, type: 3}
+  - kind: 22
+    prefab: {fileID: 4183795229879217795, guid: f807799f3766cc542ae72d10e1be041b, type: 3}
+  - kind: 23
+    prefab: {fileID: 6173922853528868526, guid: 9e4aa6cc775c2e44fb983eb09b19948a, type: 3}
+  - kind: 24
+    prefab: {fileID: 2467366442650596535, guid: 0b657f38e98dd0349b53ca4dc5705083, type: 3}
+  - kind: 25
+    prefab: {fileID: 3054444913006375802, guid: 745341f23dc0c154e92b79eb2df2c021, type: 3}
+  - kind: 26
+    prefab: {fileID: 3189628633465364748, guid: 01f69690957729f47be2b415002df90d, type: 3}
+  - kind: 27
+    prefab: {fileID: 5508393908399285963, guid: 1ef689d101bcc694b811d17187d6d136, type: 3}
+  - kind: 28
+    prefab: {fileID: 1552313425644144036, guid: 68e307904da3d5f45b48d06e9caa4265, type: 3}
+  props:
+  - kind: 1
+    prefab: {fileID: 4018057373769862965, guid: 1059ed4cddad9814982f2ea5431ae637, type: 3}
+  - kind: 2
+    prefab: {fileID: 39840197540801502, guid: 592ccc63788559a42b27ef97611471fb, type: 3}
+  - kind: 3
+    prefab: {fileID: 8793865891381057164, guid: a3fb73ccb73833046afc5ad4646be460, type: 3}
+  - kind: 4
+    prefab: {fileID: 1475812662909769977, guid: 5654d570d033d9b46992b7387da7ca64, type: 3}
+  - kind: 5
+    prefab: {fileID: 6875217080350297096, guid: 4280f487a335a004da08d1cb2299ed7e, type: 3}
+  - kind: 6
+    prefab: {fileID: 5541603362416785570, guid: c6c6308b1be663a4d89dcd4c74b220da, type: 3}
+  - kind: 7
+    prefab: {fileID: 7209813844453424395, guid: e3f7f8ca6c361aa4bb806641c3609ed3, type: 3}
+  - kind: 8
+    prefab: {fileID: 3725363599305969414, guid: e626cae2af299a24c81b728737727917, type: 3}
+  - kind: 9
+    prefab: {fileID: 5882085601216678292, guid: 569173532cd210d45836cc8b92245beb, type: 3}
+  - kind: 10
+    prefab: {fileID: 5147122921783117563, guid: 4f5eff4f6578c4a4aa60e59dbba3a760, type: 3}

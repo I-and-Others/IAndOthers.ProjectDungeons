@@ -3,94 +3,163 @@ using UnityEngine;
 
 public class HexCell : MonoBehaviour
 {
-    public int q;  // Axial coordinate q
-    public int r;  // Axial coordinate r
-    public int s;  // Axial coordinate s => -q - r
+    public const float ElevationStepY = 0.5f;
+
+    public int q;
+    public int r;
+    public int s;
 
     public TerrainType terrain;
-    public int movementCost;
-    public GameObject occupant;  // Could be null if no occupant on the tile
+    public int movementCost = 1;
+    public int elevation = 0; // -1 = water, 0 = ground, 1 = mid (+0.5), 2 = high (+1.0)
+    public bool isSlope;
+    public bool isRoad;
+    public bool isRiver;
+    public bool isImpassable;
 
-    public bool isFrozen = false; // Default to not frozen
+    public GameObject occupant;
+    public SurfaceBarrel barrel;
+    public bool isFrozen;
 
-    /// <summary>Elemental surface covering this hex (None = clean).</summary>
+    /// <summary>Ground elemental surface covering this hex.</summary>
     public SurfaceType surface = SurfaceType.None;
+    public int surfaceTurnsRemaining;
 
-    private SpriteRenderer surfaceIcon;
+    /// <summary>Airborne cloud layer hovering above this hex.</summary>
+    public CloudType cloud = CloudType.None;
+    public int cloudTurnsRemaining;
 
-    /// <summary>Terrain cost + surface modifier (ice surfaces are slippery).</summary>
-    public int EffectiveMovementCost => movementCost + SurfaceInfo.GetMovementBonus(surface);
+    private HexSurfaceVisualizer visualizer;
 
-    /// <summary>Chance to slip when entering this hex (ice).</summary>
+    /// <summary>Top Y world coordinate where characters, markers, and surface overlays stand.</summary>
+    public float SurfaceWorldY
+    {
+        get
+        {
+            if (terrain == TerrainType.Water) return transform.position.y - 0.2f;
+            if (isSlope) return transform.position.y + 0.25f;
+            return transform.position.y;
+        }
+    }
+
+    public Vector3 SurfaceWorldPosition => new Vector3(transform.position.x, SurfaceWorldY, transform.position.z);
+
+    /// <summary>Terrain cost + surface modifier (road reduces cost by 0, ice/oil slow).</summary>
+    public int EffectiveMovementCost => Mathf.Max(1, movementCost + SurfaceInfo.GetMovementBonus(surface));
+
     public float SlipChance => SurfaceInfo.GetSlipChance(surface);
 
-    public void Initialize(int q, int r, TerrainType terrainType, int movementCost)
+    public bool IsWalkable => !isImpassable && terrain != TerrainType.Water && terrain != TerrainType.Mountain && barrel == null;
+
+    public bool CanStepTo(HexCell target)
+    {
+        if (target == null || !target.IsWalkable) return false;
+        if (Mathf.Abs(target.elevation - elevation) <= 1) return true;
+        return isSlope || target.isSlope;
+    }
+
+    public void Initialize(int q, int r, TerrainType terrainType, int movementCost,
+        int elevation = 0, bool isSlope = false, bool isRoad = false, bool isRiver = false, bool isImpassable = false)
     {
         this.q = q;
         this.r = r;
         this.s = -q - r;
-
         this.terrain = terrainType;
-        this.movementCost = movementCost;
-        occupant = null; // No occupant by default, can be assigned later
+        this.movementCost = Mathf.Max(1, movementCost);
+        this.elevation = elevation;
+        this.isSlope = isSlope;
+        this.isRoad = isRoad;
+        this.isRiver = isRiver;
+        this.isImpassable = isImpassable;
+        occupant = null;
         surface = SurfaceType.None;
+        surfaceTurnsRemaining = 0;
+        cloud = CloudType.None;
+        cloudTurnsRemaining = 0;
         RefreshSurfaceVisual();
     }
 
-    /// <summary>
-    /// Sets the elemental surface: updates the hex tint and shows a small
-    /// icon billboard above the hex (budget approach — no mesh changes).
-    /// </summary>
-    public void SetSurface(SurfaceType newSurface)
+    public void SetSurface(SurfaceType newSurface, int duration = -1)
     {
-        if (surface == newSurface) return;
+        if (newSurface == SurfaceType.None)
+        {
+            surface = SurfaceType.None;
+            surfaceTurnsRemaining = 0;
+            RefreshSurfaceVisual();
+            return;
+        }
+
+        int turns = duration > 0 ? duration : SurfaceInfo.GetDefaultDuration(newSurface);
+        if (surface == newSurface)
+        {
+            surfaceTurnsRemaining = Mathf.Max(surfaceTurnsRemaining, turns);
+            return;
+        }
+
         surface = newSurface;
+        surfaceTurnsRemaining = turns;
         RefreshSurfaceVisual();
+    }
+
+    public void SetCloud(CloudType newCloud, int duration = -1)
+    {
+        if (newCloud == CloudType.None)
+        {
+            cloud = CloudType.None;
+            cloudTurnsRemaining = 0;
+            RefreshSurfaceVisual();
+            return;
+        }
+
+        int turns = duration > 0 ? duration : SurfaceInfo.GetDefaultDuration(newCloud);
+        if (cloud == newCloud)
+        {
+            cloudTurnsRemaining = Mathf.Max(cloudTurnsRemaining, turns);
+            return;
+        }
+
+        cloud = newCloud;
+        cloudTurnsRemaining = turns;
+        RefreshSurfaceVisual();
+    }
+
+    /// <summary>Decrements surface/cloud durations at round end; clears expired ones.</summary>
+    public void TickDurations()
+    {
+        bool changed = false;
+        if (surface != SurfaceType.None && surfaceTurnsRemaining > 0)
+        {
+            surfaceTurnsRemaining--;
+            if (surfaceTurnsRemaining <= 0)
+            {
+                surface = SurfaceType.None;
+                changed = true;
+            }
+        }
+        if (cloud != CloudType.None && cloudTurnsRemaining > 0)
+        {
+            cloudTurnsRemaining--;
+            if (cloudTurnsRemaining <= 0)
+            {
+                cloud = CloudType.None;
+                changed = true;
+            }
+        }
+        if (changed) RefreshSurfaceVisual();
     }
 
     private void RefreshSurfaceVisual()
     {
-        // Tint the hex mesh
-        var renderer = GetComponentInChildren<Renderer>();
-        if (renderer != null && renderer.material != null)
+        if (!Application.isPlaying && surface == SurfaceType.None && cloud == CloudType.None) return;
+
+        if (visualizer == null)
         {
-            var tint = SurfaceInfo.GetTint(surface);
-            renderer.material.color = tint.a > 0f ? tint : Color.white;
+            visualizer = GetComponent<HexSurfaceVisualizer>();
+            if (visualizer == null && (surface != SurfaceType.None || cloud != CloudType.None))
+                visualizer = gameObject.AddComponent<HexSurfaceVisualizer>();
         }
 
-        // Icon billboard above the hex
-        if (surface == SurfaceType.None)
-        {
-            if (surfaceIcon != null) surfaceIcon.gameObject.SetActive(false);
-            return;
-        }
-
-        var sprite = ResolveIcon();
-        if (sprite == null) return;
-
-        if (surfaceIcon == null)
-        {
-            var go = new GameObject("SurfaceIcon");
-            go.transform.SetParent(transform, false);
-            go.transform.localPosition = new Vector3(0f, 0.45f, 0f);
-            surfaceIcon = go.AddComponent<SpriteRenderer>();
-            surfaceIcon.sortingOrder = 5;
-        }
-
-        surfaceIcon.sprite = sprite;
-        surfaceIcon.color = Color.white;
-        surfaceIcon.gameObject.SetActive(true);
-    }
-
-    private Sprite ResolveIcon()
-    {
-        var catalog = IconCatalog.Instance;
-        if (catalog == null) return null;
-        foreach (var key in SurfaceInfo.GetIconKeys(surface))
-        {
-            var sprite = catalog.Get(key);
-            if (sprite != null) return sprite;
-        }
-        return null;
+        if (visualizer != null)
+            visualizer.Refresh(this);
     }
 }
