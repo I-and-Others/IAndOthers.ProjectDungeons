@@ -62,7 +62,22 @@ sysinfo.txt
 *.apk
 *.aab
 *.unitypackage
+*.unitypackage.meta
 *.app
+
+# IDEs, SDKs & Agent/Editor artifacts
+.reasonix/
+.vscode/
+*.slnx
+*.gen.csproj
+Main.EntryPoint.csproj
+NuGet.config
+global.json
+AgentScripts/
+Screenshots/
+
+# OneJS local node dependencies (bundled output app.js.txt stays tracked)
+**/node_modules/
 
 # Crashlytics generated file
 crashlytics-build.properties
