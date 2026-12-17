@@ -18,19 +18,79 @@ namespace ProjectDungeons.RPG.EditorTools
         private const string PcVolumeProfilePath = "Assets/Settings/PC_RPAsset_VolumeProfile.asset";
         private const string SkyboxNightMatPath = "Assets/BOXOPHOBIC/Skybox Cubemap Extended/Demo/Materials/Skybox Cubemap Extended Night.mat";
         private const string SkyboxDayMatPath = "Assets/BOXOPHOBIC/Skybox Cubemap Extended/Demo/Materials/Skybox Cubemap Extended Day.mat";
+        private const string SplashLogoPath = "Assets/Art/Branding/IAndOthersSplashLogo.png";
 
         [MenuItem("Tools/Project Dungeons/Apply URP Visual & Audio Polish")]
         public static void ApplyAll()
         {
             var profile = ConfigureVolumeProfile(VolumeProfilePath);
             ConfigureVolumeProfile(PcVolumeProfilePath);
+            ApplySplashScreen();
             ApplyScenePolish("Assets/Scenes/Battle.unity", profile, isTown: false);
             ApplyScenePolish("Assets/Scenes/Town.unity", profile, isTown: true);
 
             // Re-open Battle scene as default workspace view
             EditorSceneManager.OpenScene("Assets/Scenes/Battle.unity", OpenSceneMode.Single);
             AssetDatabase.SaveAssets();
-            Debug.Log("[VisualPolishSetup] URP PostFX, Skybox, Fog, Audio & Missing-Script cleanup applied to Battle & Town.");
+            Debug.Log("[VisualPolishSetup] URP PostFX, Skybox, Fog, SplashScreen, Audio & Missing-Script cleanup applied.");
+        }
+
+        [MenuItem("Tools/Project Dungeons/Apply Splash Screen")]
+        public static void ApplySplashScreen()
+        {
+            var importer = AssetImporter.GetAtPath(SplashLogoPath) as TextureImporter;
+            if (importer != null)
+            {
+                bool dirty = false;
+                if (importer.textureType != TextureImporterType.Sprite)
+                {
+                    importer.textureType = TextureImporterType.Sprite;
+                    dirty = true;
+                }
+                if (importer.spriteImportMode != SpriteImportMode.Single)
+                {
+                    importer.spriteImportMode = SpriteImportMode.Single;
+                    dirty = true;
+                }
+                if (!importer.alphaIsTransparency)
+                {
+                    importer.alphaIsTransparency = true;
+                    dirty = true;
+                }
+                if (importer.mipmapEnabled)
+                {
+                    importer.mipmapEnabled = false;
+                    dirty = true;
+                }
+                if (importer.maxTextureSize < 1024)
+                {
+                    importer.maxTextureSize = 1024;
+                    dirty = true;
+                }
+                if (dirty) importer.SaveAndReimport();
+            }
+
+            var sprite = AssetDatabase.LoadAssetAtPath<Sprite>(SplashLogoPath);
+            if (sprite == null)
+            {
+                Debug.LogWarning($"[VisualPolishSetup] Splash logo sprite not found at {SplashLogoPath}");
+                return;
+            }
+
+            PlayerSettings.companyName = "I & Others";
+            PlayerSettings.productName = "Hex Heroes";
+            PlayerSettings.SplashScreen.show = true;
+            PlayerSettings.SplashScreen.showUnityLogo = false;
+            PlayerSettings.SplashScreen.drawMode = PlayerSettings.SplashScreen.DrawMode.AllSequential;
+            PlayerSettings.SplashScreen.backgroundColor = new Color(0.91f, 0.87f, 0.78f, 1f);
+            PlayerSettings.SplashScreen.overlayOpacity = 0f;
+            PlayerSettings.SplashScreen.animationMode = PlayerSettings.SplashScreen.AnimationMode.Dolly;
+            PlayerSettings.SplashScreen.logos = new[]
+            {
+                PlayerSettings.SplashScreenLogo.Create(2.5f, sprite)
+            };
+            AssetDatabase.SaveAssets();
+            Debug.Log($"[VisualPolishSetup] Splash screen configured with '{sprite.name}' (showUnityLogo={PlayerSettings.SplashScreen.showUnityLogo}).");
         }
 
         public static VolumeProfile ConfigureVolumeProfile(string path = VolumeProfilePath)
