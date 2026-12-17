@@ -10,11 +10,24 @@
       "hash": "1f4427c3d5d249534dba69d8c53acafb5d5fbd7f"
     },
     "com.singtaa.onejs": {
-      "version": "https://github.com/Singtaa/OneJS.git#onejs-v3",
+      "version": "https://github.com/Singtaa/OneJS.git",
       "depth": 0,
       "source": "git",
-      "dependencies": {},
-      "hash": "687ec5052116e25de6991c88baed050314fa72d8"
+      "dependencies": {
+        "com.unity.ugui": "2.0.0",
+        "com.unity.modules.uielements": "1.0.0",
+        "com.unity.modules.imgui": "1.0.0",
+        "com.unity.modules.jsonserialize": "1.0.0",
+        "com.unity.modules.vectorgraphics": "1.0.0",
+        "com.unity.modules.unitywebrequest": "1.0.0",
+        "com.unity.modules.unitywebrequesttexture": "1.0.0",
+        "com.unity.modules.unitywebrequestaudio": "1.0.0",
+        "com.unity.modules.audio": "1.0.0",
+        "com.unity.modules.physics": "1.0.0",
+        "com.unity.modules.physics2d": "1.0.0",
+        "com.unity.modules.animation": "1.0.0"
+      },
+      "hash": "e751bab50ce4d7b93cbecbd5fb08b5c549d25209"
     },
     "com.unity.ai.navigation": {
       "version": "2.0.17",
@@ -39,13 +52,6 @@
         "com.unity.splines": "2.8.4",
         "com.unity.modules.imgui": "1.0.0"
       }
-    },
-    "com.unity.collab-proxy": {
-      "version": "2.15.0",
-      "depth": 0,
-      "source": "registry",
-      "dependencies": {},
-      "url": "https://packages.unity.com"
     },
     "com.unity.collections": {
       "version": "7.0.0",
@@ -87,19 +93,31 @@
       "source": "builtin",
       "dependencies": {}
     },
-    "com.unity.multiplayer.center": {
-      "version": "3.0.0",
-      "depth": 0,
-      "source": "builtin",
-      "dependencies": {}
+    "com.unity.nuget.mono-cecil": {
+      "version": "1.11.6",
+      "depth": 1,
+      "source": "registry",
+      "dependencies": {},
+      "url": "https://packages.unity.com"
     },
-    "com.unity.postprocessing": {
-      "version": "3.5.4",
+    "com.unity.nuget.newtonsoft-json": {
+      "version": "3.2.2",
+      "depth": 1,
+      "source": "registry",
+      "dependencies": {},
+      "url": "https://packages.unity.com"
+    },
+    "com.unity.pipeline": {
+      "version": "1.1.0",
       "depth": 0,
       "source": "registry",
       "dependencies": {
-        "com.unity.modules.imgui": "1.0.0",
-        "com.unity.modules.physics": "1.0.0"
+        "com.unity.test-framework": "1.1.33",
+        "com.unity.nuget.mono-cecil": "1.11.6",
+        "com.unity.modules.uielements": "1.0.0",
+        "com.unity.modules.jsonserialize": "1.0.0",
+        "com.unity.modules.screencapture": "1.0.0",
+        "com.unity.nuget.newtonsoft-json": "3.0.2"
       },
       "url": "https://packages.unity.com"
     },
@@ -201,16 +219,6 @@
       "dependencies": {
         "com.unity.modules.ui": "1.0.0"
       }
-    },
-    "com.unity.visualscripting": {
-      "version": "1.9.12",
-      "depth": 0,
-      "source": "registry",
-      "dependencies": {
-        "com.unity.ugui": "2.0.0",
-        "com.unity.modules.jsonserialize": "1.0.0"
-      },
-      "url": "https://packages.unity.com"
     },
     "com.unity.modules.accessibility": {
       "version": "1.0.0",
