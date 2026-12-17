@@ -4,9 +4,8 @@ using UnityEngine;
 namespace ProjectDungeons.RPG
 {
     /// <summary>
-    /// Pooled hex-range markers using the Hovl "Map track markers VFX" prefabs
-    /// from the VFX catalog: blue Zone markers for movement range, red Danger
-    /// zone markers for attack range, Pointer markers for the target hex.
+    /// Renders clean, subtle procedural 3D hex outline rings for movement range,
+    /// attack range, AoE blast radius, and hovered hexes (replacing noisy VFX discs).
     /// </summary>
     public class HexMarkerManager : MonoBehaviour
     {
@@ -25,16 +24,19 @@ namespace ProjectDungeons.RPG
             }
         }
 
-        private const int MaxMarkers = 24;
+        private const int MaxRangeMarkers = 80;
+        private const int MaxAoeMarkers = 19;
 
-        private readonly Dictionary<GameObject, List<GameObject>> free = new Dictionary<GameObject, List<GameObject>>();
-        private readonly List<(GameObject marker, GameObject prefab)> active = new List<(GameObject, GameObject)>();
+        private readonly List<LineRenderer> pool = new List<LineRenderer>();
+        private readonly List<LineRenderer> activeRange = new List<LineRenderer>();
+        private readonly List<LineRenderer> activeAoe = new List<LineRenderer>();
+        private LineRenderer hoverRing;
+        private Material lineMaterial;
 
-        private GameObject movePrefab;
-        private GameObject attackPrefab;
-        private GameObject targetPrefab;
-        private GameObject hoverMarker;
-        private readonly List<(GameObject marker, GameObject prefab)> aoeMarkers = new List<(GameObject, GameObject)>();
+        private static readonly Color MoveColor = new Color(0.22f, 0.78f, 0.96f, 0.48f);
+        private static readonly Color AttackColor = new Color(0.98f, 0.38f, 0.18f, 0.75f);
+        private static readonly Color AoeColor = new Color(1.0f, 0.62f, 0.12f, 0.92f);
+        private static readonly Color HoverColor = new Color(1.0f, 0.88f, 0.32f, 0.95f);
 
         private void Awake()
         {
@@ -46,147 +48,143 @@ namespace ProjectDungeons.RPG
             instance = this;
         }
 
-        private void ResolvePrefabs()
+        private Material GetLineMaterial()
         {
-            if (movePrefab != null) return;
-            var catalog = VfxCatalog.Instance;
-            if (catalog == null) return;
-
-            // Small circle markers for movement range (the big Zone markers overlap)
-            movePrefab = catalog.Get("marker.range") ?? catalog.Get("marker.move");
-            attackPrefab = catalog.Get("marker.attack") ?? catalog.Get("marker.range");
-            targetPrefab = catalog.Get("marker.target") ?? catalog.Get("marker.range");
+            if (lineMaterial != null) return lineMaterial;
+            Shader shader = Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Sprites/Default");
+            lineMaterial = new Material(shader);
+            if (lineMaterial.HasProperty("_Surface"))
+            {
+                lineMaterial.SetFloat("_Surface", 1f);
+                lineMaterial.SetFloat("_Blend", 0f);
+                lineMaterial.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.SrcAlpha);
+                lineMaterial.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+                lineMaterial.SetInt("_ZWrite", 0);
+                lineMaterial.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+                lineMaterial.renderQueue = 3010;
+            }
+            return lineMaterial;
         }
 
         public void ShowMove(IEnumerable<HexCell> cells)
         {
-            Show(cells, movePrefab);
+            ShowList(cells, activeRange, MoveColor, radius: 1.02f, width: 0.045f, yOffset: 0.045f, maxCount: MaxRangeMarkers);
         }
 
         public void ShowAttack(IEnumerable<HexCell> cells)
         {
-            Show(cells, attackPrefab);
+            ShowList(cells, activeRange, AttackColor, radius: 1.04f, width: 0.055f, yOffset: 0.055f, maxCount: MaxRangeMarkers);
         }
 
         public void ShowTarget(HexCell cell)
         {
             Clear();
-            if (cell == null) return;
-            Show(new[] { cell }, targetPrefab);
+            if (cell != null) ShowHover(cell);
         }
 
-        /// <summary>Pointer marker that follows the mouse over hexes.</summary>
         public void ShowHover(HexCell cell)
         {
-            ResolvePrefabs();
-            if (targetPrefab == null) return;
-
-            if (hoverMarker == null)
+            if (cell == null)
             {
-                hoverMarker = GetFromPool(targetPrefab);
+                ClearHover();
+                return;
             }
-            hoverMarker.SetActive(true);
-            hoverMarker.transform.position = cell != null
-                ? cell.SurfaceWorldPosition + Vector3.up * 0.18f
-                : hoverMarker.transform.position;
+            if (hoverRing == null) hoverRing = CreateHexRing("HexHoverRing");
+            PositionHexRing(hoverRing, cell.SurfaceWorldPosition + Vector3.up * 0.07f, HoverColor, 1.06f, 0.075f);
+            hoverRing.gameObject.SetActive(true);
         }
 
         public void ClearHover()
         {
             ClearAoePreview();
-            if (hoverMarker == null) return;
-            hoverMarker.SetActive(false);
-            if (!free.TryGetValue(targetPrefab, out var list))
-            {
-                list = new List<GameObject>();
-                free[targetPrefab] = list;
-            }
-            list.Add(hoverMarker);
-            hoverMarker = null;
+            if (hoverRing != null) hoverRing.gameObject.SetActive(false);
         }
 
         public void ShowAoePreview(IEnumerable<HexCell> cells)
         {
-            ClearAoePreview();
-            ResolvePrefabs();
-            var prefab = attackPrefab ?? targetPrefab;
-            if (prefab == null || cells == null) return;
-
-            int count = 0;
-            foreach (var cell in cells)
-            {
-                if (cell == null || count >= 19) break;
-                var m = GetFromPool(prefab);
-                m.transform.position = cell.SurfaceWorldPosition + Vector3.up * 0.22f;
-                m.SetActive(true);
-                aoeMarkers.Add((m, prefab));
-                count++;
-            }
+            ShowList(cells, activeAoe, AoeColor, radius: 0.96f, width: 0.07f, yOffset: 0.065f, maxCount: MaxAoeMarkers);
         }
 
         public void ClearAoePreview()
         {
-            foreach (var (marker, prefab) in aoeMarkers)
-            {
-                if (marker == null) continue;
-                marker.SetActive(false);
-                if (!free.TryGetValue(prefab, out var list))
-                {
-                    list = new List<GameObject>();
-                    free[prefab] = list;
-                }
-                list.Add(marker);
-            }
-            aoeMarkers.Clear();
-        }
-
-        private void Show(IEnumerable<HexCell> cells, GameObject prefab)
-        {
-            Clear();
-            ResolvePrefabs();
-            if (prefab == null) return;
-
-            int placed = 0;
-            foreach (var cell in cells)
-            {
-                if (cell == null || placed >= MaxMarkers) break;
-
-                var marker = GetFromPool(prefab);
-                marker.transform.position = cell.SurfaceWorldPosition + Vector3.up * 0.12f;
-                marker.SetActive(true);
-                active.Add((marker, prefab));
-                placed++;
-            }
+            RecycleList(activeAoe);
         }
 
         public void Clear()
         {
-            foreach (var (marker, prefab) in active)
-            {
-                if (marker == null) continue;
-                marker.SetActive(false);
-                if (!free.TryGetValue(prefab, out var list))
-                {
-                    list = new List<GameObject>();
-                    free[prefab] = list;
-                }
-                list.Add(marker);
-            }
-            active.Clear();
+            RecycleList(activeRange);
             ClearHover();
         }
 
-        private GameObject GetFromPool(GameObject prefab)
+        private void ShowList(IEnumerable<HexCell> cells, List<LineRenderer> targetList, Color color, float radius, float width, float yOffset, int maxCount)
         {
-            if (free.TryGetValue(prefab, out var list) && list.Count > 0)
+            RecycleList(targetList);
+            if (cells == null) return;
+
+            int count = 0;
+            foreach (var cell in cells)
             {
-                var marker = list[list.Count - 1];
-                list.RemoveAt(list.Count - 1);
-                return marker;
+                if (cell == null || count >= maxCount) break;
+                var lr = GetPooledRing();
+                PositionHexRing(lr, cell.SurfaceWorldPosition + Vector3.up * yOffset, color, radius, width);
+                lr.gameObject.SetActive(true);
+                targetList.Add(lr);
+                count++;
             }
-            var go = Instantiate(prefab);
-            go.name = prefab.name + " (marker)";
-            return go;
+        }
+
+        private void RecycleList(List<LineRenderer> list)
+        {
+            for (int i = 0; i < list.Count; i++)
+            {
+                var lr = list[i];
+                if (lr == null) continue;
+                lr.gameObject.SetActive(false);
+                pool.Add(lr);
+            }
+            list.Clear();
+        }
+
+        private LineRenderer GetPooledRing()
+        {
+            while (pool.Count > 0)
+            {
+                var lr = pool[pool.Count - 1];
+                pool.RemoveAt(pool.Count - 1);
+                if (lr != null) return lr;
+            }
+            return CreateHexRing("HexRangeRing");
+        }
+
+        private LineRenderer CreateHexRing(string name)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(transform, false);
+            var lr = go.AddComponent<LineRenderer>();
+            lr.useWorldSpace = false;
+            lr.loop = true;
+            lr.positionCount = 6;
+            lr.numCornerVertices = 2;
+            lr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            lr.receiveShadows = false;
+            lr.sharedMaterial = GetLineMaterial();
+            return lr;
+        }
+
+        private static void PositionHexRing(LineRenderer lr, Vector3 center, Color color, float radius, float width)
+        {
+            lr.transform.position = center;
+            lr.startWidth = width;
+            lr.endWidth = width;
+            lr.startColor = color;
+            lr.endColor = color;
+
+            // Pointy-top hex corners matching AxialToWorldPosition (flat width = sqrt(3) * radius)
+            for (int i = 0; i < 6; i++)
+            {
+                float angle = (60f * i - 30f) * Mathf.Deg2Rad;
+                lr.SetPosition(i, new Vector3(Mathf.Cos(angle) * radius, 0f, Mathf.Sin(angle) * radius));
+            }
         }
     }
 }

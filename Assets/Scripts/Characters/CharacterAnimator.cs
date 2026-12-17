@@ -48,10 +48,23 @@ public class CharacterAnimator : MonoBehaviour
 
     private void UpdateRotation()
     {
-        if (currentMovementSpeed > movementThreshold)
+        if (characterModel == null) return;
+        if (targetDirection.sqrMagnitude > 0.001f)
         {
             Quaternion targetRotation = Quaternion.LookRotation(targetDirection, Vector3.up);
             characterModel.rotation = Quaternion.Slerp(characterModel.rotation, targetRotation, rotationSpeed * Time.deltaTime);
+        }
+    }
+
+    public void FacePosition(Vector3 worldPos)
+    {
+        Vector3 dir = worldPos - transform.position;
+        dir.y = 0f;
+        if (dir.sqrMagnitude > 0.001f)
+        {
+            targetDirection = dir.normalized;
+            if (characterModel != null)
+                characterModel.rotation = Quaternion.LookRotation(targetDirection, Vector3.up);
         }
     }
 
@@ -75,18 +88,22 @@ public class CharacterAnimator : MonoBehaviour
 
     public void PlayAttack()
     {
-        if (!isDead && availableParameters.Contains(AttackHash))
+        if (isDead || animator == null) return;
+        if (availableParameters.Contains(AttackHash))
         {
             animator.SetTrigger(AttackHash);
+            animator.CrossFadeInFixedTime("Attack", 0.08f, 0);
         }
     }
 
     /// <summary>Played when the character takes damage (controllers with a Hit state).</summary>
     public void PlayHit()
     {
-        if (!isDead && availableParameters.Contains(HitHash))
+        if (isDead || animator == null) return;
+        if (availableParameters.Contains(HitHash))
         {
             animator.SetTrigger(HitHash);
+            animator.CrossFadeInFixedTime("Hit", 0.06f, 0);
         }
     }
 
@@ -95,8 +112,11 @@ public class CharacterAnimator : MonoBehaviour
         if (!isDead)
         {
             isDead = true;
-            if (availableParameters.Contains(DeathHash))
+            if (animator != null && availableParameters.Contains(DeathHash))
+            {
                 animator.SetTrigger(DeathHash);
+                animator.CrossFadeInFixedTime("Death", 0.08f, 0);
+            }
         }
     }
 }

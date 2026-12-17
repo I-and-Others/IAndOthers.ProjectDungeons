@@ -59,10 +59,10 @@ namespace ProjectDungeons.RPG.EditorTools
                 }
             }
 
-            // Fallbacks for elements without natural prefabs (100% URP)
-            EnsureFallback(elementKeys, "heal", "Assets/AssetPacks/PixPlays/ElementalAuras/WaterAura/Version_URP/WaterAura.prefab");
+            // Fallbacks for elements without natural prefabs (100% URP, punchy hits/blasts — no full-screen Aura swirls)
+            EnsureFallback(elementKeys, "heal", "Assets/AssetPacks/PixPlays/ElementalBlastVFX/WaterBlast/Version_URP/WaterBlast.prefab");
             EnsureFallback(elementKeys, "explosion", "Assets/AssetPacks/PixPlays/ElementalProjectiles/Fireball/Version_URP/FireballHit/FireballHit.prefab");
-            EnsureFallback(elementKeys, "poison", "Assets/AssetPacks/PixPlays/ElementalAuras/EarthAura/Version_URP/EarthAura.prefab");
+            EnsureFallback(elementKeys, "poison", "Assets/AssetPacks/PixPlays/ElementalBlastVFX/EarthBlast/Version_URP/EarthBlast.prefab");
             EnsureFallback(elementKeys, "ice", "Assets/AssetPacks/PixPlays/ElementalAOE/WaterAOE/Version_URP/WaterAoeVFX.prefab");
             EnsureFallback(elementKeys, "shadow", "Assets/AssetPacks/PixPlays/ElementalBlastVFX/WindBlast/Version_URP/WindBlast.prefab");
 
@@ -124,6 +124,8 @@ namespace ProjectDungeons.RPG.EditorTools
                 string path = AssetDatabase.GUIDToAssetPath(guid);
                 string name = Path.GetFileNameWithoutExtension(path).ToLowerInvariant();
                 if (name.Contains("mesh") || name.Contains("material")) continue;
+                // Exclude looping Aura prefabs (too noisy/large for one-shot combat casts/hits)
+                if (path.Contains("ElementalAuras")) continue;
                 prefabs.Add((path, name));
             }
             // Prioritize URP prefabs over Built-In

@@ -212,7 +212,7 @@ public class CharacterMovement : MonoBehaviour
         foreach (var cell in path)
         {
             Vector3 startPos = transform.position;
-            Vector3 targetPos = cell.SurfaceWorldPosition + Vector3.up * 0.05f;
+            Vector3 targetPos = cell.SurfaceWorldPosition;
             Vector3 flatDir = new Vector3(targetPos.x - startPos.x, 0f, targetPos.z - startPos.z);
             moveDirection = flatDir.sqrMagnitude > 0.001f ? flatDir.normalized : transform.forward;
             
@@ -224,12 +224,16 @@ public class CharacterMovement : MonoBehaviour
             float duration = Mathf.Max(0.05f, distance / moveSpeed);
             float t = 0f;
             Vector3 previousFramePos = startPos;
+            bool elevationJump = Mathf.Abs(targetPos.y - startPos.y) > 0.15f;
             
             while (t < 1f)
             {
                 t += Time.deltaTime / duration;
                 float eased = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t));
-                transform.position = Vector3.Lerp(startPos, targetPos, eased);
+                Vector3 pos = Vector3.Lerp(startPos, targetPos, eased);
+                if (elevationJump)
+                    pos.y += Mathf.Sin(eased * Mathf.PI) * 0.28f;
+                transform.position = pos;
 
                 // Feed the real per-frame speed into the animator (normalized 0..1)
                 float frameDistance = Vector3.Distance(transform.position, previousFramePos);

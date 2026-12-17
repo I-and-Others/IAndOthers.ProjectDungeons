@@ -222,7 +222,42 @@ namespace ProjectDungeons.RPG
             if (sharedParticleMat != null) return sharedParticleMat;
             Shader s = Shader.Find("Universal Render Pipeline/Particles/Unlit") ?? Shader.Find("Particles/Standard Unlit");
             sharedParticleMat = new Material(s);
-            sharedParticleMat.SetFloat("_Surface", 1f);
+
+            // Generate a smooth radial circle texture so particles never draw as grey squares
+            const int size = 64;
+            var tex = new Texture2D(size, size, TextureFormat.RGBA32, false)
+            {
+                wrapMode = TextureWrapMode.Clamp,
+                filterMode = FilterMode.Bilinear
+            };
+            float half = (size - 1) * 0.5f;
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float dx = (x - half) / half;
+                    float dy = (y - half) / half;
+                    float r = Mathf.Sqrt(dx * dx + dy * dy);
+                    float a = Mathf.Clamp01(1f - r);
+                    a = a * a * (3f - 2f * a);
+                    tex.SetPixel(x, y, new Color(1f, 1f, 1f, a));
+                }
+            }
+            tex.Apply();
+
+            if (sharedParticleMat.HasProperty("_BaseMap"))
+                sharedParticleMat.SetTexture("_BaseMap", tex);
+            if (sharedParticleMat.HasProperty("_MainTex"))
+                sharedParticleMat.SetTexture("_MainTex", tex);
+            if (sharedParticleMat.HasProperty("_Surface"))
+                sharedParticleMat.SetFloat("_Surface", 1f);
+            if (sharedParticleMat.HasProperty("_Blend"))
+                sharedParticleMat.SetFloat("_Blend", 0f);
+            sharedParticleMat.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.SrcAlpha);
+            sharedParticleMat.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+            sharedParticleMat.SetInt("_ZWrite", 0);
+            sharedParticleMat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            sharedParticleMat.renderQueue = 3005;
             if (sharedParticleMat.HasProperty("_BaseColor"))
                 sharedParticleMat.SetColor("_BaseColor", Color.white);
             return sharedParticleMat;

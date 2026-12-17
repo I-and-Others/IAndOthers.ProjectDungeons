@@ -120,6 +120,41 @@ public class Character : MonoBehaviour
         InitializeCharacter();
     }
 
+    protected virtual void Start()
+    {
+        StartCoroutine(AlignModelToGroundRoutine());
+    }
+
+    private System.Collections.IEnumerator AlignModelToGroundRoutine()
+    {
+        yield return null;
+        if (this == null || transform.childCount == 0) yield break;
+
+        var model = transform.GetChild(0);
+        float minFootY = float.MaxValue;
+        foreach (var t in model.GetComponentsInChildren<Transform>(true))
+        {
+            if (t.name == "toes.l" || t.name == "toes.r" || t.name == "foot.l" || t.name == "foot.r")
+                minFootY = Mathf.Min(minFootY, t.position.y);
+        }
+        if (minFootY == float.MaxValue)
+        {
+            foreach (var r in model.GetComponentsInChildren<Renderer>(true))
+                minFootY = Mathf.Min(minFootY, r.bounds.min.y);
+        }
+
+        if (minFootY < float.MaxValue)
+        {
+            float delta = (transform.position.y + 0.02f) - minFootY;
+            if (Mathf.Abs(delta) > 0.04f && Mathf.Abs(delta) < 1.2f)
+            {
+                var lp = model.localPosition;
+                lp.y += delta;
+                model.localPosition = lp;
+            }
+        }
+    }
+
     private void OnEnable()
     {
         // Registry lives in OnEnable so derived classes that define their own
@@ -245,9 +280,13 @@ public class Character : MonoBehaviour
         else
             skillCooldowns[skill] = skill.cooldown;
 
-        // Attack animation + impact timing
+        // Face target smoothly & play attack animation
         var animator = GetComponent<CharacterAnimator>();
-        if (animator != null && !IsDead) animator.PlayAttack();
+        if (animator != null && !IsDead)
+        {
+            animator.FacePosition(targetCell.transform.position);
+            animator.PlayAttack();
+        }
 
         // Presentation: cast VFX at the caster, projectile during the cast window
         if (VfxManager.Instance != null && skill != null)
