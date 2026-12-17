@@ -4,6 +4,7 @@ using ProjectDungeons.RPG;
 using Scripts.Entities.Class;
 using UnityEngine;
 using UnityEngine.Events;
+using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
 namespace ProjectDungeons.UI
@@ -14,12 +15,16 @@ namespace ProjectDungeons.UI
     public class BattleSnapshot
     {
         public string phase = "idle";        // idle | battle | gameover
+        public int round = 1;
         public string message = "";
         public float countdown;
         public int gold;
+        public int selectedSkillIndex = -1;
+        public bool muted;
         public List<CharacterSnapshot> party = new List<CharacterSnapshot>();
         public List<CharacterSnapshot> enemies = new List<CharacterSnapshot>();
         public List<TurnEntry> turnOrder = new List<TurnEntry>();
+        public List<ConsumableSlotSnapshot> consumables = new List<ConsumableSlotSnapshot>();
         public List<string> log = new List<string>();
     }
 
@@ -39,6 +44,9 @@ namespace ProjectDungeons.UI
         public int maxAp;
         public int mp;
         public int maxMp;
+        public int elevation;
+        public string surface;
+        public string cloud;
         public bool isActive;
         public bool isDead;
         public bool isEnemy;
@@ -57,8 +65,24 @@ namespace ProjectDungeons.UI
         public int apCost;
         public int cooldown;
         public int range;
+        public int aoeRadius;
+        public int power;
+        public string element;
+        public string targetRule;
+        public string surfaceApplied;
         public bool canUse;
         public string description;
+    }
+
+    [Serializable]
+    public class ConsumableSlotSnapshot
+    {
+        public int inventoryIndex;
+        public string name;
+        public string kind;
+        public int power;
+        public int quantity;
+        public string iconKey;
     }
 
     [Serializable]
@@ -70,13 +94,43 @@ namespace ProjectDungeons.UI
         public string portraitKey;
     }
 
+    [Serializable]
+    public class HoveredHexPayload
+    {
+        public bool valid;
+        public int q;
+        public int r;
+        public string terrain;
+        public int elevation;
+        public string surface;
+        public string cloud;
+        public string occupantName;
+        public bool isEnemy;
+        public string highGroundHint;
+        public string comboHint;
+        public string barrelType;
+    }
+
+    [Serializable]
+    public class FloatingTextEntry
+    {
+        public int id;
+        public string text;
+        public string kind;
+        public float xPct;
+        public float yPct;
+    }
+
+    [Serializable]
+    public class FloatingTextPayload
+    {
+        public List<FloatingTextEntry> items = new List<FloatingTextEntry>();
+    }
+
     /// <summary>
-    /// The C# side of the OneJS battle HUD. Exposes a JSON battle snapshot
-    /// (pushed via OnStateChanged when anything changes, and pollable), icon
-    /// lookups for the 6000FantasyIcons/GUI_Parts catalog, and player actions
-    /// that drive the existing game logic (SkillBarUI selection flow,
-    /// GameManager.EndTurn). Lives in its own namespace so OneJS can reach it
-    /// as CS.ProjectDungeons.UI.UIBridge.
+    /// The C# side of the OneJS battle HUD. Exposes JSON battle snapshots,
+    /// hovered hex/surface/elevation inspection, floating combat text,
+    /// consumables, icon lookups, and player actions.
     /// </summary>
     public class UIBridge : MonoBehaviour
     {
@@ -95,23 +149,21 @@ namespace ProjectDungeons.UI
             }
         }
 
-        /// <summary>Pushed with the latest JSON snapshot whenever battle state changes.</summary>
         public event Action<string> OnStateChanged;
-
-        /// <summary>Combat log feed (latest first, capped).</summary>
         public event Action<string> OnLogChanged;
+        public event Action<string> OnFloatingText;
 
-        private const int MaxLogEntries = 12;
+        private const int MaxLogEntries = 14;
         private readonly List<string> combatLog = new List<string>();
+        private readonly List<FloatingTextEntry> pendingFloatingTexts = new List<FloatingTextEntry>();
+        private int nextFloatingId = 1;
         private bool dirty = true;
         private float lastPushTime;
-        private const float PushInterval = 0.1f;
+        private const float PushInterval = 0.08f;
         private SkillBarUI cachedSkillBar;
         private readonly Dictionary<string, Sprite> iconCache = new Dictionary<string, Sprite>();
         private UnityAction<string, float> gameOverHandler;
 
-        // OneJS HUD owns the skill-selection state (the legacy UGUI skill bar
-        // only has 3 buttons and can't represent the full loadout).
         private int selectedSkillIndex = -1;
 
         #region Unity lifecycle
@@ -125,10 +177,6 @@ namespace ProjectDungeons.UI
             }
             instance = this;
 
-            // The OneJS HUD replaces the legacy UGUI canvas: disable its
-            // rendering + raycasting so it neither draws over the new UI nor
-            // eats pointer events. Keep the GameObject ACTIVE — the SkillBarUI
-            // logic lives under the canvas and must keep running.
             var legacyCanvas = FindAnyObjectByType<Canvas>();
             if (legacyCanvas != null)
             {
@@ -137,30 +185,43 @@ namespace ProjectDungeons.UI
                 if (raycaster != null) raycaster.enabled = false;
             }
 
-            // Mark dirty on every meaningful battle event
             if (GameManager.Instance != null)
             {
-                GameManager.Instance.onTurnStart.AddListener(MarkDirty);
+                GameManager.Instance.onTurnStart.AddListener(OnTurnStarted);
                 GameManager.Instance.onTurnEnd.AddListener(MarkDirty);
                 gameOverHandler = (msg, cd) => MarkDirty();
                 GameManager.Instance.onGameOver.AddListener(gameOverHandler);
             }
-            EventManager.Instance.AddListener(GameEvents.ON_CHARACTER_STAT_INFO_CHANGED, OnStatChanged);
-            EventManager.Instance.AddListener<OnAIAttackEventArgs>(GameEvents.ON_AI_ATTACK, OnAiAttack);
+            if (EventManager.Instance != null)
+            {
+                EventManager.Instance.AddListener(GameEvents.ON_CHARACTER_STAT_INFO_CHANGED, OnStatChanged);
+                EventManager.Instance.AddListener<OnAIAttackEventArgs>(GameEvents.ON_AI_ATTACK, OnAiAttack);
+            }
+            CombatSystem.OnFloatingText += HandleFloatingText;
         }
 
         private void OnDestroy()
         {
             if (instance == this) instance = null;
+            CombatSystem.OnFloatingText -= HandleFloatingText;
             if (GameManager.Instance != null)
             {
-                GameManager.Instance.onTurnStart.RemoveListener(MarkDirty);
+                GameManager.Instance.onTurnStart.RemoveListener(OnTurnStarted);
                 GameManager.Instance.onTurnEnd.RemoveListener(MarkDirty);
                 if (gameOverHandler != null)
                     GameManager.Instance.onGameOver.RemoveListener(gameOverHandler);
             }
-            EventManager.Instance.RemoveListener(GameEvents.ON_CHARACTER_STAT_INFO_CHANGED, OnStatChanged);
-            EventManager.Instance.RemoveListener<OnAIAttackEventArgs>(GameEvents.ON_AI_ATTACK, OnAiAttack);
+            if (EventManager.HasInstance)
+            {
+                EventManager.Instance.RemoveListener(GameEvents.ON_CHARACTER_STAT_INFO_CHANGED, OnStatChanged);
+                EventManager.Instance.RemoveListener<OnAIAttackEventArgs>(GameEvents.ON_AI_ATTACK, OnAiAttack);
+            }
+        }
+
+        private void OnTurnStarted()
+        {
+            selectedSkillIndex = -1;
+            MarkDirty();
         }
 
         private void OnStatChanged(object sender, EventArgs args) => MarkDirty();
@@ -169,8 +230,22 @@ namespace ProjectDungeons.UI
 
         private void MarkDirty() => dirty = true;
 
+        public void ForceRefresh()
+        {
+            dirty = false;
+            lastPushTime = Time.time;
+            OnStateChanged?.Invoke(GetBattleStateJson());
+        }
+
         private void Update()
         {
+            HandleHotkeys();
+
+            if (pendingFloatingTexts.Count > 0 && OnFloatingText != null)
+            {
+                OnFloatingText.Invoke(PollFloatingTextsJson());
+            }
+
             if (!dirty) return;
             if (Time.time - lastPushTime < PushInterval) return;
 
@@ -179,11 +254,61 @@ namespace ProjectDungeons.UI
             OnStateChanged?.Invoke(GetBattleStateJson());
         }
 
+        private void HandleHotkeys()
+        {
+            var kb = Keyboard.current;
+            if (kb == null || GameManager.Instance == null || GameManager.Instance.IsGameOver) return;
+
+            var active = GameManager.Instance.GetActiveCharacter();
+            if (active == null || active is Enemy) return;
+
+            if (kb.escapeKey.wasPressedThisFrame && selectedSkillIndex != -1)
+            {
+                CancelSkill();
+                return;
+            }
+            if (kb.spaceKey.wasPressedThisFrame)
+            {
+                EndTurn();
+                return;
+            }
+            if (kb.digit1Key.wasPressedThisFrame) SelectSkill(0);
+            else if (kb.digit2Key.wasPressedThisFrame) SelectSkill(1);
+            else if (kb.digit3Key.wasPressedThisFrame) SelectSkill(2);
+            else if (kb.digit4Key.wasPressedThisFrame) SelectSkill(3);
+            else if (kb.digit5Key.wasPressedThisFrame) SelectSkill(4);
+            else if (kb.digit6Key.wasPressedThisFrame) SelectSkill(5);
+        }
+
+        private void HandleFloatingText(Vector3 worldPos, string text, string kind)
+        {
+            var cam = Camera.main;
+            float xPct = 50f;
+            float yPct = 45f;
+            if (cam != null)
+            {
+                Vector3 sp = cam.WorldToScreenPoint(worldPos);
+                if (sp.z > 0f && Screen.width > 0 && Screen.height > 0)
+                {
+                    xPct = Mathf.Clamp((sp.x / Screen.width) * 100f, 8f, 92f);
+                    yPct = Mathf.Clamp((1f - sp.y / Screen.height) * 100f, 10f, 82f);
+                }
+            }
+
+            pendingFloatingTexts.Add(new FloatingTextEntry
+            {
+                id = nextFloatingId++,
+                text = text,
+                kind = string.IsNullOrEmpty(kind) ? "damage" : kind,
+                xPct = xPct,
+                yPct = yPct
+            });
+        }
+
         #endregion
 
         #region Snapshot
 
-        /// <summary>JSON snapshot of the whole battle (polled by JS as a fallback).</summary>
         public string GetBattleStateJson()
         {
             var snapshot = new BattleSnapshot();
@@ -195,9 +320,12 @@ namespace ProjectDungeons.UI
             }
 
             snapshot.phase = GameManager.Instance.IsGameOver ? "gameover" : "battle";
+            snapshot.round = GameManager.Instance.CurrentRound;
             snapshot.message = GameManager.Instance.GameOverMessage;
             snapshot.countdown = GameManager.Instance.GameOverCountdown;
             snapshot.gold = GameState.Instance != null ? GameState.Instance.inventory.gold : 0;
+            snapshot.selectedSkillIndex = selectedSkillIndex;
+            snapshot.muted = SoundEffectsManager.HasInstance && SoundEffectsManager.Instance.IsMuted;
             snapshot.log = new List<string>(combatLog);
 
             var turnOrder = GameManager.Instance.TurnOrder;
@@ -220,7 +348,89 @@ namespace ProjectDungeons.UI
                 else snapshot.party.Add(snap);
             }
 
+            // Consumables from party inventory usable in combat
+            if (GameState.Instance != null)
+            {
+                var items = GameState.Instance.inventory.Items;
+                for (int i = 0; i < items.Count; i++)
+                {
+                    var inst = items[i];
+                    if (inst == null || !(inst.definition is ConsumableData cons) || !cons.usableInCombat) continue;
+                    string iconKey = cons.icon != null ? "item." + cons.itemId : "icon.heart";
+                    if (cons.icon != null) RegisterIcon(iconKey, cons.icon);
+                    snapshot.consumables.Add(new ConsumableSlotSnapshot
+                    {
+                        inventoryIndex = i,
+                        name = inst.DisplayName,
+                        kind = cons.kind.ToString(),
+                        power = cons.power,
+                        quantity = 1,
+                        iconKey = iconKey
+                    });
+                }
+            }
+
             return JsonUtility.ToJson(snapshot);
+        }
+
+        public string PollFloatingTextsJson()
+        {
+            var payload = new FloatingTextPayload { items = new List<FloatingTextEntry>(pendingFloatingTexts) };
+            pendingFloatingTexts.Clear();
+            return JsonUtility.ToJson(payload);
+        }
+
+        public string GetHoveredHexJson()
+        {
+            var payload = new HoveredHexPayload();
+            var sm = SelectionManager.Instance;
+            var cell = sm != null ? sm.HoveredCell : null;
+            if (cell == null) return JsonUtility.ToJson(payload);
+
+            payload.valid = true;
+            payload.q = cell.q;
+            payload.r = cell.r;
+            payload.terrain = cell.terrain.ToString();
+            payload.elevation = cell.elevation;
+            payload.surface = cell.surface != SurfaceType.None ? SurfaceInfo.GetDisplayName(cell.surface) : "";
+            payload.cloud = cell.cloud != CloudType.None ? SurfaceInfo.GetDisplayName(cell.cloud) : "";
+
+            var occupant = CombatSystem.FindCharacterOn(cell);
+            if (occupant != null)
+            {
+                payload.occupantName = occupant.data != null ? occupant.data.characterName : occupant.name;
+                payload.isEnemy = occupant is Enemy;
+            }
+            if (cell.barrel != null && !cell.barrel.isDestroyed)
+                payload.barrelType = $"{SurfaceInfo.GetDisplayName(cell.barrel.payloadSurface)} Barrel";
+
+            // High Ground + combo hint against active character & selected skill
+            var active = GameManager.Instance != null ? GameManager.Instance.GetActiveCharacter() : null;
+            if (active != null && active.CurrentTile != null)
+            {
+                SkillDefinition selectedSkill = selectedSkillIndex > 0 ? active.GetEquippedSkill(selectedSkillIndex - 1) : null;
+                int range = selectedSkillIndex == 0 ? active.BasicAttackRange : (selectedSkill != null ? selectedSkill.range : 1);
+                if (range > 1 && selectedSkillIndex >= 0 && occupant != null && occupant is Enemy)
+                {
+                    int diff = active.CurrentTile.elevation - cell.elevation;
+                    if (diff > 0) payload.highGroundHint = $"+{Mathf.Min(30, diff * 15)}% High Ground";
+                    else if (diff < 0) payload.highGroundHint = "-10% Low Ground";
+                }
+
+                if (selectedSkill != null)
+                {
+                    if (selectedSkill.element == SkillElement.Fire && (cell.surface == SurfaceType.Oil || cell.surface == SurfaceType.Poison || cell.cloud == CloudType.PoisonCloud))
+                        payload.comboHint = "COMBO: Chain Explosion!";
+                    else if (selectedSkill.element == SkillElement.Air && (SurfaceInfo.IsConductive(cell.surface) || cell.cloud == CloudType.Steam))
+                        payload.comboHint = "COMBO: 2x Electrify + Stun!";
+                    else if (selectedSkill.element == SkillElement.Fire && cell.surface == SurfaceType.Water)
+                        payload.comboHint = "COMBO: Steam Cloud";
+                    else if (selectedSkill.element == SkillElement.Water && (cell.surface == SurfaceType.Water || cell.cloud == CloudType.Steam))
+                        payload.comboHint = "COMBO: Freeze Surface";
+                }
+            }
+
+            return JsonUtility.ToJson(payload);
         }
 
         private CharacterSnapshot BuildCharacterSnapshot(Character character)
@@ -240,19 +450,20 @@ namespace ProjectDungeons.UI
                 maxAp = character.MaxActionPoints,
                 mp = character.MovementPoints,
                 maxMp = character.MaxMovementPoints,
+                elevation = character.CurrentTile != null ? character.CurrentTile.elevation : 0,
+                surface = character.CurrentTile != null && character.CurrentTile.surface != SurfaceType.None ? SurfaceInfo.GetDisplayName(character.CurrentTile.surface) : "",
+                cloud = character.CurrentTile != null && character.CurrentTile.cloud != CloudType.None ? SurfaceInfo.GetDisplayName(character.CurrentTile.cloud) : "",
                 isActive = GameManager.Instance.IsCharacterTurn(character),
                 isDead = character.IsDead,
                 isEnemy = character is Enemy,
                 portraitKey = character.data != null ? "portrait." + character.data.characterName.ToLowerInvariant() : ""
             };
 
-            // Register the assigned portrait sprite (if any) for the icon cache
             RegisterIcon(snap.portraitKey, character.data != null ? character.data.characterIcon : null);
 
             foreach (var status in character.Statuses)
                 snap.statuses.Add(status.effect.ToString());
 
-            // Loadout: 0 = basic attack, then equipped skills
             snap.skills.Add(new SkillSlotSnapshot
             {
                 index = 0,
@@ -261,7 +472,12 @@ namespace ProjectDungeons.UI
                 iconKey = "skill.basic",
                 apCost = 2,
                 cooldown = character.GetSkillCooldown(0),
-                range = 1,
+                range = character.BasicAttackRange,
+                aoeRadius = 0,
+                power = character.GetBasicAttackPower(),
+                element = "Physical",
+                targetRule = "Enemy",
+                surfaceApplied = "",
                 canUse = character.CanUseSkill(0),
                 description = "Basic attack with your equipped weapon."
             });
@@ -279,6 +495,11 @@ namespace ProjectDungeons.UI
                     apCost = skill.apCost,
                     cooldown = character.GetSkillCooldown(i),
                     range = skill.range,
+                    aoeRadius = skill.aoeRadius,
+                    power = character.GetSkillPower(skill),
+                    element = skill.element.ToString(),
+                    targetRule = skill.targetRule.ToString(),
+                    surfaceApplied = skill.surfaceApplied != SurfaceType.None ? SurfaceInfo.GetDisplayName(skill.surfaceApplied) : "",
                     canUse = character.CanUseSkill(i),
                     description = skill.description
                 });
@@ -292,12 +513,12 @@ namespace ProjectDungeons.UI
 
         #region Actions (called from JS)
 
-        /// <summary>Selects a skill slot on the active character (0 = basic attack).</summary>
         public void SelectSkill(int index)
         {
             var character = GameManager.Instance != null ? GameManager.Instance.GetActiveCharacter() : null;
             if (character == null || character.IsDead || !character.CanUseSkill(index)) return;
 
+            SoundEffectsManager.Instance?.PlayUiClick();
             if (selectedSkillIndex == index)
             {
                 CancelSkill();
@@ -307,20 +528,20 @@ namespace ProjectDungeons.UI
             selectedSkillIndex = index;
             int range = index == 0 ? character.BasicAttackRange : character.GetEquippedSkill(index - 1) != null ? character.GetEquippedSkill(index - 1).range : 0;
             SelectionManager.Instance.SetSelectionMode(SelectionMode.TargetSelect, range);
+            MarkDirty();
         }
 
-        /// <summary>Cancels the current skill selection / targeting mode.</summary>
         public void CancelSkill()
         {
             selectedSkillIndex = -1;
+            if (HexMarkerManager.Instance != null) HexMarkerManager.Instance.ClearAoePreview();
             if (SelectionManager.Instance != null)
                 SelectionManager.Instance.SetSelectionMode(SelectionMode.Move);
+            MarkDirty();
         }
 
-        /// <summary>The currently selected skill slot (-1 = none). Used by SelectionManager.</summary>
         public int GetSelectedSkillIndex() => selectedSkillIndex;
 
-        /// <summary>Resolves a click on a hex while a skill is selected (called by SelectionManager).</summary>
         public void TryUseSkillOnCell(HexCell targetCell)
         {
             var character = GameManager.Instance != null ? GameManager.Instance.GetActiveCharacter() : null;
@@ -332,29 +553,78 @@ namespace ProjectDungeons.UI
             if (character.UseSkillOnCell(selectedSkillIndex, targetCell))
             {
                 selectedSkillIndex = -1;
+                if (HexMarkerManager.Instance != null) HexMarkerManager.Instance.ClearAoePreview();
                 if (SelectionManager.Instance != null)
                     SelectionManager.Instance.SetSelectionMode(SelectionMode.Move);
+                MarkDirty();
             }
         }
 
-        /// <summary>Ends the active character's turn.</summary>
+        public void UseConsumable(int inventoryIndex)
+        {
+            if (GameManager.Instance == null || GameManager.Instance.IsGameOver) return;
+            var active = GameManager.Instance.GetActiveCharacter();
+            var state = GameState.Instance;
+            if (active == null || active is Enemy || active.IsDead || state == null) return;
+            if (inventoryIndex < 0 || inventoryIndex >= state.inventory.Items.Count) return;
+
+            var inst = state.inventory.Items[inventoryIndex];
+            if (inst == null || !(inst.definition is ConsumableData cons) || !cons.usableInCombat) return;
+            if (!active.TrySpendActionPoints(1)) return;
+
+            Vector3 txtPos = active.transform.position + Vector3.up * 2f;
+            switch (cons.kind)
+            {
+                case ConsumableKind.Health:
+                    CombatSystem.Heal(active, cons.power);
+                    break;
+                case ConsumableKind.Armor:
+                    active.RestoreVitals(active.CurrentHealth,
+                        Mathf.Min(active.MaxPhysicalArmor, active.CurrentPhysicalArmor + cons.power),
+                        Mathf.Min(active.MaxMagicArmor, active.CurrentMagicArmor + cons.power));
+                    CombatSystem.EmitFloatingText(txtPos, $"+{cons.power} ARMOR", "heal");
+                    break;
+                case ConsumableKind.ActionPoint:
+                    active.RestoreActionPoints(cons.power);
+                    CombatSystem.EmitFloatingText(txtPos, $"+{cons.power} AP", "combo");
+                    break;
+                case ConsumableKind.CureStatuses:
+                    active.Statuses.RemoveAll(s => cons.cures.Contains(s.effect));
+                    CombatSystem.EmitFloatingText(txtPos, "CURED!", "heal");
+                    break;
+            }
+
+            SoundEffectsManager.Instance?.PlayPotion();
+            state.inventory.RemoveItem(inst);
+            PushLog($"{active.data.characterName} used {inst.DisplayName}");
+            MarkDirty();
+        }
+
+        public void ToggleMute()
+        {
+            SoundEffectsManager.Instance?.ToggleMute();
+            MarkDirty();
+        }
+
         public void EndTurn()
         {
+            SoundEffectsManager.Instance?.PlayUiClick();
+            selectedSkillIndex = -1;
             if (GameManager.Instance != null && !GameManager.Instance.IsGameOver)
                 GameManager.Instance.EndTurn();
         }
 
-        /// <summary>Returns to the town hub after a battle (victory button).</summary>
         public void ReturnToTown()
         {
+            SoundEffectsManager.Instance?.PlayUiClick();
             if (Application.CanStreamedLevelBeLoaded("Town"))
                 UnityEngine.SceneManagement.SceneManager.LoadScene("Town");
         }
 
-        /// <summary>Retreats to town: no rewards, no penalty — the party just leaves.</summary>
         public void RetreatToTown()
         {
             if (GameManager.Instance == null || GameManager.Instance.IsGameOver) return;
+            SoundEffectsManager.Instance?.PlayUiClick();
 
             var state = GameState.Instance;
             if (state != null)
@@ -368,7 +638,6 @@ namespace ProjectDungeons.UI
                 UnityEngine.SceneManagement.SceneManager.LoadScene("Town");
         }
 
-        /// <summary>Combat log entry (called from the combat system).</summary>
         public static void PushLog(string message)
         {
             if (instance == null) return;
@@ -394,7 +663,6 @@ namespace ProjectDungeons.UI
 
         #region Icons
 
-        /// <summary>Resolves a Sprite by catalog key ("skill.fireball", "gui.button", ...).</summary>
         public Sprite GetIcon(string key)
         {
             if (string.IsNullOrEmpty(key)) return null;
@@ -405,8 +673,6 @@ namespace ProjectDungeons.UI
             var catalog = IconCatalog.Instance;
             var sprite = catalog != null ? catalog.Get(key) : null;
 
-            // Portraits: no exact catalog key exists ("portrait.rogue"), so resolve
-            // by name-matching against the avatar/character icon folders.
             if (sprite == null && key.StartsWith("portrait."))
                 sprite = ResolvePortraitFromCatalog(key.Substring("portrait.".Length));
 
@@ -416,11 +682,6 @@ namespace ProjectDungeons.UI
             return sprite;
         }
 
-        /// <summary>
-        /// Finds a portrait by fuzzy name matching: tries the full name, then
-        /// each word, scoring avatar/character/no-background keys above armor,
-        /// weapon and other icon categories.
-        /// </summary>
         private static Sprite ResolvePortraitFromCatalog(string name)
         {
             var catalog = IconCatalog.Instance;

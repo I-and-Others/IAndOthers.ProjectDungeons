@@ -30,11 +30,30 @@ namespace ProjectDungeons.UI
         public int xp;
         public int xpToNext;
         public int attributePoints;
+        public int skillPoints;
+        public int maxEquippedSkills;
         public int[] attributes = new int[6];
         public string portraitKey;
         public List<ItemInfo> equipment = new List<ItemInfo>(); // 5 entries (MainHand..Feet), null-safe
         public List<SkillInfo> learnedSkills = new List<SkillInfo>();
         public List<SkillInfo> equippedSkills = new List<SkillInfo>();
+        public List<SkillTreeNodeInfo> skillTree = new List<SkillTreeNodeInfo>();
+    }
+
+    [Serializable]
+    public class SkillTreeNodeInfo
+    {
+        public string nodeId;
+        public string title;
+        public string description;
+        public string branch;
+        public int tier;
+        public string prerequisiteId;
+        public bool isPassive;
+        public string skillId;
+        public string iconKey;
+        public bool unlocked;
+        public bool canUnlock;
     }
 
     [Serializable]
@@ -148,8 +167,32 @@ namespace ProjectDungeons.UI
                     xp = member.xp,
                     xpToNext = CharacterStats.XpRequiredForLevel(member.level),
                     attributePoints = member.attributePoints,
+                    skillPoints = member.skillPoints,
+                    maxEquippedSkills = member.GetEffectiveMaxEquippedSkills(),
                     portraitKey = "portrait." + member.data.characterName.ToLowerInvariant(),
                 };
+
+                member.EnsureRootTreeNode();
+                var treeNodes = SkillTreeLibrary.GetTree(member.data.characterType);
+                foreach (var node in treeNodes)
+                {
+                    bool unlocked = member.unlockedTreeNodes.Contains(node.nodeId);
+                    bool prereqMet = string.IsNullOrEmpty(node.prerequisiteId) || member.unlockedTreeNodes.Contains(node.prerequisiteId);
+                    info.skillTree.Add(new SkillTreeNodeInfo
+                    {
+                        nodeId = node.nodeId,
+                        title = node.title,
+                        description = node.description,
+                        branch = node.branch,
+                        tier = node.tier,
+                        prerequisiteId = node.prerequisiteId ?? "",
+                        isPassive = node.isPassive,
+                        skillId = node.skillId ?? "",
+                        iconKey = node.iconKey ?? "",
+                        unlocked = unlocked,
+                        canUnlock = !unlocked && prereqMet && member.skillPoints > 0
+                    });
+                }
 
                 for (int a = 0; a < 6; a++)
                     info.attributes[a] = member.data.GetBaseAttributeValue((AttributeType)a) + member.attributeBonuses[a];
@@ -252,6 +295,8 @@ namespace ProjectDungeons.UI
         public void EquipSkill(int memberIndex, int learnedIndex) => TownManager.Instance?.EquipSkill(memberIndex, learnedIndex);
         public void UnequipSkill(int memberIndex, int equippedIndex) => TownManager.Instance?.UnequipSkill(memberIndex, equippedIndex);
         public void SpendAttributePoint(int memberIndex, int attributeIndex) => TownManager.Instance?.SpendAttributePoint(memberIndex, attributeIndex);
+        public void UnlockSkillNode(int memberIndex, string nodeId) => TownManager.Instance?.UnlockSkillNode(memberIndex, nodeId);
+        public void ResetSkillTree(int memberIndex) => TownManager.Instance?.ResetSkillTree(memberIndex);
         public void StartJourney() => TownManager.Instance?.StartJourney();
 
         #endregion

@@ -1,0 +1,72 @@
+import { View, Text, Button, Image } from "onejs-react"
+import { bridge, icon } from "../bridge"
+import type { BattleState } from "../types"
+
+export function TurnOrderBar({ state }: { state: BattleState }) {
+    const coinSprite = icon("iconset.menu.02.gems")
+    const flagSprite = icon("title.flag.01.shadow.navy")
+
+    return (
+        <View className="flex-row items-center justify-between px-4 pt-3">
+            {/* Round Badge */}
+            <View className="relative bg-slate-950/90 border border-amber-500/50 rounded-lg px-3.5 py-2 flex-row items-center overflow-hidden">
+                {flagSprite && <Image sprite={flagSprite} className="absolute inset-0 w-full h-full opacity-35" />}
+                <View>
+                    <Text className="text-xs font-bold text-amber-300" text={`ROUND ${state.round}`} />
+                    <Text className="text-xs text-slate-300" text="Turn Order" />
+                </View>
+            </View>
+
+            {/* Initiative Ribbon */}
+            <View className="flex-row items-center bg-slate-950/90 border border-amber-500/40 rounded-xl px-3 py-1.5">
+                {state.turnOrder.map((t, i) => {
+                    const spr = icon(t.portraitKey)
+                    const border = t.isActive
+                        ? "border-2 border-amber-400 bg-amber-950/60"
+                        : t.isEnemy
+                            ? "border border-red-800/80 bg-stone-950"
+                            : "border border-slate-600 bg-slate-900"
+                    return (
+                        <View key={`${t.name}-${i}`} className="items-center mx-1">
+                            <View className={`w-10 h-10 rounded-lg items-center justify-center overflow-hidden ${border}`}>
+                                {spr ? (
+                                    <Image sprite={spr} className="w-9 h-9" />
+                                ) : (
+                                    <Text className="text-xs font-bold text-slate-200" text={t.name.slice(0, 2).toUpperCase()} />
+                                )}
+                            </View>
+                            <Text
+                                className={`text-xs mt-0.5 ${t.isActive ? "text-amber-300 font-bold" : t.isEnemy ? "text-red-300" : "text-slate-400"}`}
+                                text={t.name.length > 9 ? t.name.slice(0, 9) : t.name}
+                            />
+                        </View>
+                    )
+                })}
+            </View>
+
+            {/* Gold + Mute + Retreat */}
+            <View className="flex-row items-center">
+                <View className="bg-slate-950/90 border border-amber-500/50 rounded-lg px-3 py-1.5 flex-row items-center mr-2">
+                    {coinSprite && <Image sprite={coinSprite} className="w-4 h-4 mr-1.5" />}
+                    <Text className="text-sm font-bold text-amber-300" text={`${state.gold}g`} />
+                </View>
+
+                <Button
+                    className="bg-slate-900/95 border border-slate-600 rounded-lg px-2.5 py-1.5 mr-2"
+                    onClick={() => bridge()?.ToggleMute()}
+                >
+                    <Text className="text-xs font-bold text-slate-200" text={state.muted ? "SFX: OFF" : "SFX: ON"} />
+                </Button>
+
+                {state.phase === "battle" && (
+                    <Button
+                        className="bg-stone-900/95 border border-red-700/70 rounded-lg px-3 py-1.5"
+                        onClick={() => bridge()?.RetreatToTown()}
+                    >
+                        <Text className="text-xs font-bold text-red-200" text="Retreat" />
+                    </Button>
+                )}
+            </View>
+        </View>
+    )
+}

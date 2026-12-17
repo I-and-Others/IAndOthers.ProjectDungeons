@@ -91,3 +91,4 @@ crashlytics-build.properties
 **/.onejs/
 [Oo]neJS.Generated/
 
+[Oo]neJS.Generated*

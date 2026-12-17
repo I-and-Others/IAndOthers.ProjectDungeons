@@ -148,6 +148,7 @@ namespace ProjectDungeons.Town
                 member.currentPhysicalArmor = -1;
                 member.currentMagicArmor = -1;
             }
+            SoundEffectsManager.Instance?.PlayPotion();
             state.NotifyChanged();
             return true;
         }
@@ -163,6 +164,7 @@ namespace ProjectDungeons.Town
 
             if (!state.journeyBuffs.Contains(buffId))
                 state.journeyBuffs.Add(buffId);
+            SoundEffectsManager.Instance?.PlayCoin();
             state.NotifyChanged();
             return true;
         }
@@ -236,7 +238,7 @@ namespace ProjectDungeons.Town
             var skill = member.learnedSkills[learnedIndex];
             if (member.equippedSkills.Contains(skill)) return false;
 
-            int cap = 3 + Mathf.Max(0, GetMemory(member) - 10) / 8; // matches CharacterStats.MaxEquippedSkills
+            int cap = member.GetEffectiveMaxEquippedSkills();
             if (member.equippedSkills.Count >= cap) return false;
 
             member.equippedSkills.Add(skill);
@@ -264,6 +266,94 @@ namespace ProjectDungeons.Town
 
             member.attributePoints--;
             member.attributeBonuses[attributeIndex]++;
+            state.NotifyChanged();
+            return true;
+        }
+
+        public bool UnlockSkillNode(int memberIndex, string nodeId)
+        {
+            var state = GameState.Instance;
+            var member = state.GetMember(memberIndex);
+            if (member == null || member.data == null || string.IsNullOrEmpty(nodeId)) return false;
+
+            member.EnsureRootTreeNode();
+            if (member.unlockedTreeNodes.Contains(nodeId)) return false;
+
+            var node = SkillTreeLibrary.FindNode(member.data.characterType, nodeId);
+            if (node == null) return false;
+            if (!string.IsNullOrEmpty(node.prerequisiteId) && !member.unlockedTreeNodes.Contains(node.prerequisiteId))
+                return false;
+            if (member.skillPoints <= 0) return false;
+
+            member.skillPoints--;
+            member.unlockedTreeNodes.Add(nodeId);
+            SoundEffectsManager.Instance?.PlayLevelUp();
+
+            if (!string.IsNullOrEmpty(node.skillId))
+            {
+                bool alreadyKnown = false;
+                foreach (var s in member.learnedSkills)
+                {
+                    if (s != null && s.skillId == node.skillId) { alreadyKnown = true; break; }
+                }
+
+                if (!alreadyKnown)
+                {
+                    var skill = SkillLibrary.Find(node.skillId);
+                    if (skill != null)
+                    {
+                        member.learnedSkills.Add(skill);
+                        if (member.equippedSkills.Count < member.GetEffectiveMaxEquippedSkills())
+                            member.equippedSkills.Add(skill);
+                    }
+                }
+            }
+
+            state.NotifyChanged();
+            return true;
+        }
+
+        public bool ResetSkillTree(int memberIndex)
+        {
+            var state = GameState.Instance;
+            var member = state.GetMember(memberIndex);
+            if (member == null || member.data == null) return false;
+
+            member.EnsureRootTreeNode();
+            string rootId = SkillTreeLibrary.GetRootNodeId(member.data.characterType);
+            int refunded = 0;
+
+            for (int i = member.unlockedTreeNodes.Count - 1; i >= 0; i--)
+            {
+                string id = member.unlockedTreeNodes[i];
+                if (id == rootId) continue;
+
+                var node = SkillTreeLibrary.FindNode(member.data.characterType, id);
+                member.unlockedTreeNodes.RemoveAt(i);
+                refunded++;
+
+                if (node != null && !string.IsNullOrEmpty(node.skillId))
+                {
+                    bool isStarting = false;
+                    foreach (var s in member.data.startingSkills)
+                    {
+                        if (s != null && s.skillId == node.skillId) { isStarting = true; break; }
+                    }
+                    if (!isStarting)
+                    {
+                        member.learnedSkills.RemoveAll(s => s != null && s.skillId == node.skillId);
+                        member.equippedSkills.RemoveAll(s => s != null && s.skillId == node.skillId);
+                    }
+                }
+            }
+
+            if (refunded <= 0) return false;
+            member.skillPoints += refunded;
+            // Re-clamp equipped skills in case MaxEquippedSkills passive was removed
+            int cap = member.GetEffectiveMaxEquippedSkills();
+            while (member.equippedSkills.Count > cap)
+                member.equippedSkills.RemoveAt(member.equippedSkills.Count - 1);
+
             state.NotifyChanged();
             return true;
         }

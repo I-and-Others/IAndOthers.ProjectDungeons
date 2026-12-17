@@ -3,21 +3,23 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "//note": "For local dev: npm link onejs-react onejs-unity unity-types",
   "scripts": {
-    "build": "node esbuild.config.mjs",
-    "watch": "node esbuild.config.mjs --watch",
+    "build": "onejs-unity build",
+    "watch": "onejs-unity watch",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "react": "^19.0.0",
-    "onejs-react": "^0.1.0",
-    "onejs-unity": "^0.2.0"
+    "onejs-react": "^0.4.6",
+    "onejs-ui": "^0.0.6",
+    "onejs-unity": "^0.11.3",
+    "ojplay": "^0.17.3"
   },
   "devDependencies": {
     "@types/react": "^19.0.0",
-    "esbuild": "^0.24.0",
-    "typescript": "^7.0.0",
+    "@types/react-reconciler": "~0.31.0",
+    "esbuild": "^0.28.1",
+    "typescript": "^5.8.0",
     "unity-types": "^6000.3.0"
   }
 }
