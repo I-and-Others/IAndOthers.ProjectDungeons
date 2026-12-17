@@ -44,10 +44,13 @@ namespace ProjectDungeons.RPG.EditorTools
                 var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
                 if (prefab == null) continue;
 
-                // Prefer AoE/blast prefabs for area keys, projectiles otherwise
+                // Prefer URP over Built-In, and AoE/blast prefabs for area keys
                 if (elementKeys.TryGetValue(key, out var existing))
                 {
-                    if (path.Contains("AOE") || path.Contains("Blast"))
+                    string existingPath = AssetDatabase.GetAssetPath(existing);
+                    bool curUrp = path.Contains("Version_URP");
+                    bool prevUrp = existingPath.Contains("Version_URP");
+                    if ((curUrp && !prevUrp) || (curUrp == prevUrp && (path.Contains("AOE") || path.Contains("Blast"))))
                         elementKeys[key] = prefab;
                 }
                 else
@@ -56,9 +59,12 @@ namespace ProjectDungeons.RPG.EditorTools
                 }
             }
 
-            // Fallbacks for elements without natural prefabs
-            EnsureFallback(elementKeys, "heal", "Assets/AssetPacks/PixPlays/ElementalAuras/WaterAura/Version_BuiltIn/WaterAura.prefab");
-            EnsureFallback(elementKeys, "explosion", "Assets/AssetPacks/PixPlays/ElementalProjectiles/Fireball/Version_BuiltIn/FireballHit/FireballHit.prefab");
+            // Fallbacks for elements without natural prefabs (100% URP)
+            EnsureFallback(elementKeys, "heal", "Assets/AssetPacks/PixPlays/ElementalAuras/WaterAura/Version_URP/WaterAura.prefab");
+            EnsureFallback(elementKeys, "explosion", "Assets/AssetPacks/PixPlays/ElementalProjectiles/Fireball/Version_URP/FireballHit/FireballHit.prefab");
+            EnsureFallback(elementKeys, "poison", "Assets/AssetPacks/PixPlays/ElementalAuras/EarthAura/Version_URP/EarthAura.prefab");
+            EnsureFallback(elementKeys, "ice", "Assets/AssetPacks/PixPlays/ElementalAOE/WaterAOE/Version_URP/WaterAoeVFX.prefab");
+            EnsureFallback(elementKeys, "shadow", "Assets/AssetPacks/PixPlays/ElementalBlastVFX/WindBlast/Version_URP/WindBlast.prefab");
 
             foreach (var kvp in elementKeys)
                 entries.Add(new VfxCatalog.Entry { key = kvp.Key, prefab = kvp.Value });
@@ -70,11 +76,13 @@ namespace ProjectDungeons.RPG.EditorTools
             allSkills.AddRange(SkillLibrary.GetClassSkills(CharacterType.Mage));
             allSkills.AddRange(SkillLibrary.GetClassSkills(CharacterType.Priest));
 
+            var defaultFallback = elementKeys.TryGetValue("explosion", out var expPrefab) ? expPrefab : null;
+
             foreach (var skill in allSkills)
             {
                 if (skill == null) continue;
                 string element = ElementKey(skill);
-                var elementPrefab = elementKeys.TryGetValue(element, out var ep) ? ep : null;
+                var elementPrefab = (elementKeys.TryGetValue(element, out var ep) ? ep : null) ?? defaultFallback;
 
                 bool isAoe = skill.aoeRadius > 0;
                 var cast = FindBest(ElementTokens(skill), new[] { "cast" });
@@ -118,6 +126,13 @@ namespace ProjectDungeons.RPG.EditorTools
                 if (name.Contains("mesh") || name.Contains("material")) continue;
                 prefabs.Add((path, name));
             }
+            // Prioritize URP prefabs over Built-In
+            prefabs.Sort((a, b) =>
+            {
+                int aScore = a.path.Contains("Version_URP") ? 0 : 1;
+                int bScore = b.path.Contains("Version_URP") ? 0 : 1;
+                return aScore.CompareTo(bScore);
+            });
         }
 
         private static void AddMarker(List<VfxCatalog.Entry> entries, string key, string nameToken)
@@ -224,6 +239,7 @@ namespace ProjectDungeons.RPG.EditorTools
                 if (!hasExtra) continue;
 
                 int score = 0;
+                if (path.Contains("Version_URP")) score += 50;
                 if (name.Contains("projectile")) score += 2;
                 if (name.Contains("cast")) score += 1;
                 if (name.Contains("aoe") || name.Contains("blast")) score += 1;

@@ -24,7 +24,8 @@ namespace ProjectDungeons.RPG.EditorTools
         private static readonly string[] RootNames =
         {
             "6000FantasyIcons",
-            "GUI_Parts"
+            "GUI_Parts",
+            "GUI_Pro_Selected"
         };
 
         /// <summary>Resolves a root folder by name: preferred locations first,

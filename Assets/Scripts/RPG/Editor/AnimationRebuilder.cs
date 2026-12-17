@@ -71,12 +71,14 @@ namespace ProjectDungeons.RPG.EditorTools
                 importer.importAnimation = true;
 
                 // The importer's default clip definitions already carry the correct
-                // per-take frame ranges — we only override the loop/root settings.
+                // per-take frame ranges — loop only idle/walk/run, never one-shots!
                 var clips = new List<ModelImporterClipAnimation>();
                 foreach (var clip in importer.clipAnimations)
                 {
-                    clip.loop = true;
-                    clip.loopPose = true;
+                    var role = Classify(clip.name);
+                    bool shouldLoop = role == AnimRole.Idle || role == AnimRole.Walk || role == AnimRole.Run;
+                    clip.loop = shouldLoop;
+                    clip.loopPose = shouldLoop;
                     clip.keepOriginalOrientation = true;
                     clip.keepOriginalPositionY = true;
                     clip.keepOriginalPositionXZ = true;
@@ -204,14 +206,31 @@ namespace ProjectDungeons.RPG.EditorTools
                 death: Pick(new[] { "death", "a" }, new[] { "death", "b" }, new[] { "death" }));
 
             AssetDatabase.SaveAssets();
+            AssetDatabase.Refresh();
             Debug.Log("[AnimRebuild] Controllers built: Melee, Ranged, Caster.");
         }
 
         private static AnimatorController BuildController(string path, AnimationClip idle, AnimationClip walk, AnimationClip run, AnimationClip attack, AnimationClip hit, AnimationClip death)
         {
-            if (File.Exists(path)) AssetDatabase.DeleteAsset(path);
+            var controller = AssetDatabase.LoadAssetAtPath<AnimatorController>(path);
+            if (controller != null)
+            {
+                for (int i = controller.layers.Length - 1; i >= 0; i--)
+                    controller.RemoveLayer(i);
+                for (int i = controller.parameters.Length - 1; i >= 0; i--)
+                    controller.RemoveParameter(i);
+                foreach (var sub in AssetDatabase.LoadAllAssetsAtPath(path))
+                {
+                    if (sub != null && sub != controller)
+                        Object.DestroyImmediate(sub, true);
+                }
+                controller.AddLayer("Base Layer");
+            }
+            else
+            {
+                controller = AnimatorController.CreateAnimatorControllerAtPath(path);
+            }
 
-            var controller = AnimatorController.CreateAnimatorControllerAtPath(path);
             controller.AddParameter("MovementSpeed", AnimatorControllerParameterType.Float);
             controller.AddParameter("Attack", AnimatorControllerParameterType.Trigger);
             controller.AddParameter("Hit", AnimatorControllerParameterType.Trigger);
@@ -251,6 +270,7 @@ namespace ProjectDungeons.RPG.EditorTools
             AddTriggerTransition(moveState, hitState, "Hit", exitTime: 0f);
             AddTriggerTransition(idleState, deathState, "Death", exitTime: 0f);
             AddTriggerTransition(moveState, deathState, "Death", exitTime: 0f);
+            AddTriggerTransition(hitState, deathState, "Death", exitTime: 0f);
             AddTriggerTransition(attackState, deathState, "Death", exitTime: 0.9f);
 
             // Attack / Hit return to idle when finished
@@ -264,6 +284,7 @@ namespace ProjectDungeons.RPG.EditorTools
             hitReturn.exitTime = 0.85f;
             hitReturn.duration = 0.1f;
 
+            EditorUtility.SetDirty(controller);
             return controller;
         }
 
@@ -298,8 +319,11 @@ namespace ProjectDungeons.RPG.EditorTools
             var bear = AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>("Assets/Prefabs/Enemy/BearStandard.controller");
 
             AssignToPrefab("Assets/Prefabs/Character/Knight.prefab", melee);   // Warrior
-            AssignToPrefab("Assets/Prefabs/Character/Archer.prefab", melee);   // Rogue (daggers)
-            AssignToPrefab("Assets/Prefabs/Character/Cleric.prefab", caster);  // Mage + Priest
+            AssignToPrefab("Assets/Prefabs/Character/Archer.prefab", melee);   // Legacy Rogue
+            AssignToPrefab("Assets/Prefabs/Character/Rogue.prefab", melee);    // Hooded Rogue
+            AssignToPrefab("Assets/Prefabs/Character/Cleric.prefab", caster);  // Mage
+            AssignToPrefab("Assets/Prefabs/Character/Mage.prefab", caster);    // Mage
+            AssignToPrefab("Assets/Prefabs/Character/Priest.prefab", caster);  // Priest
             AssignToPrefab("Assets/Prefabs/Enemy/Skeleton_Warrior.prefab", melee);
             AssignToPrefab("Assets/Prefabs/Enemy/Skeleton_Rogue.prefab", melee);
             AssignToPrefab("Assets/Prefabs/Enemy/Skeleton_Archer.prefab", ranged);
@@ -312,7 +336,11 @@ namespace ProjectDungeons.RPG.EditorTools
 
         private static void AssignToPrefab(string prefabPath, RuntimeAnimatorController controller)
         {
-            if (!File.Exists(prefabPath)) return;
+            if (!File.Exists(prefabPath) || controller == null)
+            {
+                Debug.LogWarning($"[AnimRebuild] Skipping AssignToPrefab({prefabPath}): controller={controller != null}");
+                return;
+            }
 
             var contents = PrefabUtility.LoadPrefabContents(prefabPath);
             try
@@ -324,12 +352,15 @@ namespace ProjectDungeons.RPG.EditorTools
                     return;
                 }
                 animator.runtimeAnimatorController = controller;
+                EditorUtility.SetDirty(animator);
+                EditorUtility.SetDirty(contents);
                 PrefabUtility.SaveAsPrefabAsset(contents, prefabPath);
             }
             finally
             {
                 PrefabUtility.UnloadPrefabContents(contents);
             }
+            AssetDatabase.ImportAsset(prefabPath, ImportAssetOptions.ForceUpdate);
         }
 
         #endregion

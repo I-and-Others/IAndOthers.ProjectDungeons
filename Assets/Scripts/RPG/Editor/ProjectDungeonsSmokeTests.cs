@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using OneJS;
 using ProjectDungeons.RPG;
 using ProjectDungeons.Town;
 using UnityEditor;
@@ -33,6 +34,7 @@ namespace ProjectDungeons.RPG.EditorTools
             VerifyTown();
             VerifyVfxCatalog();
             VerifyAnimations();
+            VisualPolishSetup.ApplyAll();
         }
 
         /// <summary>Validates the rebuilt animation controllers + prefab assignments.</summary>
@@ -84,12 +86,14 @@ namespace ProjectDungeons.RPG.EditorTools
             // Prefab -> controller assignments
             var expected = new (string prefab, string controller)[]
             {
-                ("Assets/Prefabs/Character/Knight.prefab", "MeleeAnimator.controller"),
-                ("Assets/Prefabs/Character/Archer.prefab", "MeleeAnimator.controller"),
-                ("Assets/Prefabs/Character/Cleric.prefab", "CasterAnimator.controller"),
-                ("Assets/Prefabs/Enemy/Skeleton_Warrior.prefab", "MeleeAnimator.controller"),
-                ("Assets/Prefabs/Enemy/Skeleton_Archer.prefab", "RangedAnimator.controller"),
-                ("Assets/Prefabs/Enemy/Skeleton_Mage.prefab", "CasterAnimator.controller"),
+                ("Assets/Prefabs/Character/Knight.prefab", "MeleeAnimator"),
+                ("Assets/Prefabs/Character/Archer.prefab", "MeleeAnimator"),
+                ("Assets/Prefabs/Character/Rogue.prefab", "MeleeAnimator"),
+                ("Assets/Prefabs/Character/Cleric.prefab", "CasterAnimator"),
+                ("Assets/Prefabs/Character/Priest.prefab", "CasterAnimator"),
+                ("Assets/Prefabs/Enemy/Skeleton_Warrior.prefab", "MeleeAnimator"),
+                ("Assets/Prefabs/Enemy/Skeleton_Archer.prefab", "RangedAnimator"),
+                ("Assets/Prefabs/Enemy/Skeleton_Mage.prefab", "CasterAnimator"),
             };
             foreach (var (prefabPath, controllerName) in expected)
             {
@@ -139,7 +143,7 @@ namespace ProjectDungeons.RPG.EditorTools
             if (System.IO.File.Exists($"{appDir}/app.js.txt"))
             {
                 string bundle = System.IO.File.ReadAllText($"{appDir}/app.js.txt");
-                Check(bundle.Contains("WELCOME TO THE TOWN"), "Town bundle does not contain the town UI");
+                Check(bundle.Contains("HEX HEROES"), "Town bundle does not contain the town UI");
                 Check(bundle.Contains("TownBridge"), "Town bundle does not reference TownBridge");
             }
 
@@ -169,7 +173,7 @@ namespace ProjectDungeons.RPG.EditorTools
             if (System.IO.File.Exists($"{appDir}/app.js.txt"))
             {
                 string bundle = System.IO.File.ReadAllText($"{appDir}/app.js.txt");
-                Check(bundle.Contains("Press Play to start the battle"), "Bundle does not contain the battle HUD");
+                Check(bundle.Contains("Hex Heroes: Tactical Combat"), "Bundle does not contain the battle HUD");
                 Check(bundle.Contains("UIBridge"), "Bundle does not reference the UIBridge");
             }
 
@@ -197,7 +201,7 @@ namespace ProjectDungeons.RPG.EditorTools
                 foreach (var type in new[] { CharacterType.Warrior, CharacterType.Rogue, CharacterType.Mage, CharacterType.Priest })
                     allSkills.AddRange(SkillLibrary.GetClassSkills(type));
 
-                Check(allSkills.Count == 24, $"Expected 24 skills, got {allSkills.Count}");
+                Check(allSkills.Count == 26, $"Expected 26 skills, got {allSkills.Count}");
                 foreach (var skill in allSkills)
                 {
                     Check(catalog.Get($"skill.{skill.skillId}.cast") != null, $"skill.{skill.skillId}.cast missing");
@@ -334,6 +338,43 @@ namespace ProjectDungeons.RPG.EditorTools
             UnityEngine.Object.DestroyImmediate(generator.gameObject);
             HexGrid.Clear();
 
+            // --- WFC layout, High Ground, Chain Reaction, SkillTree ---
+            var wfcLayout = HexWfcSolver.Generate(8, 197221);
+            Check(wfcLayout.Count == 217, $"WFC radius 8 should emit 217 hexes, got {wfcLayout.Count}");
+
+            var oilA = MakeCell(0, 0);
+            var oilB = MakeCell(1, 0);
+            var oilC = MakeCell(2, 0);
+            HexGrid.Register(oilA);
+            HexGrid.Register(oilB);
+            HexGrid.Register(oilC);
+            oilA.SetSurface(SurfaceType.Oil);
+            oilB.SetSurface(SurfaceType.Oil);
+            oilC.SetSurface(SurfaceType.Oil);
+            var fireSpell = SkillLibrary.Find("mag_fireball");
+            CombatSystem.ExecuteSkill(mage, oilA, fireSpell);
+            Check(oilA.surface == SurfaceType.Fire && oilB.surface == SurfaceType.Fire && oilC.surface == SurfaceType.Fire,
+                "Fireball on connected Oil must chain-ignite all connected Oil hexes to Fire");
+            UnityEngine.Object.DestroyImmediate(oilA.gameObject);
+            UnityEngine.Object.DestroyImmediate(oilB.gameObject);
+            UnityEngine.Object.DestroyImmediate(oilC.gameObject);
+            HexGrid.Clear();
+
+            var archer = MakeCharacter(100, 0, 0);
+            var highTile = MakeCell(0, 0); highTile.elevation = 2;
+            var lowTile = MakeCell(2, 0); lowTile.elevation = 0;
+            archer.CurrentTile = highTile;
+            var targetLow = MakeEnemy(100, 0, 0);
+            targetLow.CurrentTile = lowTile;
+            float highMult = CombatSystem.GetElevationMultiplier(archer, targetLow, SkillLibrary.Find("rog_throwing_knife"));
+            Check(Mathf.Approximately(highMult, 1.3f), $"Expected +30% High Ground multiplier (1.3f) from E2->E0, got {highMult}");
+            UnityEngine.Object.DestroyImmediate(highTile.gameObject);
+            UnityEngine.Object.DestroyImmediate(lowTile.gameObject);
+            HexGrid.Clear();
+
+            var warTree = SkillTreeLibrary.GetTree(CharacterType.Warrior);
+            Check(warTree.Count >= 7, $"Warrior SkillTree should have >= 7 nodes, got {warTree.Count}");
+
             Debug.Log("[SmokeTests] Combat OK");
         }
 
@@ -385,7 +426,7 @@ namespace ProjectDungeons.RPG.EditorTools
             foreach (CharacterType type in new[] { CharacterType.Rogue, CharacterType.Mage, CharacterType.Priest, CharacterType.Warrior })
                 foreach (var skill in SkillLibrary.GetClassSkills(type))
                     allSkillIds.Add(skill.skillId);
-            Check(allSkillIds.Count == 24, $"Expected 24 skill assets, got {allSkillIds.Count} skill ids");
+            Check(allSkillIds.Count == 26, $"Expected 26 skill assets, got {allSkillIds.Count} skill ids");
             foreach (var id in allSkillIds)
             {
                 var asset = UnityEditor.AssetDatabase.LoadAssetAtPath<SkillDefinition>($"Assets/ScriptableObjects/Skills/{id}.asset");

@@ -13,162 +13,180 @@ MonoBehaviour:
   m_Name: VfxCatalog
   m_EditorClassIdentifier: Assembly-CSharp::ProjectDungeons.RPG.VfxCatalog
   entries:
-  - key: earth
-    prefab: {fileID: 7907260701345176331, guid: d901313d00610f14981ccc932d3d95f7, type: 3}
-  - key: fire
-    prefab: {fileID: 5971203435228136222, guid: 3223bec477ea3f44eb28a6c62236e3da, type: 3}
-  - key: water
-    prefab: {fileID: 6426699771996326788, guid: e9e2c43baa7907e4cabcde0e77e62fa2, type: 3}
   - key: air
-    prefab: {fileID: 3398366222349601506, guid: 3af328b9a7e29044bade7641dd722166, type: 3}
+    prefab: {fileID: 4060967071236614201, guid: c91958420bcc8d647ae19c0e7caeafa6, type: 3}
+  - key: earth
+    prefab: {fileID: 8719263370430895187, guid: c7ebe9341e13e2e448481a1a5b7a89bf, type: 3}
+  - key: fire
+    prefab: {fileID: 2427901435903505602, guid: 971aa18e6a15c0d48bf889c9d9df4fce, type: 3}
+  - key: water
+    prefab: {fileID: 96566848741554304, guid: 12bfc3638c321cb498765554bb7194eb, type: 3}
   - key: heal
-    prefab: {fileID: 2987979887945417987, guid: 30311f0e7d5b3e04f9d1d9b728e6642c, type: 3}
+    prefab: {fileID: 2987979887945417987, guid: 0d5d2dbb8507e864da63c9983d56c9df, type: 3}
   - key: explosion
-    prefab: {fileID: 4830294202082529915, guid: 04e8b0b6ae02ffb419cc12f41626e4e5, type: 3}
+    prefab: {fileID: 3911334593277181048, guid: 252e45bbff96e814b8cc8641fe650525, type: 3}
+  - key: poison
+    prefab: {fileID: 6530448752386012335, guid: 70cf5e20a31bb114192f0654eb83960c, type: 3}
+  - key: ice
+    prefab: {fileID: 96566848741554304, guid: 12bfc3638c321cb498765554bb7194eb, type: 3}
+  - key: shadow
+    prefab: {fileID: 3398366222349601506, guid: 8a96702a3dfb5af449dca32388593992, type: 3}
   - key: skill.war_power_strike.cast
-    prefab: {fileID: 4830294202082529915, guid: 04e8b0b6ae02ffb419cc12f41626e4e5, type: 3}
+    prefab: {fileID: 3911334593277181048, guid: 252e45bbff96e814b8cc8641fe650525, type: 3}
   - key: skill.war_power_strike.projectile
-    prefab: {fileID: 4830294202082529915, guid: 04e8b0b6ae02ffb419cc12f41626e4e5, type: 3}
+    prefab: {fileID: 3911334593277181048, guid: 252e45bbff96e814b8cc8641fe650525, type: 3}
   - key: skill.war_power_strike.hit
-    prefab: {fileID: 4830294202082529915, guid: 04e8b0b6ae02ffb419cc12f41626e4e5, type: 3}
+    prefab: {fileID: 3911334593277181048, guid: 252e45bbff96e814b8cc8641fe650525, type: 3}
   - key: skill.war_cleave.cast
-    prefab: {fileID: 4830294202082529915, guid: 04e8b0b6ae02ffb419cc12f41626e4e5, type: 3}
+    prefab: {fileID: 3911334593277181048, guid: 252e45bbff96e814b8cc8641fe650525, type: 3}
   - key: skill.war_cleave.projectile
     prefab: {fileID: 0}
   - key: skill.war_cleave.hit
-    prefab: {fileID: 4830294202082529915, guid: 04e8b0b6ae02ffb419cc12f41626e4e5, type: 3}
+    prefab: {fileID: 3911334593277181048, guid: 252e45bbff96e814b8cc8641fe650525, type: 3}
   - key: skill.war_shield_bash.cast
-    prefab: {fileID: 4830294202082529915, guid: 04e8b0b6ae02ffb419cc12f41626e4e5, type: 3}
+    prefab: {fileID: 3911334593277181048, guid: 252e45bbff96e814b8cc8641fe650525, type: 3}
   - key: skill.war_shield_bash.projectile
-    prefab: {fileID: 4830294202082529915, guid: 04e8b0b6ae02ffb419cc12f41626e4e5, type: 3}
+    prefab: {fileID: 3911334593277181048, guid: 252e45bbff96e814b8cc8641fe650525, type: 3}
   - key: skill.war_shield_bash.hit
-    prefab: {fileID: 4830294202082529915, guid: 04e8b0b6ae02ffb419cc12f41626e4e5, type: 3}
+    prefab: {fileID: 3911334593277181048, guid: 252e45bbff96e814b8cc8641fe650525, type: 3}
   - key: skill.war_whirlwind.cast
-    prefab: {fileID: 4830294202082529915, guid: 04e8b0b6ae02ffb419cc12f41626e4e5, type: 3}
+    prefab: {fileID: 3911334593277181048, guid: 252e45bbff96e814b8cc8641fe650525, type: 3}
   - key: skill.war_whirlwind.projectile
     prefab: {fileID: 0}
   - key: skill.war_whirlwind.hit
-    prefab: {fileID: 4830294202082529915, guid: 04e8b0b6ae02ffb419cc12f41626e4e5, type: 3}
+    prefab: {fileID: 3911334593277181048, guid: 252e45bbff96e814b8cc8641fe650525, type: 3}
   - key: skill.war_execute.cast
-    prefab: {fileID: 4830294202082529915, guid: 04e8b0b6ae02ffb419cc12f41626e4e5, type: 3}
+    prefab: {fileID: 3911334593277181048, guid: 252e45bbff96e814b8cc8641fe650525, type: 3}
   - key: skill.war_execute.projectile
-    prefab: {fileID: 4830294202082529915, guid: 04e8b0b6ae02ffb419cc12f41626e4e5, type: 3}
+    prefab: {fileID: 3911334593277181048, guid: 252e45bbff96e814b8cc8641fe650525, type: 3}
   - key: skill.war_execute.hit
-    prefab: {fileID: 4830294202082529915, guid: 04e8b0b6ae02ffb419cc12f41626e4e5, type: 3}
+    prefab: {fileID: 3911334593277181048, guid: 252e45bbff96e814b8cc8641fe650525, type: 3}
   - key: skill.war_rend.cast
-    prefab: {fileID: 4830294202082529915, guid: 04e8b0b6ae02ffb419cc12f41626e4e5, type: 3}
+    prefab: {fileID: 3911334593277181048, guid: 252e45bbff96e814b8cc8641fe650525, type: 3}
   - key: skill.war_rend.projectile
-    prefab: {fileID: 4830294202082529915, guid: 04e8b0b6ae02ffb419cc12f41626e4e5, type: 3}
+    prefab: {fileID: 3911334593277181048, guid: 252e45bbff96e814b8cc8641fe650525, type: 3}
   - key: skill.war_rend.hit
-    prefab: {fileID: 4830294202082529915, guid: 04e8b0b6ae02ffb419cc12f41626e4e5, type: 3}
+    prefab: {fileID: 3911334593277181048, guid: 252e45bbff96e814b8cc8641fe650525, type: 3}
   - key: skill.rog_throwing_knife.cast
-    prefab: {fileID: 4830294202082529915, guid: 04e8b0b6ae02ffb419cc12f41626e4e5, type: 3}
+    prefab: {fileID: 3911334593277181048, guid: 252e45bbff96e814b8cc8641fe650525, type: 3}
   - key: skill.rog_throwing_knife.projectile
-    prefab: {fileID: 4830294202082529915, guid: 04e8b0b6ae02ffb419cc12f41626e4e5, type: 3}
+    prefab: {fileID: 3911334593277181048, guid: 252e45bbff96e814b8cc8641fe650525, type: 3}
   - key: skill.rog_throwing_knife.hit
-    prefab: {fileID: 4830294202082529915, guid: 04e8b0b6ae02ffb419cc12f41626e4e5, type: 3}
+    prefab: {fileID: 3911334593277181048, guid: 252e45bbff96e814b8cc8641fe650525, type: 3}
   - key: skill.rog_flurry.cast
-    prefab: {fileID: 4830294202082529915, guid: 04e8b0b6ae02ffb419cc12f41626e4e5, type: 3}
+    prefab: {fileID: 3911334593277181048, guid: 252e45bbff96e814b8cc8641fe650525, type: 3}
   - key: skill.rog_flurry.projectile
-    prefab: {fileID: 4830294202082529915, guid: 04e8b0b6ae02ffb419cc12f41626e4e5, type: 3}
+    prefab: {fileID: 3911334593277181048, guid: 252e45bbff96e814b8cc8641fe650525, type: 3}
   - key: skill.rog_flurry.hit
-    prefab: {fileID: 4830294202082529915, guid: 04e8b0b6ae02ffb419cc12f41626e4e5, type: 3}
+    prefab: {fileID: 3911334593277181048, guid: 252e45bbff96e814b8cc8641fe650525, type: 3}
   - key: skill.rog_poison_blade.cast
-    prefab: {fileID: 0}
+    prefab: {fileID: 6530448752386012335, guid: 70cf5e20a31bb114192f0654eb83960c, type: 3}
   - key: skill.rog_poison_blade.projectile
-    prefab: {fileID: 0}
+    prefab: {fileID: 6530448752386012335, guid: 70cf5e20a31bb114192f0654eb83960c, type: 3}
   - key: skill.rog_poison_blade.hit
+    prefab: {fileID: 6530448752386012335, guid: 70cf5e20a31bb114192f0654eb83960c, type: 3}
+  - key: skill.rog_venom_mist.cast
+    prefab: {fileID: 6530448752386012335, guid: 70cf5e20a31bb114192f0654eb83960c, type: 3}
+  - key: skill.rog_venom_mist.projectile
     prefab: {fileID: 0}
+  - key: skill.rog_venom_mist.hit
+    prefab: {fileID: 6530448752386012335, guid: 70cf5e20a31bb114192f0654eb83960c, type: 3}
   - key: skill.rog_backstab.cast
-    prefab: {fileID: 4830294202082529915, guid: 04e8b0b6ae02ffb419cc12f41626e4e5, type: 3}
+    prefab: {fileID: 3911334593277181048, guid: 252e45bbff96e814b8cc8641fe650525, type: 3}
   - key: skill.rog_backstab.projectile
-    prefab: {fileID: 4830294202082529915, guid: 04e8b0b6ae02ffb419cc12f41626e4e5, type: 3}
+    prefab: {fileID: 3911334593277181048, guid: 252e45bbff96e814b8cc8641fe650525, type: 3}
   - key: skill.rog_backstab.hit
-    prefab: {fileID: 4830294202082529915, guid: 04e8b0b6ae02ffb419cc12f41626e4e5, type: 3}
+    prefab: {fileID: 3911334593277181048, guid: 252e45bbff96e814b8cc8641fe650525, type: 3}
   - key: skill.rog_rupture.cast
-    prefab: {fileID: 4830294202082529915, guid: 04e8b0b6ae02ffb419cc12f41626e4e5, type: 3}
+    prefab: {fileID: 3911334593277181048, guid: 252e45bbff96e814b8cc8641fe650525, type: 3}
   - key: skill.rog_rupture.projectile
-    prefab: {fileID: 4830294202082529915, guid: 04e8b0b6ae02ffb419cc12f41626e4e5, type: 3}
+    prefab: {fileID: 3911334593277181048, guid: 252e45bbff96e814b8cc8641fe650525, type: 3}
   - key: skill.rog_rupture.hit
-    prefab: {fileID: 4830294202082529915, guid: 04e8b0b6ae02ffb419cc12f41626e4e5, type: 3}
+    prefab: {fileID: 3911334593277181048, guid: 252e45bbff96e814b8cc8641fe650525, type: 3}
   - key: skill.rog_cripple.cast
-    prefab: {fileID: 4830294202082529915, guid: 04e8b0b6ae02ffb419cc12f41626e4e5, type: 3}
+    prefab: {fileID: 3911334593277181048, guid: 252e45bbff96e814b8cc8641fe650525, type: 3}
   - key: skill.rog_cripple.projectile
-    prefab: {fileID: 4830294202082529915, guid: 04e8b0b6ae02ffb419cc12f41626e4e5, type: 3}
+    prefab: {fileID: 3911334593277181048, guid: 252e45bbff96e814b8cc8641fe650525, type: 3}
   - key: skill.rog_cripple.hit
-    prefab: {fileID: 4830294202082529915, guid: 04e8b0b6ae02ffb419cc12f41626e4e5, type: 3}
+    prefab: {fileID: 3911334593277181048, guid: 252e45bbff96e814b8cc8641fe650525, type: 3}
   - key: skill.mag_fireball.cast
-    prefab: {fileID: 8700258344733543052, guid: a1f8d8aa14428af42809cddeac1f6381, type: 3}
+    prefab: {fileID: 8184599392683462342, guid: 819d56d561992c744896fe3e31c3a13c, type: 3}
   - key: skill.mag_fireball.projectile
     prefab: {fileID: 0}
   - key: skill.mag_fireball.hit
-    prefab: {fileID: 2427901435903505602, guid: 8a915dbbc4b23bf4f931629039cfbf6f, type: 3}
+    prefab: {fileID: 2427901435903505602, guid: 971aa18e6a15c0d48bf889c9d9df4fce, type: 3}
   - key: skill.mag_water_bolt.cast
-    prefab: {fileID: 1451516067890809240, guid: 8b3dca98eef6a98428c6829438d8495e, type: 3}
+    prefab: {fileID: 4502638822424847773, guid: ad717f34f0f4f6a4bbe56d2f8f4bfdf8, type: 3}
   - key: skill.mag_water_bolt.projectile
-    prefab: {fileID: 8033368338064425645, guid: 1ef88370c527c5947961298e6f579c72, type: 3}
+    prefab: {fileID: 2548779769269718283, guid: 4c0502167a8ff8b4fa96aca7213cf59b, type: 3}
   - key: skill.mag_water_bolt.hit
-    prefab: {fileID: 6426699771996326788, guid: e9e2c43baa7907e4cabcde0e77e62fa2, type: 3}
+    prefab: {fileID: 96566848741554304, guid: 12bfc3638c321cb498765554bb7194eb, type: 3}
   - key: skill.mag_lightning_bolt.cast
-    prefab: {fileID: 432350906011875738, guid: 6b9e9392ea32bab40baef03bfb83c757, type: 3}
+    prefab: {fileID: 4516154863890805629, guid: 20500c467e5bd38409ade86cab21b4de, type: 3}
   - key: skill.mag_lightning_bolt.projectile
-    prefab: {fileID: 6354686006975832417, guid: 8ba61049d6d48464d81e1c7030773377, type: 3}
+    prefab: {fileID: 315027223739610927, guid: afd9423e0344bc34ebfac6de045f83b4, type: 3}
   - key: skill.mag_lightning_bolt.hit
-    prefab: {fileID: 3398366222349601506, guid: 3af328b9a7e29044bade7641dd722166, type: 3}
+    prefab: {fileID: 4060967071236614201, guid: c91958420bcc8d647ae19c0e7caeafa6, type: 3}
+  - key: skill.mag_oil_flask.cast
+    prefab: {fileID: 1859788161857157337, guid: 8c4a61e68fcbe594bb98a889a5e2f1de, type: 3}
+  - key: skill.mag_oil_flask.projectile
+    prefab: {fileID: 2748903383225329118, guid: 1b20ddc6768dbba409e3f2a891c43ef2, type: 3}
+  - key: skill.mag_oil_flask.hit
+    prefab: {fileID: 8719263370430895187, guid: c7ebe9341e13e2e448481a1a5b7a89bf, type: 3}
   - key: skill.mag_flame_touch.cast
-    prefab: {fileID: 8700258344733543052, guid: a1f8d8aa14428af42809cddeac1f6381, type: 3}
+    prefab: {fileID: 8184599392683462342, guid: 819d56d561992c744896fe3e31c3a13c, type: 3}
   - key: skill.mag_flame_touch.projectile
-    prefab: {fileID: 5971203435228136222, guid: 3223bec477ea3f44eb28a6c62236e3da, type: 3}
+    prefab: {fileID: 2427901435903505602, guid: 971aa18e6a15c0d48bf889c9d9df4fce, type: 3}
   - key: skill.mag_flame_touch.hit
-    prefab: {fileID: 5971203435228136222, guid: 3223bec477ea3f44eb28a6c62236e3da, type: 3}
+    prefab: {fileID: 2427901435903505602, guid: 971aa18e6a15c0d48bf889c9d9df4fce, type: 3}
   - key: skill.mag_blizzard.cast
-    prefab: {fileID: 1451516067890809240, guid: 8b3dca98eef6a98428c6829438d8495e, type: 3}
+    prefab: {fileID: 4502638822424847773, guid: ad717f34f0f4f6a4bbe56d2f8f4bfdf8, type: 3}
   - key: skill.mag_blizzard.projectile
-    prefab: {fileID: 8033368338064425645, guid: 1ef88370c527c5947961298e6f579c72, type: 3}
+    prefab: {fileID: 2548779769269718283, guid: 4c0502167a8ff8b4fa96aca7213cf59b, type: 3}
   - key: skill.mag_blizzard.hit
-    prefab: {fileID: 96566848741554304, guid: 743d81eb82b906a46a44ee2e8c3f4eaf, type: 3}
+    prefab: {fileID: 96566848741554304, guid: 12bfc3638c321cb498765554bb7194eb, type: 3}
   - key: skill.mag_shock.cast
-    prefab: {fileID: 432350906011875738, guid: 6b9e9392ea32bab40baef03bfb83c757, type: 3}
+    prefab: {fileID: 4516154863890805629, guid: 20500c467e5bd38409ade86cab21b4de, type: 3}
   - key: skill.mag_shock.projectile
-    prefab: {fileID: 6354686006975832417, guid: 8ba61049d6d48464d81e1c7030773377, type: 3}
+    prefab: {fileID: 315027223739610927, guid: afd9423e0344bc34ebfac6de045f83b4, type: 3}
   - key: skill.mag_shock.hit
-    prefab: {fileID: 3398366222349601506, guid: 3af328b9a7e29044bade7641dd722166, type: 3}
+    prefab: {fileID: 4060967071236614201, guid: c91958420bcc8d647ae19c0e7caeafa6, type: 3}
   - key: skill.pri_heal.cast
-    prefab: {fileID: 2987979887945417987, guid: 30311f0e7d5b3e04f9d1d9b728e6642c, type: 3}
+    prefab: {fileID: 2987979887945417987, guid: 0d5d2dbb8507e864da63c9983d56c9df, type: 3}
   - key: skill.pri_heal.projectile
-    prefab: {fileID: 2987979887945417987, guid: 30311f0e7d5b3e04f9d1d9b728e6642c, type: 3}
+    prefab: {fileID: 2987979887945417987, guid: 0d5d2dbb8507e864da63c9983d56c9df, type: 3}
   - key: skill.pri_heal.hit
-    prefab: {fileID: 2987979887945417987, guid: 30311f0e7d5b3e04f9d1d9b728e6642c, type: 3}
+    prefab: {fileID: 2987979887945417987, guid: 0d5d2dbb8507e864da63c9983d56c9df, type: 3}
   - key: skill.pri_smite.cast
-    prefab: {fileID: 2987979887945417987, guid: 30311f0e7d5b3e04f9d1d9b728e6642c, type: 3}
+    prefab: {fileID: 2987979887945417987, guid: 0d5d2dbb8507e864da63c9983d56c9df, type: 3}
   - key: skill.pri_smite.projectile
-    prefab: {fileID: 2987979887945417987, guid: 30311f0e7d5b3e04f9d1d9b728e6642c, type: 3}
+    prefab: {fileID: 2987979887945417987, guid: 0d5d2dbb8507e864da63c9983d56c9df, type: 3}
   - key: skill.pri_smite.hit
-    prefab: {fileID: 2987979887945417987, guid: 30311f0e7d5b3e04f9d1d9b728e6642c, type: 3}
+    prefab: {fileID: 2987979887945417987, guid: 0d5d2dbb8507e864da63c9983d56c9df, type: 3}
   - key: skill.pri_cleanse.cast
-    prefab: {fileID: 2987979887945417987, guid: 30311f0e7d5b3e04f9d1d9b728e6642c, type: 3}
+    prefab: {fileID: 2987979887945417987, guid: 0d5d2dbb8507e864da63c9983d56c9df, type: 3}
   - key: skill.pri_cleanse.projectile
-    prefab: {fileID: 2987979887945417987, guid: 30311f0e7d5b3e04f9d1d9b728e6642c, type: 3}
+    prefab: {fileID: 2987979887945417987, guid: 0d5d2dbb8507e864da63c9983d56c9df, type: 3}
   - key: skill.pri_cleanse.hit
-    prefab: {fileID: 2987979887945417987, guid: 30311f0e7d5b3e04f9d1d9b728e6642c, type: 3}
+    prefab: {fileID: 2987979887945417987, guid: 0d5d2dbb8507e864da63c9983d56c9df, type: 3}
   - key: skill.pri_holy_light.cast
-    prefab: {fileID: 2987979887945417987, guid: 30311f0e7d5b3e04f9d1d9b728e6642c, type: 3}
+    prefab: {fileID: 2987979887945417987, guid: 0d5d2dbb8507e864da63c9983d56c9df, type: 3}
   - key: skill.pri_holy_light.projectile
     prefab: {fileID: 0}
   - key: skill.pri_holy_light.hit
-    prefab: {fileID: 2987979887945417987, guid: 30311f0e7d5b3e04f9d1d9b728e6642c, type: 3}
+    prefab: {fileID: 2987979887945417987, guid: 0d5d2dbb8507e864da63c9983d56c9df, type: 3}
   - key: skill.pri_condemn.cast
-    prefab: {fileID: 2987979887945417987, guid: 30311f0e7d5b3e04f9d1d9b728e6642c, type: 3}
+    prefab: {fileID: 2987979887945417987, guid: 0d5d2dbb8507e864da63c9983d56c9df, type: 3}
   - key: skill.pri_condemn.projectile
-    prefab: {fileID: 2987979887945417987, guid: 30311f0e7d5b3e04f9d1d9b728e6642c, type: 3}
+    prefab: {fileID: 2987979887945417987, guid: 0d5d2dbb8507e864da63c9983d56c9df, type: 3}
   - key: skill.pri_condemn.hit
-    prefab: {fileID: 2987979887945417987, guid: 30311f0e7d5b3e04f9d1d9b728e6642c, type: 3}
+    prefab: {fileID: 2987979887945417987, guid: 0d5d2dbb8507e864da63c9983d56c9df, type: 3}
   - key: skill.pri_banish.cast
-    prefab: {fileID: 2987979887945417987, guid: 30311f0e7d5b3e04f9d1d9b728e6642c, type: 3}
+    prefab: {fileID: 2987979887945417987, guid: 0d5d2dbb8507e864da63c9983d56c9df, type: 3}
   - key: skill.pri_banish.projectile
-    prefab: {fileID: 2987979887945417987, guid: 30311f0e7d5b3e04f9d1d9b728e6642c, type: 3}
+    prefab: {fileID: 2987979887945417987, guid: 0d5d2dbb8507e864da63c9983d56c9df, type: 3}
   - key: skill.pri_banish.hit
-    prefab: {fileID: 2987979887945417987, guid: 30311f0e7d5b3e04f9d1d9b728e6642c, type: 3}
+    prefab: {fileID: 2987979887945417987, guid: 0d5d2dbb8507e864da63c9983d56c9df, type: 3}
   - key: marker.move
     prefab: {fileID: 1370640339480484, guid: a1b9488b1b1338d4585b154f4b86703e, type: 3}
   - key: marker.attack

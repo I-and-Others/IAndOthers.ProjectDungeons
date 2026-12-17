@@ -63,6 +63,8 @@ namespace ProjectDungeons.RPG.EditorTools
             Debug.Log("[Setup] Auto-assigning icons...");
             IconCatalogBuilder.AutoAssignIcons();
 
+            CreateTownScene();
+
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
             Debug.Log($"[Setup] Done. Skills: {skills.Count}, Items: {items.Count}, Characters: {characters.Count}");
@@ -127,6 +129,8 @@ namespace ProjectDungeons.RPG.EditorTools
             if (skills == null) skills = new Dictionary<string, SkillDefinition>();
             if (items == null) items = new Dictionary<string, ItemDefinition>();
 
+            EnsureHeroVariantPrefabs();
+
             result[CharacterType.Warrior] = CreateCharacter(
                 "Warrior", CharacterType.Warrior, skills, items,
                 strength: 12, finesse: 8, intelligence: 8, constitution: 12, memory: 8, wits: 8,
@@ -135,7 +139,7 @@ namespace ProjectDungeons.RPG.EditorTools
             result[CharacterType.Rogue] = CreateCharacter(
                 "Rogue", CharacterType.Rogue, skills, items,
                 strength: 8, finesse: 14, intelligence: 8, constitution: 10, memory: 8, wits: 10,
-                prefabName: "Archer");
+                prefabName: "Rogue");
 
             result[CharacterType.Mage] = CreateCharacter(
                 "Mage", CharacterType.Mage, skills, items,
@@ -145,7 +149,7 @@ namespace ProjectDungeons.RPG.EditorTools
             result[CharacterType.Priest] = CreateCharacter(
                 "Priest", CharacterType.Priest, skills, items,
                 strength: 8, finesse: 8, intelligence: 12, constitution: 10, memory: 10, wits: 10,
-                prefabName: "Cleric");
+                prefabName: "Priest");
 
             return result;
         }
@@ -218,6 +222,67 @@ namespace ProjectDungeons.RPG.EditorTools
             }
             Debug.LogWarning($"[Setup] Prefab '{name}' not found in Assets/Prefabs/Character; character will have no model.");
             return null;
+        }
+
+        /// <summary>
+        /// Ensures Rogue.prefab and Priest.prefab exist as visually distinct prefabs
+        /// (Rogue from Archer/Rogue base, Priest from Cleric without Wizard Hat + gold-ivory robes).
+        /// </summary>
+        private static void EnsureHeroVariantPrefabs()
+        {
+            const string archerPath = "Assets/Prefabs/Character/Archer.prefab";
+            const string roguePath = "Assets/Prefabs/Character/Rogue.prefab";
+            const string clericPath = "Assets/Prefabs/Character/Cleric.prefab";
+            const string priestPath = "Assets/Prefabs/Character/Priest.prefab";
+
+            if (File.Exists(archerPath) && !File.Exists(roguePath))
+            {
+                AssetDatabase.CopyAsset(archerPath, roguePath);
+            }
+
+            if (File.Exists(clericPath))
+            {
+                if (!File.Exists(priestPath))
+                    AssetDatabase.CopyAsset(clericPath, priestPath);
+
+                // Customize Priest silhouette: hide Mage_Hat, show open Spellbook, tint robes gold-ivory
+                EnsureFolder("Assets/Materials/Characters");
+                const string priestMatPath = "Assets/Materials/Characters/PriestRobes_URP.mat";
+                var priestMat = AssetDatabase.LoadAssetAtPath<Material>(priestMatPath);
+                if (priestMat == null)
+                {
+                    var tex = AssetDatabase.LoadAssetAtPath<Texture2D>(
+                        "Assets/AssetPacks/KayKit_Adventurers_1.0_FREE/Textures/mage_texture.png");
+                    var shader = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
+                    priestMat = new Material(shader)
+                    {
+                        color = new Color(1.0f, 0.93f, 0.72f),
+                    };
+                    if (tex != null) priestMat.mainTexture = tex;
+                    AssetDatabase.CreateAsset(priestMat, priestMatPath);
+                }
+
+                var root = PrefabUtility.LoadPrefabContents(priestPath);
+                try
+                {
+                    foreach (var t in root.GetComponentsInChildren<Transform>(true))
+                    {
+                        if (t.name == "Mage_Hat") t.gameObject.SetActive(false);
+                        else if (t.name == "Spellbook_open") t.gameObject.SetActive(true);
+                        else if (t.name == "1H_Wand") t.gameObject.SetActive(false);
+                        else if (t.name == "2H_Staff") t.gameObject.SetActive(true);
+                    }
+                    foreach (var r in root.GetComponentsInChildren<Renderer>(true))
+                    {
+                        r.sharedMaterial = priestMat;
+                    }
+                    PrefabUtility.SaveAsPrefabAsset(root, priestPath);
+                }
+                finally
+                {
+                    PrefabUtility.UnloadPrefabContents(root);
+                }
+            }
         }
 
         #endregion
@@ -330,29 +395,31 @@ namespace ProjectDungeons.RPG.EditorTools
         /// </summary>
         public static void CreateTownScene()
         {
-            if (!File.Exists(ProjectDungeonsOneJSSetup.TownScenePath))
+            var scene = File.Exists(ProjectDungeonsOneJSSetup.TownScenePath)
+                ? EditorSceneManager.OpenScene(ProjectDungeonsOneJSSetup.TownScenePath, OpenSceneMode.Single)
+                : EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects, NewSceneMode.Single);
+
+            BuildTownEnvironment();
+
+            var townManager = Object.FindAnyObjectByType<TownManager>();
+            if (townManager == null)
             {
-                var scene = EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects, NewSceneMode.Single);
-
-                BuildGround();
-                BuildBuildingMarker("Market", new Vector3(-8, 0, 8), new Color(0.95f, 0.75f, 0.2f), "building.02.blacksmith.nobg");
-                BuildBuildingMarker("Inn", new Vector3(8, 0, 8), new Color(0.3f, 0.85f, 0.7f), "building.01.temple.nobg");
-                BuildBuildingMarker("Camp", new Vector3(-8, 0, -8), new Color(0.35f, 0.6f, 0.95f), "barracks.01");
-                BuildBuildingMarker("Journey Gate", new Vector3(8, 0, -8), new Color(0.95f, 0.4f, 0.3f), "building.06.house.nobg");
-
                 var managerGO = new GameObject("TownManager");
-                var manager = managerGO.AddComponent<TownManager>();
-                manager.heroRoster = new[]
-                {
-                    LoadCharacter("Rogue"),
-                    LoadCharacter("Priest"),
-                    LoadCharacter("Mage"),
-                    LoadCharacter("Warrior")
-                };
-
-                EditorSceneManager.SaveScene(scene, ProjectDungeonsOneJSSetup.TownScenePath);
-                Debug.Log("[Setup] Town scene created.");
+                townManager = managerGO.AddComponent<TownManager>();
             }
+            townManager.heroRoster = new[]
+            {
+                LoadCharacter("Rogue"),
+                LoadCharacter("Priest"),
+                LoadCharacter("Mage"),
+                LoadCharacter("Warrior")
+            };
+
+            if (Object.FindAnyObjectByType<SoundEffectsManager>() == null)
+                new GameObject("SoundEffectsManager").AddComponent<SoundEffectsManager>();
+
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene, ProjectDungeonsOneJSSetup.TownScenePath);
 
             // Register both scenes in Build Settings (SceneManager.LoadScene by name)
             EditorBuildSettings.scenes = new[]
@@ -361,28 +428,12 @@ namespace ProjectDungeons.RPG.EditorTools
                 new EditorBuildSettingsScene(ProjectDungeonsOneJSSetup.TownScenePath, true)
             };
 
-            // Wire the roster if the scene already existed
-            var townScene = EditorSceneManager.OpenScene(ProjectDungeonsOneJSSetup.TownScenePath, OpenSceneMode.Single);
-            var townManager = Object.FindAnyObjectByType<TownManager>();
-            if (townManager != null && (townManager.heroRoster == null || townManager.heroRoster.Length == 0))
-            {
-                townManager.heroRoster = new[]
-                {
-                    LoadCharacter("Rogue"),
-                    LoadCharacter("Priest"),
-                    LoadCharacter("Mage"),
-                    LoadCharacter("Warrior")
-                };
-                EditorSceneManager.MarkSceneDirty(townScene);
-                EditorSceneManager.SaveScene(townScene);
-            }
-
             // OneJS scaffold for the town UI
             ProjectDungeonsOneJSSetup.SetupOneJSForTown();
 
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
-            Debug.Log("[Setup] Town scene + build settings ready.");
+            Debug.Log("[Setup] Town scene + KayKit 3D hub + build settings ready.");
         }
 
         private static CharacterData LoadCharacter(string name)
@@ -390,41 +441,94 @@ namespace ProjectDungeons.RPG.EditorTools
             return AssetDatabase.LoadAssetAtPath<CharacterData>($"{CharactersDir}/{name}.asset");
         }
 
-        private static void BuildGround()
+        private static void BuildTownEnvironment()
         {
-            var ground = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            ground.name = "Ground";
-            ground.transform.position = new Vector3(0, -0.1f, 0);
-            ground.transform.localScale = new Vector3(42, 0.2f, 42);
-            var renderer = ground.GetComponent<Renderer>();
-            if (renderer != null)
-                renderer.sharedMaterial = new Material(Shader.Find("Universal Render Pipeline/Lit"))
+            var oldRoot = GameObject.Find("TownHub3D");
+            if (oldRoot != null) Object.DestroyImmediate(oldRoot);
+
+            // Clean legacy placeholder primitives if upgrading an older Town.unity
+            foreach (var legacyName in new[] { "Ground", "Market", "Inn", "Camp", "Journey Gate" })
+            {
+                var go = GameObject.Find(legacyName);
+                if (go != null) Object.DestroyImmediate(go);
+            }
+
+            var hub = new GameObject("TownHub3D");
+
+            // Frame Main Camera over the medieval square
+            var cam = Camera.main;
+            if (cam != null)
+            {
+                cam.transform.position = new Vector3(0f, 9.5f, -12.5f);
+                cam.transform.rotation = Quaternion.Euler(34f, 0f, 0f);
+                cam.backgroundColor = new Color(0.08f, 0.11f, 0.16f);
+            }
+
+            // Directional Light shadows (Skybox & PostFX handled by VisualPolishSetup)
+            var light = Object.FindAnyObjectByType<Light>();
+            if (light != null && light.type == LightType.Directional)
+            {
+                light.transform.rotation = Quaternion.Euler(42f, -32f, 0f);
+                light.color = new Color(1f, 0.93f, 0.80f);
+                light.intensity = 1.25f;
+                light.shadows = LightShadows.Soft;
+            }
+
+            // Build KayKit hex island floor + cobblestone square
+            const string hexRoot = "Assets/AssetPacks/KayKit_Medieval_Hexagon_Pack_1.0_FREE";
+            var grassTile = AssetDatabase.LoadAssetAtPath<GameObject>($"{hexRoot}/tiles/base/hex_grass.fbx");
+            var grassBottom = AssetDatabase.LoadAssetAtPath<GameObject>($"{hexRoot}/tiles/base/hex_grass_bottom.fbx");
+            var roadCross = AssetDatabase.LoadAssetAtPath<GameObject>($"{hexRoot}/tiles/roads/hex_road_M.fbx");
+
+            const float hexSize = 1.1547f;
+            int radius = 5;
+            for (int q = -radius; q <= radius; q++)
+            {
+                int r1 = Mathf.Max(-radius, -q - radius);
+                int r2 = Mathf.Min(radius, -q + radius);
+                for (int r = r1; r <= r2; r++)
                 {
-                    color = new Color(0.13f, 0.14f, 0.16f)
-                };
+                    float x = hexSize * 1.73205f * (q + r * 0.5f);
+                    float z = hexSize * 1.5f * r;
+                    bool isCenter = Mathf.Abs(q) <= 1 && Mathf.Abs(r) <= 1 && Mathf.Abs(q + r) <= 1;
+                    var tilePrefab = (isCenter && roadCross != null) ? roadCross : grassTile;
+                    if (tilePrefab != null)
+                    {
+                        var tile = (GameObject)PrefabUtility.InstantiatePrefab(tilePrefab, hub.transform);
+                        tile.transform.position = new Vector3(x, isCenter ? 0.05f : 0f, z);
+                    }
+                    if (grassBottom != null)
+                    {
+                        var cliff = (GameObject)PrefabUtility.InstantiatePrefab(grassBottom, hub.transform);
+                        cliff.transform.position = new Vector3(x, -1f, z);
+                    }
+                }
+            }
+
+            // Place KayKit medieval buildings around the square
+            PlaceTownAsset(hub.transform, $"{hexRoot}/buildings/blue/building_tavern_blue.fbx", "Inn_Tavern", new Vector3(-4.2f, 0f, 3.6f), 145f, 1.3f);
+            PlaceTownAsset(hub.transform, $"{hexRoot}/buildings/blue/building_market_blue.fbx", "Market_Stall", new Vector3(4.2f, 0f, 3.6f), -145f, 1.3f);
+            PlaceTownAsset(hub.transform, $"{hexRoot}/buildings/blue/building_barracks_blue.fbx", "Camp_Barracks", new Vector3(-4.6f, 0f, -2.8f), 45f, 1.25f);
+            PlaceTownAsset(hub.transform, $"{hexRoot}/buildings/blue/building_castle_blue.fbx", "JourneyGate_Citadel", new Vector3(4.6f, 0f, -2.6f), -45f, 1.2f);
+            PlaceTownAsset(hub.transform, $"{hexRoot}/buildings/blue/building_well_blue.fbx", "Town_Well", new Vector3(0f, 0.05f, 0.2f), 0f, 1.15f);
+            PlaceTownAsset(hub.transform, $"{hexRoot}/buildings/blue/building_blacksmith_blue.fbx", "Blacksmith", new Vector3(0f, 0f, 5.4f), 180f, 1.25f);
+
+            // Trees around perimeter
+            PlaceTownAsset(hub.transform, $"{hexRoot}/decoration/nature/trees_A_large.fbx", "Tree_NW", new Vector3(-7.0f, 0f, 4.5f), 20f, 1.2f);
+            PlaceTownAsset(hub.transform, $"{hexRoot}/decoration/nature/trees_A_large.fbx", "Tree_NE", new Vector3(7.0f, 0f, 4.5f), 110f, 1.2f);
+            PlaceTownAsset(hub.transform, $"{hexRoot}/decoration/nature/trees_A_cut.fbx", "Tree_SW", new Vector3(-6.8f, 0f, -4.6f), 65f, 1.2f);
+            PlaceTownAsset(hub.transform, $"{hexRoot}/decoration/nature/trees_A_cut.fbx", "Tree_SE", new Vector3(6.8f, 0f, -4.6f), -35f, 1.2f);
         }
 
-        private static void BuildBuildingMarker(string name, Vector3 position, Color color, string iconKey)
+        private static void PlaceTownAsset(Transform parent, string fbxPath, string name, Vector3 pos, float yaw, float scale)
         {
-            var marker = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-            marker.name = name;
-            marker.transform.position = position + Vector3.up * 0.25f;
-            marker.transform.localScale = new Vector3(1.6f, 0.5f, 1.6f);
-            var renderer = marker.GetComponent<Renderer>();
-            if (renderer != null)
-                renderer.sharedMaterial = new Material(Shader.Find("Universal Render Pipeline/Lit")) { color = color };
-
-            // Best-effort icon billboard from the icon catalog
-            var iconGO = new GameObject("Icon");
-            iconGO.transform.SetParent(marker.transform, false);
-            iconGO.transform.localPosition = new Vector3(0, 1.3f, 0);
-            var sprite = ProjectDungeons.RPG.IconCatalog.Instance != null ? ProjectDungeons.RPG.IconCatalog.Instance.Get(iconKey) : null;
-            if (sprite != null)
-            {
-                var spriteRenderer = iconGO.AddComponent<SpriteRenderer>();
-                spriteRenderer.sprite = sprite;
-                spriteRenderer.sortingOrder = 10;
-            }
+            var asset = AssetDatabase.LoadAssetAtPath<GameObject>(fbxPath);
+            if (asset == null) return;
+            var go = (GameObject)PrefabUtility.InstantiatePrefab(asset, parent);
+            go.name = name;
+            go.transform.position = pos;
+            go.transform.rotation = Quaternion.Euler(0f, yaw, 0f);
+            go.transform.localScale = Vector3.one * scale;
         }
 
         #endregion
