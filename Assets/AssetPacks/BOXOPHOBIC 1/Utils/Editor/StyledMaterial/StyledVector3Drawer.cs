@@ -8,83 +8,73 @@ namespace Boxophobic.StyledGUI
 {
     public class StyledVector3Drawer : MaterialPropertyDrawer
     {
-        public float space = 0;
         public float top = 0;
         public float down = 0;
 
         public StyledVector3Drawer()
         {
-            this.space = 0;
+
         }
 
-        public StyledVector3Drawer(float space)
+        public StyledVector3Drawer(float top, float down)
         {
-            this.space = space;
-        }
-
-        public StyledVector3Drawer(float space, float top, float down)
-        {
-            this.space = space;
             this.top = top;
             this.down = down;
         }
 
         public override void OnGUI(Rect position, MaterialProperty prop, String label, MaterialEditor materialEditor)
         {
-            GUILayout.Space(top);
+            float y = position.y + top;
+            float height = EditorGUIUtility.singleLineHeight;
+
+            EditorGUI.BeginChangeCheck();
+            EditorGUI.showMixedValue = prop.hasMixedValue;
+
+            Rect labelRect;
+            Rect fieldRect;
 
             if (EditorGUIUtility.currentViewWidth > 330)
             {
-                DrawVectorProperty(prop, label);
-                GUILayout.Space(-space);
+                labelRect = new Rect(position.x, position.y, EditorGUIUtility.labelWidth - 1, position.height);
+                fieldRect = new Rect(position.x + EditorGUIUtility.labelWidth + 2, position.y, position.width - EditorGUIUtility.labelWidth - 2, position.height);
             }
             else
             {
-                DrawVectorPropertyNextLine(prop, label);
-                GUILayout.Space(2);
+                labelRect = new Rect(position.x, position.y, position.width, EditorGUIUtility.singleLineHeight);
+                fieldRect = new Rect(position.x, position.y + EditorGUIUtility.singleLineHeight, position.width, EditorGUIUtility.singleLineHeight);
             }
 
-            GUILayout.Space(down);
+            EditorGUI.LabelField(labelRect, label);
+
+            Vector4 vector = EditorGUI.Vector3Field(fieldRect, GUIContent.none, prop.vectorValue);
+
+            EditorGUI.showMixedValue = false;
+
+            if (EditorGUI.EndChangeCheck())
+            {
+                prop.vectorValue = vector;
+            }
+
+            if (EditorGUIUtility.currentViewWidth > 330)
+            {
+                y += height;
+            }
+            else
+            {
+                y += height * 2 + 2;
+            }
         }
 
         public override float GetPropertyHeight(MaterialProperty prop, string label, MaterialEditor editor)
         {
-            return -2;
-        }
+            float height = EditorGUIUtility.singleLineHeight;
 
-        void DrawVectorProperty(MaterialProperty prop, string label)
-        {
-            EditorGUI.BeginChangeCheck();
-            EditorGUI.showMixedValue = prop.hasMixedValue;
-
-            GUILayout.BeginHorizontal();
-            GUILayout.Space(-1);
-            GUILayout.Label(label, GUILayout.Width(EditorGUIUtility.labelWidth - 1));
-            Vector4 vec = EditorGUILayout.Vector3Field("", prop.vectorValue);
-            GUILayout.EndHorizontal();
-
-            if (EditorGUI.EndChangeCheck())
+            if (EditorGUIUtility.currentViewWidth > 330)
             {
-                prop.vectorValue = vec;
+                return top + height + down;
             }
-        }
 
-        void DrawVectorPropertyNextLine(MaterialProperty prop, string label)
-        {
-            EditorGUI.BeginChangeCheck();
-            EditorGUI.showMixedValue = prop.hasMixedValue;
-
-            GUILayout.BeginHorizontal();
-            GUILayout.Space(-1);
-            GUILayout.Label(label, GUILayout.Width(EditorGUIUtility.labelWidth));
-            GUILayout.EndHorizontal();
-
-            Vector4 vec = EditorGUILayout.Vector3Field("", prop.vectorValue);
-
-            if (EditorGUI.EndChangeCheck())
-            {
-                prop.vectorValue = vec;
-            }
+            return top + height * 2 + 2 + down;
         }
     }
 }
