@@ -160,12 +160,13 @@ namespace ProjectDungeons.RPG.EditorTools
                 AssetDatabase.CreateAsset(mat, matPath);
             }
             mat.shader = shader;
-            mat.SetColor("_ShallowColor", new Color(0.14f, 0.64f, 0.86f, 0.92f));
-            mat.SetColor("_DeepColor", new Color(0.04f, 0.24f, 0.48f, 0.96f));
-            mat.SetColor("_FoamColor", new Color(0.85f, 0.96f, 1f, 1f));
-            mat.SetFloat("_WaveSpeed", 0.85f);
-            mat.SetFloat("_WaveScale", 0.75f);
-            mat.SetFloat("_WaveHeight", 0.035f);
+            mat.SetColor("_ShallowColor", new Color(0.10f, 0.56f, 0.78f, 0.90f));
+            mat.SetColor("_DeepColor", new Color(0.04f, 0.20f, 0.42f, 0.96f));
+            mat.SetColor("_FoamColor", new Color(0.76f, 0.93f, 1f, 0.65f));
+            mat.SetFloat("_WaveSpeed", 0.45f);
+            mat.SetFloat("_WaveScale", 0.22f);
+            mat.SetFloat("_WaveHeight", 0.025f);
+            mat.SetFloat("_FoamThreshold", 0.80f);
             EditorUtility.SetDirty(mat);
             return mat;
         }

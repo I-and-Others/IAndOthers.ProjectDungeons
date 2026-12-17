@@ -186,32 +186,34 @@ public class WorldSettingManager : MonoBehaviour
 
     private static List<HexCell> FindConnectedWalkableTiles()
     {
-        var start = HexGrid.Get(0, 0);
-        if (start == null || !start.IsWalkable)
-        {
-            foreach (var c in HexGrid.All())
-            {
-                if (c != null && c.IsWalkable) { start = c; break; }
-            }
-        }
-        if (start == null) return new List<HexCell>();
+        var visited = new HashSet<HexCell>();
+        List<HexCell> bestComponent = new List<HexCell>();
 
-        var visited = new HashSet<HexCell> { start };
-        var result = new List<HexCell>();
-        var queue = new Queue<HexCell>();
-        queue.Enqueue(start);
-
-        while (queue.Count > 0)
+        foreach (var seed in HexGrid.All())
         {
-            var cur = queue.Dequeue();
-            result.Add(cur);
-            foreach (var nb in HexGrid.GetNeighbors(cur))
+            if (seed == null || !seed.IsWalkable || visited.Contains(seed)) continue;
+
+            var component = new List<HexCell>();
+            var queue = new Queue<HexCell>();
+            visited.Add(seed);
+            queue.Enqueue(seed);
+
+            while (queue.Count > 0)
             {
-                if (visited.Contains(nb) || !cur.CanStepTo(nb)) continue;
-                visited.Add(nb);
-                queue.Enqueue(nb);
+                var cur = queue.Dequeue();
+                component.Add(cur);
+                foreach (var nb in HexGrid.GetNeighbors(cur))
+                {
+                    if (nb == null || visited.Contains(nb) || !cur.CanStepTo(nb)) continue;
+                    visited.Add(nb);
+                    queue.Enqueue(nb);
+                }
             }
+
+            if (component.Count > bestComponent.Count)
+                bestComponent = component;
         }
-        return result;
+
+        return bestComponent;
     }
 }

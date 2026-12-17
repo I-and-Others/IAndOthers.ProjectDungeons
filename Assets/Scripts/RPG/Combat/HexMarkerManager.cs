@@ -33,10 +33,10 @@ namespace ProjectDungeons.RPG
         private LineRenderer hoverRing;
         private Material lineMaterial;
 
-        private static readonly Color MoveColor = new Color(0.22f, 0.78f, 0.96f, 0.48f);
-        private static readonly Color AttackColor = new Color(0.98f, 0.38f, 0.18f, 0.75f);
-        private static readonly Color AoeColor = new Color(1.0f, 0.62f, 0.12f, 0.92f);
-        private static readonly Color HoverColor = new Color(1.0f, 0.88f, 0.32f, 0.95f);
+        private static readonly Color MoveColor = new Color(0.18f, 0.78f, 0.96f, 0.44f);
+        private static readonly Color AttackColor = new Color(0.98f, 0.36f, 0.16f, 0.78f);
+        private static readonly Color AoeColor = new Color(1.0f, 0.62f, 0.12f, 0.90f);
+        private static readonly Color HoverColor = new Color(1.0f, 0.88f, 0.32f, 0.92f);
 
         private void Awake()
         {
@@ -51,29 +51,23 @@ namespace ProjectDungeons.RPG
         private Material GetLineMaterial()
         {
             if (lineMaterial != null) return lineMaterial;
-            Shader shader = Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Sprites/Default");
+            // Sprites/Default natively multiplies vertex startColor/endColor with alpha in URP
+            Shader shader = Shader.Find("Sprites/Default")
+                ?? Shader.Find("Universal Render Pipeline/Particles/Unlit")
+                ?? Shader.Find("Universal Render Pipeline/Unlit");
             lineMaterial = new Material(shader);
-            if (lineMaterial.HasProperty("_Surface"))
-            {
-                lineMaterial.SetFloat("_Surface", 1f);
-                lineMaterial.SetFloat("_Blend", 0f);
-                lineMaterial.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.SrcAlpha);
-                lineMaterial.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
-                lineMaterial.SetInt("_ZWrite", 0);
-                lineMaterial.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
-                lineMaterial.renderQueue = 3010;
-            }
+            lineMaterial.renderQueue = 3010;
             return lineMaterial;
         }
 
         public void ShowMove(IEnumerable<HexCell> cells)
         {
-            ShowList(cells, activeRange, MoveColor, radius: 1.02f, width: 0.045f, yOffset: 0.045f, maxCount: MaxRangeMarkers);
+            ShowList(cells, activeRange, MoveColor, radius: 1.01f, width: 0.036f, yOffset: 0.045f, maxCount: MaxRangeMarkers);
         }
 
         public void ShowAttack(IEnumerable<HexCell> cells)
         {
-            ShowList(cells, activeRange, AttackColor, radius: 1.04f, width: 0.055f, yOffset: 0.055f, maxCount: MaxRangeMarkers);
+            ShowList(cells, activeRange, AttackColor, radius: 1.03f, width: 0.048f, yOffset: 0.055f, maxCount: MaxRangeMarkers);
         }
 
         public void ShowTarget(HexCell cell)

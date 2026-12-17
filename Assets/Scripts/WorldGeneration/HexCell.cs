@@ -61,7 +61,7 @@ public class HexCell : MonoBehaviour
 
     public float SlipChance => SurfaceInfo.GetSlipChance(surface);
 
-    public bool IsWalkable => !isImpassable && terrain != TerrainType.Water && terrain != TerrainType.Mountain && barrel == null;
+    public bool IsWalkable => !isImpassable && terrain != TerrainType.Water && terrain != TerrainType.Mountain && !(isRiver && !isRoad) && barrel == null;
 
     public bool CanStepTo(HexCell target)
     {
