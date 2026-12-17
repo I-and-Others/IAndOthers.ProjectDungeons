@@ -21,6 +21,7 @@ namespace ProjectDungeons.UI
         public int gold;
         public int selectedSkillIndex = -1;
         public bool muted;
+        public bool paused;
         public List<CharacterSnapshot> party = new List<CharacterSnapshot>();
         public List<CharacterSnapshot> enemies = new List<CharacterSnapshot>();
         public List<TurnEntry> turnOrder = new List<TurnEntry>();
@@ -135,11 +136,13 @@ namespace ProjectDungeons.UI
     public class UIBridge : MonoBehaviour
     {
         private static UIBridge instance;
+        private static bool applicationQuitting;
 
         public static UIBridge Instance
         {
             get
             {
+                if (applicationQuitting) return null;
                 if (instance == null && Application.isPlaying)
                 {
                     var go = new GameObject("UIBridge");
@@ -165,6 +168,7 @@ namespace ProjectDungeons.UI
         private UnityAction<string, float> gameOverHandler;
 
         private int selectedSkillIndex = -1;
+        private bool isPaused;
 
         #region Unity lifecycle
 
@@ -175,6 +179,7 @@ namespace ProjectDungeons.UI
                 Destroy(gameObject);
                 return;
             }
+            applicationQuitting = false;
             instance = this;
 
             var legacyCanvas = FindAnyObjectByType<Canvas>();
@@ -200,21 +205,27 @@ namespace ProjectDungeons.UI
             CombatSystem.OnFloatingText += HandleFloatingText;
         }
 
+        private void OnApplicationQuit()
+        {
+            applicationQuitting = true;
+        }
+
         private void OnDestroy()
         {
             if (instance == this) instance = null;
             CombatSystem.OnFloatingText -= HandleFloatingText;
+            var ev = EventManager.HasInstance ? EventManager.Instance : null;
+            if (ev != null)
+            {
+                ev.RemoveListener(GameEvents.ON_CHARACTER_STAT_INFO_CHANGED, OnStatChanged);
+                ev.RemoveListener<OnAIAttackEventArgs>(GameEvents.ON_AI_ATTACK, OnAiAttack);
+            }
             if (GameManager.Instance != null)
             {
                 GameManager.Instance.onTurnStart.RemoveListener(OnTurnStarted);
                 GameManager.Instance.onTurnEnd.RemoveListener(MarkDirty);
                 if (gameOverHandler != null)
                     GameManager.Instance.onGameOver.RemoveListener(gameOverHandler);
-            }
-            if (EventManager.HasInstance)
-            {
-                EventManager.Instance.RemoveListener(GameEvents.ON_CHARACTER_STAT_INFO_CHANGED, OnStatChanged);
-                EventManager.Instance.RemoveListener<OnAIAttackEventArgs>(GameEvents.ON_AI_ATTACK, OnAiAttack);
             }
         }
 
@@ -259,14 +270,20 @@ namespace ProjectDungeons.UI
             var kb = Keyboard.current;
             if (kb == null || GameManager.Instance == null || GameManager.Instance.IsGameOver) return;
 
-            var active = GameManager.Instance.GetActiveCharacter();
-            if (active == null || active is Enemy) return;
-
-            if (kb.escapeKey.wasPressedThisFrame && selectedSkillIndex != -1)
+            if (kb.escapeKey.wasPressedThisFrame)
             {
-                CancelSkill();
+                if (selectedSkillIndex != -1)
+                {
+                    CancelSkill();
+                    return;
+                }
+                TogglePause();
                 return;
             }
+            if (isPaused) return;
+
+            var active = GameManager.Instance.GetActiveCharacter();
+            if (active == null || active is Enemy) return;
             if (kb.spaceKey.wasPressedThisFrame)
             {
                 EndTurn();
@@ -326,6 +343,7 @@ namespace ProjectDungeons.UI
             snapshot.gold = GameState.Instance != null ? GameState.Instance.inventory.gold : 0;
             snapshot.selectedSkillIndex = selectedSkillIndex;
             snapshot.muted = SoundEffectsManager.HasInstance && SoundEffectsManager.Instance.IsMuted;
+            snapshot.paused = isPaused;
             snapshot.log = new List<string>(combatLog);
 
             var turnOrder = GameManager.Instance.TurnOrder;
@@ -604,6 +622,38 @@ namespace ProjectDungeons.UI
         {
             SoundEffectsManager.Instance?.ToggleMute();
             MarkDirty();
+        }
+
+        public void TogglePause()
+        {
+            SoundEffectsManager.Instance?.PlayUiClick();
+            isPaused = !isPaused;
+            MarkDirty();
+        }
+
+        public string GetSettingsJson() => GameSettingsHelper.GetSettingsJson();
+
+        public void ApplySettings(float sfxVol, float musicVol, bool muted, int qualityIdx, int resIdx)
+        {
+            GameSettingsHelper.ApplySettings(sfxVol, musicVol, muted, qualityIdx, resIdx);
+            MarkDirty();
+        }
+
+        public void OpenMainMenu()
+        {
+            SoundEffectsManager.Instance?.PlayUiClick();
+            if (GameState.Instance != null) GameState.Instance.showMainMenu = true;
+            if (Application.CanStreamedLevelBeLoaded("Town"))
+                UnityEngine.SceneManagement.SceneManager.LoadScene("Town");
+        }
+
+        public void QuitGame()
+        {
+#if UNITY_EDITOR
+            UnityEditor.EditorApplication.isPlaying = false;
+#else
+            Application.Quit();
+#endif
         }
 
         public void EndTurn()

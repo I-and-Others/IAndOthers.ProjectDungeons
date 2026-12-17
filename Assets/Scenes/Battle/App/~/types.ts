@@ -64,11 +64,22 @@ export type BattleState = {
     gold: number
     selectedSkillIndex: number
     muted: boolean
+    paused: boolean
     party: CharSnap[]
     enemies: CharSnap[]
     turnOrder: TurnEntry[]
     consumables: ConsumableSlot[]
     log: string[]
+}
+
+export type GameSettings = {
+    sfxVolume: number
+    musicVolume: number
+    muted: boolean
+    qualityLevel: number
+    qualityNames: string[]
+    fullscreen: boolean
+    resolutionIndex: number
 }
 
 export type HoveredHex = {

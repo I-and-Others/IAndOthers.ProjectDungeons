@@ -16716,6 +16716,13 @@ var __exports = (() => {
     padding-left: 10px;
 }
 
+.p-5 {
+    padding-top: 20px;
+    padding-right: 20px;
+    padding-bottom: 20px;
+    padding-left: 20px;
+}
+
 .p-6 {
     padding-top: 24px;
     padding-right: 24px;
@@ -16726,6 +16733,11 @@ var __exports = (() => {
 .py-0_d_5 {
     padding-top: 2px;
     padding-bottom: 2px;
+}
+
+.py-1 {
+    padding-top: 4px;
+    padding-bottom: 4px;
 }
 
 .py-1_d_5 {
@@ -16755,6 +16767,10 @@ var __exports = (() => {
 
 .pt-1 {
     padding-top: 4px;
+}
+
+.pt-2 {
+    padding-top: 8px;
 }
 
 .pt-3 {
@@ -17098,6 +17114,10 @@ var __exports = (() => {
     background-color: #020617f2;
 }
 
+.bg-stone-900 {
+    background-color: #1c1917;
+}
+
 .bg-stone-900_s_90 {
     background-color: #1c1917e6;
 }
@@ -17152,6 +17172,10 @@ var __exports = (() => {
 
 .border-r {
     border-right-width: 1px;
+}
+
+.border-b {
+    border-bottom-width: 1px;
 }
 
 .border-l {
@@ -17262,6 +17286,10 @@ var __exports = (() => {
     border-color: #a855f7b3;
 }
 
+.border-red-500 {
+    border-color: #ef4444;
+}
+
 .border-red-500_s_60 {
     border-color: #ef444499;
 }
@@ -17272,6 +17300,10 @@ var __exports = (() => {
 
 .border-red-700_s_70 {
     border-color: #b91c1cb3;
+}
+
+.border-red-700_s_80 {
+    border-color: #b91c1ccc;
 }
 
 .border-red-800_s_70 {
@@ -17563,9 +17595,17 @@ var __exports = (() => {
         state.phase === "battle" && /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
           Button,
           {
-            className: "bg-stone-900/95 border border-red-700/70 rounded-lg px-3 py-1.5",
+            className: "bg-stone-900/95 border border-red-700/70 rounded-lg px-3 py-1.5 mr-2",
             onClick: () => bridge()?.RetreatToTown(),
             children: /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Text, { className: "text-xs font-bold text-red-200", text: "Retreat" })
+          }
+        ),
+        /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
+          Button,
+          {
+            className: "bg-slate-900/95 border border-amber-500/60 rounded-lg px-3 py-1.5",
+            onClick: () => bridge()?.TogglePause(),
+            children: /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Text, { className: "text-xs font-bold text-amber-300", text: "Menu [Esc]" })
           }
         )
       ] })
@@ -17791,35 +17831,201 @@ var __exports = (() => {
     ] }) });
   }
 
-  // index.tsx
+  // components/PauseSettingsModal.tsx
+  var import_react17 = __toESM(require_react(), 1);
   var import_jsx_runtime9 = __toESM(require_jsx_runtime(), 1);
+  var RES_LABELS = ["Fullscreen", "Window 1080p", "Window 720p"];
+  function PauseSettingsModal({ state }) {
+    const [cfg, setCfg] = (0, import_react17.useState)({
+      sfxVolume: 0.6,
+      musicVolume: 0.28,
+      muted: state.muted,
+      qualityLevel: 1,
+      qualityNames: ["Low", "High"],
+      fullscreen: true,
+      resolutionIndex: 0
+    });
+    (0, import_react17.useEffect)(() => {
+      if (!state.paused) return;
+      const b = bridge();
+      if (!b) return;
+      try {
+        setCfg(JSON.parse(b.GetSettingsJson()));
+      } catch {
+      }
+    }, [state.paused]);
+    if (!state.paused) return null;
+    const apply = (next) => {
+      setCfg(next);
+      bridge()?.ApplySettings(next.sfxVolume, next.musicVolume, next.muted, next.qualityLevel, next.resolutionIndex);
+    };
+    const sfxPct = Math.round(cfg.sfxVolume * 100);
+    const musicPct = Math.round(cfg.musicVolume * 100);
+    return /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(View, { className: "absolute inset-0 bg-slate-950/85 items-center justify-center", children: /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)(View, { className: "w-96 bg-slate-900 border-2 border-amber-400 rounded-2xl p-5", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)(View, { className: "flex-row items-center justify-between pb-3 mb-3 border-b border-slate-700", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)(View, { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Text, { className: "text-lg font-bold text-amber-300", text: "TACTICAL MENU" }),
+          /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Text, { className: "text-xs text-slate-400", text: `Round ${state.round} \u2014 Audio, Graphics & Navigation` })
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(
+          Button,
+          {
+            className: "bg-amber-600 border border-amber-300 rounded-lg px-3 py-1.5",
+            onClick: () => bridge()?.TogglePause(),
+            children: /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Text, { className: "text-xs font-bold text-slate-950", text: "Resume [Esc]" })
+          }
+        )
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)(View, { className: "mb-3", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)(View, { className: "flex-row items-center justify-between mb-1", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Text, { className: "text-xs font-bold text-slate-200", text: "SFX Volume" }),
+          /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Text, { className: "text-xs font-bold text-amber-300", text: `${sfxPct}%` })
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)(View, { className: "flex-row items-center", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(
+            Button,
+            {
+              className: "bg-slate-800 border border-slate-600 rounded px-2.5 py-1 mr-2",
+              onClick: () => apply({ ...cfg, sfxVolume: Math.max(0, Math.round((cfg.sfxVolume - 0.1) * 10) / 10) }),
+              children: /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Text, { className: "text-xs font-bold text-slate-100", text: "-" })
+            }
+          ),
+          /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(View, { className: "flex-1 h-2.5 bg-slate-950 rounded overflow-hidden mr-2 border border-slate-700", children: /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(View, { className: "h-full bg-amber-400", style: { width: `${sfxPct}%` } }) }),
+          /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(
+            Button,
+            {
+              className: "bg-slate-800 border border-slate-600 rounded px-2.5 py-1",
+              onClick: () => apply({ ...cfg, sfxVolume: Math.min(1, Math.round((cfg.sfxVolume + 0.1) * 10) / 10) }),
+              children: /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Text, { className: "text-xs font-bold text-slate-100", text: "+" })
+            }
+          )
+        ] })
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)(View, { className: "mb-3", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)(View, { className: "flex-row items-center justify-between mb-1", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Text, { className: "text-xs font-bold text-slate-200", text: "Music Volume" }),
+          /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Text, { className: "text-xs font-bold text-sky-300", text: `${musicPct}%` })
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)(View, { className: "flex-row items-center", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(
+            Button,
+            {
+              className: "bg-slate-800 border border-slate-600 rounded px-2.5 py-1 mr-2",
+              onClick: () => apply({ ...cfg, musicVolume: Math.max(0, Math.round((cfg.musicVolume - 0.05) * 20) / 20) }),
+              children: /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Text, { className: "text-xs font-bold text-slate-100", text: "-" })
+            }
+          ),
+          /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(View, { className: "flex-1 h-2.5 bg-slate-950 rounded overflow-hidden mr-2 border border-slate-700", children: /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(View, { className: "h-full bg-sky-400", style: { width: `${musicPct}%` } }) }),
+          /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(
+            Button,
+            {
+              className: "bg-slate-800 border border-slate-600 rounded px-2.5 py-1",
+              onClick: () => apply({ ...cfg, musicVolume: Math.min(1, Math.round((cfg.musicVolume + 0.05) * 20) / 20) }),
+              children: /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Text, { className: "text-xs font-bold text-slate-100", text: "+" })
+            }
+          )
+        ] })
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)(View, { className: "flex-row items-center justify-between mb-3", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Text, { className: "text-xs font-bold text-slate-200", text: "Master Audio" }),
+        /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(
+          Button,
+          {
+            className: `rounded-lg px-3 py-1 border ${cfg.muted ? "bg-red-950 border-red-500" : "bg-emerald-950 border-emerald-400"}`,
+            onClick: () => apply({ ...cfg, muted: !cfg.muted }),
+            children: /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Text, { className: `text-xs font-bold ${cfg.muted ? "text-red-200" : "text-emerald-200"}`, text: cfg.muted ? "MUTED" : "ENABLED" })
+          }
+        )
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)(View, { className: "mb-3", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Text, { className: "text-xs font-bold text-slate-200 mb-1.5", text: "Graphics Quality" }),
+        /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(View, { className: "flex-row", children: (cfg.qualityNames && cfg.qualityNames.length > 0 ? cfg.qualityNames : ["Low", "High"]).map((qName, i) => {
+          const active = cfg.qualityLevel === i;
+          return /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(
+            Button,
+            {
+              className: `flex-1 rounded-lg py-1.5 mr-1.5 border ${active ? "bg-amber-600 border-amber-300" : "bg-slate-950 border-slate-700"}`,
+              onClick: () => apply({ ...cfg, qualityLevel: i }),
+              children: /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Text, { className: `text-xs font-bold ${active ? "text-slate-950" : "text-slate-300"}`, text: qName })
+            },
+            qName
+          );
+        }) })
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)(View, { className: "mb-3", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Text, { className: "text-xs font-bold text-slate-200 mb-1.5", text: "Display Mode" }),
+        /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(View, { className: "flex-row", children: RES_LABELS.map((label, i) => {
+          const active = cfg.resolutionIndex === i;
+          return /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(
+            Button,
+            {
+              className: `flex-1 rounded-lg py-1.5 mr-1.5 border ${active ? "bg-amber-600 border-amber-300" : "bg-slate-950 border-slate-700"}`,
+              onClick: () => apply({ ...cfg, resolutionIndex: i, fullscreen: i === 0 }),
+              children: /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Text, { className: `text-xs font-bold ${active ? "text-slate-950" : "text-slate-300"}`, text: label })
+            },
+            label
+          );
+        }) })
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)(View, { className: "flex-row pt-2 border-t border-slate-700", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(
+          Button,
+          {
+            className: "flex-1 bg-slate-800 border border-slate-600 rounded-lg py-2 mr-2 items-center",
+            onClick: () => bridge()?.RetreatToTown(),
+            children: /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Text, { className: "text-xs font-bold text-amber-200", text: "Sanctuary" })
+          }
+        ),
+        /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(
+          Button,
+          {
+            className: "flex-1 bg-slate-800 border border-slate-600 rounded-lg py-2 mr-2 items-center",
+            onClick: () => bridge()?.OpenMainMenu(),
+            children: /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Text, { className: "text-xs font-bold text-slate-200", text: "Main Menu" })
+          }
+        ),
+        /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(
+          Button,
+          {
+            className: "flex-1 bg-stone-900 border border-red-700/80 rounded-lg py-2 items-center",
+            onClick: () => bridge()?.QuitGame(),
+            children: /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Text, { className: "text-xs font-bold text-red-200", text: "Quit" })
+          }
+        )
+      ] })
+    ] }) });
+  }
+
+  // index.tsx
+  var import_jsx_runtime10 = __toESM(require_jsx_runtime(), 1);
   function BattleApp() {
     const state = useBattleState();
     const hoveredHex = useHoveredHex();
     const floatingTexts = useFloatingTexts();
     if (!state || state.phase === "idle") {
-      return /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(View, { className: "w-full h-full items-center justify-center", pickingMode: "Ignore", children: /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)(View, { className: "bg-slate-950/90 border border-amber-500/40 rounded-xl px-6 py-4", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Text, { className: "text-amber-300 font-bold text-base", text: "Hex Heroes: Tactical Combat" }),
-        /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Text, { className: "text-slate-400 text-xs mt-1", text: "Press Play to start tactical battle." })
+      return /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(View, { className: "w-full h-full items-center justify-center", pickingMode: "Ignore", children: /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)(View, { className: "bg-slate-950/90 border border-amber-500/40 rounded-xl px-6 py-4", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Text, { className: "text-amber-300 font-bold text-base", text: "Hex Heroes: Tactical Combat" }),
+        /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Text, { className: "text-slate-400 text-xs mt-1", text: "Press Play to start tactical battle." })
       ] }) });
     }
-    return /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)(View, { className: "w-full h-full justify-between", pickingMode: "Ignore", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(FloatingTextOverlay, { items: floatingTexts }),
-      /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(TurnOrderBar, { state }),
-      /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)(View, { className: "flex-row justify-between px-4 flex-1 items-start mt-2", pickingMode: "Ignore", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(View, { pickingMode: "Ignore", children: state.party.map((c, i) => /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(PortraitCard, { c }, `party-${c.name}-${i}`)) }),
-        /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)(View, { className: "items-end", pickingMode: "Ignore", children: [
-          state.enemies.map((c, i) => /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(PortraitCard, { c }, `enemy-${c.name}-${i}`)),
-          /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(HexInspector, { hex: hoveredHex }),
-          /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(CombatLogPanel, { entries: state.log })
+    return /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)(View, { className: "w-full h-full justify-between", pickingMode: "Ignore", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(FloatingTextOverlay, { items: floatingTexts }),
+      /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(TurnOrderBar, { state }),
+      /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)(View, { className: "flex-row justify-between px-4 flex-1 items-start mt-2", pickingMode: "Ignore", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(View, { pickingMode: "Ignore", children: state.party.map((c, i) => /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(PortraitCard, { c }, `party-${c.name}-${i}`)) }),
+        /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)(View, { className: "items-end", pickingMode: "Ignore", children: [
+          state.enemies.map((c, i) => /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(PortraitCard, { c }, `enemy-${c.name}-${i}`)),
+          /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(HexInspector, { hex: hoveredHex }),
+          /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(CombatLogPanel, { entries: state.log })
         ] })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(View, { className: "items-center pb-3", pickingMode: "Ignore", children: /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(ActionDock, { state }) }),
-      /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(GameOverModal, { state })
+      /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(View, { className: "items-center pb-3", pickingMode: "Ignore", children: /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(ActionDock, { state }) }),
+      /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(GameOverModal, { state }),
+      /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(PauseSettingsModal, { state })
     ] });
   }
   render(
-    /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(ScreenProvider, { children: /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(BattleApp, {}) }),
+    /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(ScreenProvider, { children: /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(BattleApp, {}) }),
     __root
   );
   function onPlay() {

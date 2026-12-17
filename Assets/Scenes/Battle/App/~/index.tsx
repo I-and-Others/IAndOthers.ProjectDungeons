@@ -6,6 +6,7 @@ import { TurnOrderBar } from "./components/TurnOrderBar"
 import { ActionDock } from "./components/ActionDock"
 import { CombatLogPanel, HexInspector } from "./components/HexInspector"
 import { FloatingTextOverlay, GameOverModal } from "./components/FloatingOverlay"
+import { PauseSettingsModal } from "./components/PauseSettingsModal"
 
 function BattleApp() {
     const state = useBattleState()
@@ -55,6 +56,9 @@ function BattleApp() {
 
             {/* Victory / Defeat Modal */}
             <GameOverModal state={state} />
+
+            {/* Tactical Pause & Settings Modal */}
+            <PauseSettingsModal state={state} />
         </View>
     )
 }

@@ -5,6 +5,8 @@ import { bridge, icon, useTownState } from "./bridge"
 import { SkillTreePanel } from "./components/SkillTreePanel"
 import { CampPanel } from "./components/CampPanel"
 import { InnPanel, MarketPanel } from "./components/MarketPanel"
+import { SettingsModal } from "./components/SettingsModal"
+import { MainMenuOverlay } from "./components/MainMenuOverlay"
 
 type TownTab = "skills" | "camp" | "market" | "inn"
 
@@ -12,6 +14,7 @@ function TownApp() {
     const state = useTownState()
     const [tab, setTab] = useState<TownTab>("skills")
     const [selectedMemberIdx, setSelectedMemberIdx] = useState(0)
+    const [settingsOpen, setSettingsOpen] = useState(false)
 
     if (!state) {
         return (
@@ -24,12 +27,21 @@ function TownApp() {
         )
     }
 
+    if (state.showMainMenu) {
+        return (
+            <View className="w-full h-full">
+                <MainMenuOverlay state={state} onOpenSettings={() => setSettingsOpen(true)} />
+                {settingsOpen && <SettingsModal onClose={() => setSettingsOpen(false)} />}
+            </View>
+        )
+    }
+
     const activeMember = state.party[selectedMemberIdx] ?? state.party[0] ?? null
     const totalSkillPoints = state.party.reduce((acc, m) => acc + (m.skillPoints || 0), 0)
 
     return (
         <View className="w-full h-full justify-between p-4">
-            {/* Top Bar: Brand + Journey Status + Gold + Embark CTA */}
+            {/* Top Bar: Brand + Journey Status + Gold + Settings/Menu + Embark */}
             <View className="flex-row items-center justify-between bg-slate-950/90 border-2 border-amber-500/45 rounded-2xl px-4 py-2.5">
                 <View className="flex-row items-center">
                     <View className="mr-3">
@@ -59,8 +71,20 @@ function TownApp() {
                         <Text className="text-sm font-bold text-amber-300" text={`GOLD: ${state.gold}g`} />
                     </View>
                     <Button
+                        className="bg-slate-800 border border-slate-600 rounded-xl px-3 py-2 mr-2"
+                        onClick={() => setSettingsOpen(true)}
+                    >
+                        <Text className="text-xs font-bold text-slate-200" text="Settings" />
+                    </Button>
+                    <Button
+                        className="bg-slate-800 border border-slate-600 rounded-xl px-3 py-2 mr-2"
+                        onClick={() => bridge()?.OpenMainMenu()}
+                    >
+                        <Text className="text-xs font-bold text-slate-200" text="Menu" />
+                    </Button>
+                    <Button
                         className="bg-amber-600 border-2 border-amber-300 rounded-xl px-4 py-2"
-                        style={{ backgroundColor: "#d97706", minWidth: 110 }}
+                        style={{ backgroundColor: "#d97706", minWidth: 100 }}
                         onClick={() => bridge()?.StartJourney()}
                     >
                         <Text className="text-xs font-bold text-slate-950" text="Embark" />
@@ -68,9 +92,8 @@ function TownApp() {
                 </View>
             </View>
 
-            {/* Bottom Docked Workspace: Left Party Roster + Main Tabbed Sanctuary Console */}
+            {/* Bottom Docked Workspace: Party Roster + Main Tabbed Sanctuary Console */}
             <View className="bg-slate-950/90 border-2 border-amber-500/40 rounded-2xl p-4 mt-auto">
-                {/* Party Member Selector + Navigation Tabs */}
                 <View className="flex-row items-center justify-between pb-3 mb-3 border-b border-slate-800">
                     <View className="flex-row items-center">
                         {state.party.map((m, idx) => {
@@ -98,7 +121,6 @@ function TownApp() {
                         })}
                     </View>
 
-                    {/* Sanctuary Tabs */}
                     <View className="flex-row items-center">
                         {([
                             { id: "skills", label: totalSkillPoints > 0 ? `Skill Tree (${totalSkillPoints} SP)` : "Skill Tree" },
@@ -120,7 +142,6 @@ function TownApp() {
                     </View>
                 </View>
 
-                {/* Active Tab Content */}
                 <View className="min-h-80">
                     {tab === "skills" && activeMember && <SkillTreePanel member={activeMember} />}
                     {tab === "camp" && activeMember && <CampPanel member={activeMember} inventory={state.inventory} />}
@@ -128,6 +149,8 @@ function TownApp() {
                     {tab === "inn" && <InnPanel state={state} />}
                 </View>
             </View>
+
+            {settingsOpen && <SettingsModal onClose={() => setSettingsOpen(false)} />}
         </View>
     )
 }

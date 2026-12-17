@@ -171,7 +171,7 @@ public class GameState : MonoBehaviour
     private static GameState instance;
     private static bool applicationQuitting;
 
-    public static bool HasInstance => instance != null;
+    public static bool HasInstance => !applicationQuitting && instance != null;
 
     public static GameState Instance
     {
@@ -204,6 +204,9 @@ public class GameState : MonoBehaviour
 
     /// <summary>Inn buffs active for the NEXT journey ("well_rested", "iron_skin"). Cleared when a journey ends.</summary>
     public List<string> journeyBuffs = new List<string>();
+
+    /// <summary>Shows the title/main menu overlay on first launch in Town.</summary>
+    public bool showMainMenu = true;
 
     public event Action OnStateChanged;
 

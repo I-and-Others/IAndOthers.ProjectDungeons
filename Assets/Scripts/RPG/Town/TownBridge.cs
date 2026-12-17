@@ -12,6 +12,7 @@ namespace ProjectDungeons.UI
     public class TownSnapshot
     {
         public int gold;
+        public bool showMainMenu = true;
         public List<string> buffs = new List<string>();
         public string lastResult = "";
         public bool lastVictory;
@@ -149,6 +150,7 @@ namespace ProjectDungeons.UI
             if (state == null) return JsonUtility.ToJson(snapshot);
 
             snapshot.gold = state.inventory.gold;
+            snapshot.showMainMenu = state.showMainMenu;
             snapshot.buffs = new List<string>(state.journeyBuffs);
             snapshot.lastResult = state.lastJourneyResult;
             snapshot.lastVictory = state.lastJourneyVictory;
@@ -297,7 +299,43 @@ namespace ProjectDungeons.UI
         public void SpendAttributePoint(int memberIndex, int attributeIndex) => TownManager.Instance?.SpendAttributePoint(memberIndex, attributeIndex);
         public void UnlockSkillNode(int memberIndex, string nodeId) => TownManager.Instance?.UnlockSkillNode(memberIndex, nodeId);
         public void ResetSkillTree(int memberIndex) => TownManager.Instance?.ResetSkillTree(memberIndex);
-        public void StartJourney() => TownManager.Instance?.StartJourney();
+        public void StartJourney()
+        {
+            if (GameState.Instance != null) GameState.Instance.showMainMenu = false;
+            TownManager.Instance?.StartJourney();
+        }
+        public void EnterSanctuary()
+        {
+            SoundEffectsManager.Instance?.PlayUiClick();
+            if (GameState.Instance != null)
+            {
+                GameState.Instance.showMainMenu = false;
+                GameState.Instance.NotifyChanged();
+            }
+        }
+        public void OpenMainMenu()
+        {
+            SoundEffectsManager.Instance?.PlayUiClick();
+            if (GameState.Instance != null)
+            {
+                GameState.Instance.showMainMenu = true;
+                GameState.Instance.NotifyChanged();
+            }
+        }
+        public string GetSettingsJson() => GameSettingsHelper.GetSettingsJson();
+        public void ApplySettings(float sfxVol, float musicVol, bool muted, int qualityIdx, int resIdx)
+        {
+            GameSettingsHelper.ApplySettings(sfxVol, musicVol, muted, qualityIdx, resIdx);
+            GameState.Instance?.NotifyChanged();
+        }
+        public void QuitGame()
+        {
+#if UNITY_EDITOR
+            UnityEditor.EditorApplication.isPlaying = false;
+#else
+            Application.Quit();
+#endif
+        }
 
         #endregion
 

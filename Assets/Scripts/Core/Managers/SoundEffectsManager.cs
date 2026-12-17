@@ -22,6 +22,9 @@ public class SoundEffectsManager : Singleton<SoundEffectsManager>
 
     private void Awake()
     {
+        audioVolume = PlayerPrefs.GetFloat("HexHeroes.SfxVol", audioVolume);
+        musicVolume = PlayerPrefs.GetFloat("HexHeroes.MusicVol", musicVolume);
+        isMuted = PlayerPrefs.GetInt("HexHeroes.Muted", 0) == 1;
         EnsureAudioSources();
         SceneManager.sceneLoaded -= OnSceneLoaded;
         SceneManager.sceneLoaded += OnSceneLoaded;
@@ -65,10 +68,32 @@ public class SoundEffectsManager : Singleton<SoundEffectsManager>
 
     public void ToggleMute()
     {
-        isMuted = !isMuted;
+        SetMuted(!isMuted);
+    }
+
+    public void SetMuted(bool muted)
+    {
+        isMuted = muted;
+        PlayerPrefs.SetInt("HexHeroes.Muted", muted ? 1 : 0);
         EnsureAudioSources();
         sfxSource.mute = isMuted;
         musicSource.mute = isMuted;
+    }
+
+    public void SetSfxVolume(float vol)
+    {
+        audioVolume = Mathf.Clamp01(vol);
+        PlayerPrefs.SetFloat("HexHeroes.SfxVol", audioVolume);
+        EnsureAudioSources();
+        sfxSource.volume = audioVolume;
+    }
+
+    public void SetMusicVolume(float vol)
+    {
+        musicVolume = Mathf.Clamp01(vol);
+        PlayerPrefs.SetFloat("HexHeroes.MusicVol", musicVolume);
+        EnsureAudioSources();
+        musicSource.volume = musicVolume;
     }
 
     public void PlaySceneMusic(string sceneName)

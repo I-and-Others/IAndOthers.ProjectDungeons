@@ -13276,7 +13276,7 @@ var __exports = (() => {
     onPlay: () => onPlay,
     onStop: () => onStop
   });
-  var import_react17 = __toESM(require_react(), 1);
+  var import_react18 = __toESM(require_react(), 1);
 
   // node_modules/onejs-react/src/components.tsx
   var import_react4 = __toESM(require_react());
@@ -16488,6 +16488,17 @@ var __exports = (() => {
     overflow: hidden;
 }
 
+.absolute {
+    position: absolute;
+}
+
+.inset-0 {
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+}
+
 .flex-row {
     flex-direction: row;
 }
@@ -16530,6 +16541,14 @@ var __exports = (() => {
     width: 40px;
 }
 
+.w-11 {
+    width: 44px;
+}
+
+.w-12 {
+    width: 48px;
+}
+
 .w-24 {
     width: 96px;
 }
@@ -16550,12 +16569,28 @@ var __exports = (() => {
     width: 36px;
 }
 
+.w-96 {
+    width: 384px;
+}
+
 .w-full {
     width: 100%;
 }
 
 .h-10 {
     height: 40px;
+}
+
+.h-11 {
+    height: 44px;
+}
+
+.h-12 {
+    height: 48px;
+}
+
+.h-2_d_5 {
+    height: 10px;
 }
 
 .h-7 {
@@ -16598,6 +16633,11 @@ var __exports = (() => {
     margin-top: auto;
 }
 
+.mx-1_d_5 {
+    margin-left: 6px;
+    margin-right: 6px;
+}
+
 .mr-1_d_5 {
     margin-right: 6px;
 }
@@ -16626,12 +16666,20 @@ var __exports = (() => {
     margin-bottom: 8px;
 }
 
+.mb-2_d_5 {
+    margin-bottom: 10px;
+}
+
 .mb-3 {
     margin-bottom: 12px;
 }
 
 .mb-4 {
     margin-bottom: 16px;
+}
+
+.mb-5 {
+    margin-bottom: 20px;
 }
 
 .p-0 {
@@ -16662,6 +16710,20 @@ var __exports = (() => {
     padding-left: 16px;
 }
 
+.p-5 {
+    padding-top: 20px;
+    padding-right: 20px;
+    padding-bottom: 20px;
+    padding-left: 20px;
+}
+
+.p-6 {
+    padding-top: 24px;
+    padding-right: 24px;
+    padding-bottom: 24px;
+    padding-left: 24px;
+}
+
 .py-0_d_5 {
     padding-top: 2px;
     padding-bottom: 2px;
@@ -16685,6 +16747,11 @@ var __exports = (() => {
 .py-2_d_5 {
     padding-top: 10px;
     padding-bottom: 10px;
+}
+
+.py-3 {
+    padding-top: 12px;
+    padding-bottom: 12px;
 }
 
 .py-4 {
@@ -16726,8 +16793,16 @@ var __exports = (() => {
     padding-bottom: 12px;
 }
 
+.text-2xl {
+    font-size: 24px;
+}
+
 .text-base {
     font-size: 16px;
+}
+
+.text-lg {
+    font-size: 18px;
 }
 
 .text-sm {
@@ -16742,6 +16817,10 @@ var __exports = (() => {
     -unity-font-style: bold;
 }
 
+.text-center {
+    -unity-text-align: middle-center;
+}
+
 .text-left {
     -unity-text-align: middle-left;
 }
@@ -16752,6 +16831,10 @@ var __exports = (() => {
 
 .text-amber-300 {
     color: #fcd34d;
+}
+
+.text-amber-400 {
+    color: #fbbf24;
 }
 
 .text-emerald-200 {
@@ -16810,6 +16893,10 @@ var __exports = (() => {
     color: #ffffff;
 }
 
+.bg-amber-400 {
+    background-color: #fbbf24;
+}
+
 .bg-amber-500_s_20 {
     background-color: #f59e0b33;
 }
@@ -16858,8 +16945,16 @@ var __exports = (() => {
     background-color: #7e22ce;
 }
 
+.bg-red-950 {
+    background-color: #450a0a;
+}
+
 .bg-red-950_s_80 {
     background-color: #450a0acc;
+}
+
+.bg-sky-400 {
+    background-color: #38bdf8;
 }
 
 .bg-sky-500 {
@@ -16900,6 +16995,14 @@ var __exports = (() => {
 
 .bg-slate-950_s_90 {
     background-color: #020617e6;
+}
+
+.bg-slate-950_s_92 {
+    background-color: rgba(2, 6, 23, 0.92);
+}
+
+.bg-stone-900 {
+    background-color: #1c1917;
 }
 
 .bg-transparent {
@@ -16994,8 +17097,16 @@ var __exports = (() => {
     border-color: #6b21a8b3;
 }
 
+.border-red-500 {
+    border-color: #ef4444;
+}
+
 .border-red-500_s_60 {
     border-color: #ef444499;
+}
+
+.border-red-800_s_70 {
+    border-color: #991b1bb3;
 }
 
 .border-sky-200 {
@@ -17515,93 +17626,302 @@ var __exports = (() => {
     ] });
   }
 
-  // index.tsx
+  // components/SettingsModal.tsx
+  var import_react17 = __toESM(require_react(), 1);
   var import_jsx_runtime7 = __toESM(require_jsx_runtime(), 1);
-  function TownApp() {
-    const state = useTownState();
-    const [tab, setTab] = (0, import_react17.useState)("skills");
-    const [selectedMemberIdx, setSelectedMemberIdx] = (0, import_react17.useState)(0);
-    if (!state) {
-      return /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(View, { className: "w-full h-full items-center justify-center", children: /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(View, { className: "bg-slate-950/90 border border-amber-500/40 rounded-xl px-6 py-4", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Text, { className: "text-amber-300 font-bold text-base", text: "Hex Heroes \u2014 Town Hub" }),
-        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Text, { className: "text-slate-400 text-xs mt-1", text: "Press Play to manage your party and embark." })
-      ] }) });
-    }
-    const activeMember = state.party[selectedMemberIdx] ?? state.party[0] ?? null;
-    const totalSkillPoints = state.party.reduce((acc, m) => acc + (m.skillPoints || 0), 0);
-    return /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(View, { className: "w-full h-full justify-between p-4", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(View, { className: "flex-row items-center justify-between bg-slate-950/90 border-2 border-amber-500/45 rounded-2xl px-4 py-2.5", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(View, { className: "flex-row items-center", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(View, { className: "mr-3", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Text, { className: "text-base font-bold text-amber-300", text: "HEX HEROES \u2014 SANCTUARY" }),
-            /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Text, { className: "text-xs text-slate-400", text: "Prepare Skills, Gear & Blessings" })
-          ] }),
-          state.lastResult && /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(View, { className: `border rounded-lg px-2.5 py-1 mr-2 ${state.lastVictory ? "bg-emerald-950/80 border-emerald-500/60" : "bg-red-950/80 border-red-500/60"}`, children: /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Text, { className: `text-xs font-bold ${state.lastVictory ? "text-emerald-200" : "text-red-200"}`, text: state.lastResult }) }),
-          state.buffs.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(View, { className: "flex-row items-center", children: state.buffs.map((b) => /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(View, { className: "bg-amber-950/90 border border-amber-400/70 rounded px-2 py-0.5 mr-1.5", children: /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Text, { className: "text-xs font-bold text-amber-200", text: b.replace("_", " ").toUpperCase() }) }, b)) })
+  var RES_LABELS = ["Fullscreen", "Window 1080p", "Window 720p"];
+  function SettingsModal({ onClose }) {
+    const [cfg, setCfg] = (0, import_react17.useState)({
+      sfxVolume: 0.6,
+      musicVolume: 0.28,
+      muted: false,
+      qualityLevel: 1,
+      qualityNames: ["Low", "High"],
+      fullscreen: true,
+      resolutionIndex: 0
+    });
+    (0, import_react17.useEffect)(() => {
+      const b = bridge();
+      if (!b) return;
+      try {
+        setCfg(JSON.parse(b.GetSettingsJson()));
+      } catch {
+      }
+    }, []);
+    const apply = (next) => {
+      setCfg(next);
+      bridge()?.ApplySettings(next.sfxVolume, next.musicVolume, next.muted, next.qualityLevel, next.resolutionIndex);
+    };
+    const sfxPct = Math.round(cfg.sfxVolume * 100);
+    const musicPct = Math.round(cfg.musicVolume * 100);
+    return /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(View, { className: "absolute inset-0 bg-slate-950/85 items-center justify-center", children: /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(View, { className: "w-96 bg-slate-900 border-2 border-amber-400 rounded-2xl p-5", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(View, { className: "flex-row items-center justify-between pb-3 mb-3 border-b border-slate-700", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Text, { className: "text-lg font-bold text-amber-300", text: "SETTINGS" }),
+        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Button, { className: "bg-slate-800 border border-slate-600 rounded-lg px-3 py-1", onClick: onClose, children: /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Text, { className: "text-xs font-bold text-slate-200", text: "Close" }) })
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(View, { className: "mb-3", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(View, { className: "flex-row items-center justify-between mb-1", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Text, { className: "text-xs font-bold text-slate-200", text: "SFX Volume" }),
+          /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Text, { className: "text-xs font-bold text-amber-300", text: `${sfxPct}%` })
         ] }),
         /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(View, { className: "flex-row items-center", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(View, { className: "bg-slate-900 border border-amber-500/50 rounded-xl px-3 py-1.5 mr-2", children: /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Text, { className: "text-sm font-bold text-amber-300", text: `GOLD: ${state.gold}g` }) }),
           /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(
             Button,
             {
-              className: "bg-amber-600 border-2 border-amber-300 rounded-xl px-4 py-2",
-              style: { backgroundColor: "#d97706", minWidth: 110 },
-              onClick: () => bridge()?.StartJourney(),
-              children: /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Text, { className: "text-xs font-bold text-slate-950", text: "Embark" })
+              className: "bg-slate-800 border border-slate-600 rounded px-2.5 py-1 mr-2",
+              onClick: () => apply({ ...cfg, sfxVolume: Math.max(0, Math.round((cfg.sfxVolume - 0.1) * 10) / 10) }),
+              children: /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Text, { className: "text-xs font-bold text-slate-100", text: "-" })
+            }
+          ),
+          /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(View, { className: "flex-1 h-2.5 bg-slate-950 rounded overflow-hidden mr-2 border border-slate-700", children: /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(View, { className: "h-full bg-amber-400", style: { width: `${sfxPct}%` } }) }),
+          /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(
+            Button,
+            {
+              className: "bg-slate-800 border border-slate-600 rounded px-2.5 py-1",
+              onClick: () => apply({ ...cfg, sfxVolume: Math.min(1, Math.round((cfg.sfxVolume + 0.1) * 10) / 10) }),
+              children: /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Text, { className: "text-xs font-bold text-slate-100", text: "+" })
             }
           )
         ] })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(View, { className: "bg-slate-950/90 border-2 border-amber-500/40 rounded-2xl p-4 mt-auto", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(View, { className: "flex-row items-center justify-between pb-3 mb-3 border-b border-slate-800", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(View, { className: "flex-row items-center", children: state.party.map((m, idx) => {
+      /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(View, { className: "mb-3", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(View, { className: "flex-row items-center justify-between mb-1", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Text, { className: "text-xs font-bold text-slate-200", text: "Music Volume" }),
+          /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Text, { className: "text-xs font-bold text-sky-300", text: `${musicPct}%` })
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(View, { className: "flex-row items-center", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(
+            Button,
+            {
+              className: "bg-slate-800 border border-slate-600 rounded px-2.5 py-1 mr-2",
+              onClick: () => apply({ ...cfg, musicVolume: Math.max(0, Math.round((cfg.musicVolume - 0.05) * 20) / 20) }),
+              children: /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Text, { className: "text-xs font-bold text-slate-100", text: "-" })
+            }
+          ),
+          /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(View, { className: "flex-1 h-2.5 bg-slate-950 rounded overflow-hidden mr-2 border border-slate-700", children: /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(View, { className: "h-full bg-sky-400", style: { width: `${musicPct}%` } }) }),
+          /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(
+            Button,
+            {
+              className: "bg-slate-800 border border-slate-600 rounded px-2.5 py-1",
+              onClick: () => apply({ ...cfg, musicVolume: Math.min(1, Math.round((cfg.musicVolume + 0.05) * 20) / 20) }),
+              children: /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Text, { className: "text-xs font-bold text-slate-100", text: "+" })
+            }
+          )
+        ] })
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(View, { className: "flex-row items-center justify-between mb-3", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Text, { className: "text-xs font-bold text-slate-200", text: "Master Audio" }),
+        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(
+          Button,
+          {
+            className: `rounded-lg px-3 py-1 border ${cfg.muted ? "bg-red-950 border-red-500" : "bg-emerald-950 border-emerald-400"}`,
+            onClick: () => apply({ ...cfg, muted: !cfg.muted }),
+            children: /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Text, { className: `text-xs font-bold ${cfg.muted ? "text-red-200" : "text-emerald-200"}`, text: cfg.muted ? "MUTED" : "ENABLED" })
+          }
+        )
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(View, { className: "mb-3", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Text, { className: "text-xs font-bold text-slate-200 mb-1.5", text: "Graphics Quality" }),
+        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(View, { className: "flex-row", children: (cfg.qualityNames && cfg.qualityNames.length > 0 ? cfg.qualityNames : ["Low", "High"]).map((qName, i) => {
+          const active = cfg.qualityLevel === i;
+          return /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(
+            Button,
+            {
+              className: `flex-1 rounded-lg py-1.5 mr-1.5 border ${active ? "bg-amber-600 border-amber-300" : "bg-slate-950 border-slate-700"}`,
+              onClick: () => apply({ ...cfg, qualityLevel: i }),
+              children: /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Text, { className: `text-xs font-bold ${active ? "text-slate-950" : "text-slate-300"}`, text: qName })
+            },
+            qName
+          );
+        }) })
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(View, { className: "mb-3", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Text, { className: "text-xs font-bold text-slate-200 mb-1.5", text: "Display Mode" }),
+        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(View, { className: "flex-row", children: RES_LABELS.map((label, i) => {
+          const active = cfg.resolutionIndex === i;
+          return /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(
+            Button,
+            {
+              className: `flex-1 rounded-lg py-1.5 mr-1.5 border ${active ? "bg-amber-600 border-amber-300" : "bg-slate-950 border-slate-700"}`,
+              onClick: () => apply({ ...cfg, resolutionIndex: i, fullscreen: i === 0 }),
+              children: /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Text, { className: `text-xs font-bold ${active ? "text-slate-950" : "text-slate-300"}`, text: label })
+            },
+            label
+          );
+        }) })
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(View, { className: "bg-slate-950/90 border border-slate-800 rounded-xl p-2.5 mt-1", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Text, { className: "text-xs font-bold text-amber-300 mb-1", text: "CONTROLS" }),
+        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Text, { className: "text-xs text-slate-400", text: "WASD: Pan Camera | Scroll: Zoom | Click Hex: Move / Target" }),
+        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Text, { className: "text-xs text-slate-400", text: "1-6: Select Skill | Space: End Turn | Esc: Cancel / Menu" })
+      ] })
+    ] }) });
+  }
+
+  // components/MainMenuOverlay.tsx
+  var import_jsx_runtime8 = __toESM(require_jsx_runtime(), 1);
+  function MainMenuOverlay({
+    state,
+    onOpenSettings
+  }) {
+    return /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(View, { className: "w-full h-full items-center justify-center p-6", children: /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)(View, { className: "w-96 bg-slate-950/92 border-2 border-amber-400 rounded-2xl p-6 items-center", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Text, { className: "text-xs font-bold text-amber-400 mb-1", text: "TACTICAL ELEMENTAL RPG" }),
+      /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Text, { className: "text-2xl font-bold text-amber-200 mb-1", text: "HEX HEROES" }),
+      /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Text, { className: "text-xs text-slate-300 text-center mb-4", text: "Procedural WFC Elevation, Elemental Surface Combos & Party Mastery" }),
+      /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(View, { className: "flex-row items-center justify-center mb-5", children: state.party.map((m) => {
+        const spr = icon(m.portraitKey);
+        return /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)(View, { className: "items-center mx-1.5", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(View, { className: "w-12 h-12 rounded-xl bg-slate-900 border-2 border-amber-500/60 items-center justify-center overflow-hidden", children: spr ? /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Image, { sprite: spr, className: "w-11 h-11" }) : /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Text, { className: "text-xs font-bold text-amber-300", text: m.name.slice(0, 2) }) }),
+          /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Text, { className: "text-xs text-slate-300 mt-1", text: m.name })
+        ] }, m.name);
+      }) }),
+      /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(
+        Button,
+        {
+          className: "w-full bg-amber-600 border-2 border-amber-300 rounded-xl py-3 mb-2.5",
+          style: { backgroundColor: "#d97706" },
+          onClick: () => bridge()?.EnterSanctuary(),
+          children: /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Text, { className: "text-sm font-bold text-slate-950", text: "ENTER SANCTUARY HUB" })
+        }
+      ),
+      /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(
+        Button,
+        {
+          className: "w-full bg-emerald-700 border-2 border-emerald-400 rounded-xl py-2.5 mb-2.5",
+          onClick: () => bridge()?.StartJourney(),
+          children: /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Text, { className: "text-xs font-bold text-white", text: "QUICK BATTLE (NEW WFC MAP)" })
+        }
+      ),
+      /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(
+        Button,
+        {
+          className: "w-full bg-slate-800 border border-slate-600 rounded-xl py-2.5 mb-2.5",
+          onClick: onOpenSettings,
+          children: /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Text, { className: "text-xs font-bold text-slate-100", text: "SETTINGS & CONTROLS" })
+        }
+      ),
+      /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(
+        Button,
+        {
+          className: "w-full bg-stone-900 border border-red-800/70 rounded-xl py-2",
+          onClick: () => bridge()?.QuitGame(),
+          children: /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Text, { className: "text-xs font-bold text-red-200", text: "QUIT TO DESKTOP" })
+        }
+      )
+    ] }) });
+  }
+
+  // index.tsx
+  var import_jsx_runtime9 = __toESM(require_jsx_runtime(), 1);
+  function TownApp() {
+    const state = useTownState();
+    const [tab, setTab] = (0, import_react18.useState)("skills");
+    const [selectedMemberIdx, setSelectedMemberIdx] = (0, import_react18.useState)(0);
+    const [settingsOpen, setSettingsOpen] = (0, import_react18.useState)(false);
+    if (!state) {
+      return /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(View, { className: "w-full h-full items-center justify-center", children: /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)(View, { className: "bg-slate-950/90 border border-amber-500/40 rounded-xl px-6 py-4", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Text, { className: "text-amber-300 font-bold text-base", text: "Hex Heroes \u2014 Town Hub" }),
+        /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Text, { className: "text-slate-400 text-xs mt-1", text: "Press Play to manage your party and embark." })
+      ] }) });
+    }
+    if (state.showMainMenu) {
+      return /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)(View, { className: "w-full h-full", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(MainMenuOverlay, { state, onOpenSettings: () => setSettingsOpen(true) }),
+        settingsOpen && /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(SettingsModal, { onClose: () => setSettingsOpen(false) })
+      ] });
+    }
+    const activeMember = state.party[selectedMemberIdx] ?? state.party[0] ?? null;
+    const totalSkillPoints = state.party.reduce((acc, m) => acc + (m.skillPoints || 0), 0);
+    return /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)(View, { className: "w-full h-full justify-between p-4", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)(View, { className: "flex-row items-center justify-between bg-slate-950/90 border-2 border-amber-500/45 rounded-2xl px-4 py-2.5", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)(View, { className: "flex-row items-center", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)(View, { className: "mr-3", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Text, { className: "text-base font-bold text-amber-300", text: "HEX HEROES \u2014 SANCTUARY" }),
+            /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Text, { className: "text-xs text-slate-400", text: "Prepare Skills, Gear & Blessings" })
+          ] }),
+          state.lastResult && /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(View, { className: `border rounded-lg px-2.5 py-1 mr-2 ${state.lastVictory ? "bg-emerald-950/80 border-emerald-500/60" : "bg-red-950/80 border-red-500/60"}`, children: /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Text, { className: `text-xs font-bold ${state.lastVictory ? "text-emerald-200" : "text-red-200"}`, text: state.lastResult }) }),
+          state.buffs.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(View, { className: "flex-row items-center", children: state.buffs.map((b) => /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(View, { className: "bg-amber-950/90 border border-amber-400/70 rounded px-2 py-0.5 mr-1.5", children: /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Text, { className: "text-xs font-bold text-amber-200", text: b.replace("_", " ").toUpperCase() }) }, b)) })
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)(View, { className: "flex-row items-center", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(View, { className: "bg-slate-900 border border-amber-500/50 rounded-xl px-3 py-1.5 mr-2", children: /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Text, { className: "text-sm font-bold text-amber-300", text: `GOLD: ${state.gold}g` }) }),
+          /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(
+            Button,
+            {
+              className: "bg-slate-800 border border-slate-600 rounded-xl px-3 py-2 mr-2",
+              onClick: () => setSettingsOpen(true),
+              children: /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Text, { className: "text-xs font-bold text-slate-200", text: "Settings" })
+            }
+          ),
+          /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(
+            Button,
+            {
+              className: "bg-slate-800 border border-slate-600 rounded-xl px-3 py-2 mr-2",
+              onClick: () => bridge()?.OpenMainMenu(),
+              children: /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Text, { className: "text-xs font-bold text-slate-200", text: "Menu" })
+            }
+          ),
+          /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(
+            Button,
+            {
+              className: "bg-amber-600 border-2 border-amber-300 rounded-xl px-4 py-2",
+              style: { backgroundColor: "#d97706", minWidth: 100 },
+              onClick: () => bridge()?.StartJourney(),
+              children: /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Text, { className: "text-xs font-bold text-slate-950", text: "Embark" })
+            }
+          )
+        ] })
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)(View, { className: "bg-slate-950/90 border-2 border-amber-500/40 rounded-2xl p-4 mt-auto", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)(View, { className: "flex-row items-center justify-between pb-3 mb-3 border-b border-slate-800", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(View, { className: "flex-row items-center", children: state.party.map((m, idx) => {
             const spr = icon(m.portraitKey);
             const selected = idx === selectedMemberIdx;
-            return /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(
+            return /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)(
               Button,
               {
                 className: `flex-row items-center rounded-xl px-3 py-1.5 mr-2 border-2 ${selected ? "bg-amber-950/80 border-amber-400" : "bg-slate-900/90 border-slate-700"}`,
                 onClick: () => setSelectedMemberIdx(idx),
                 children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(View, { className: "w-8 h-8 rounded-lg bg-slate-950 border border-slate-600 items-center justify-center mr-2 overflow-hidden", children: spr ? /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Image, { sprite: spr, className: "w-7 h-7" }) : /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Text, { className: "text-xs font-bold text-amber-300", text: m.name.slice(0, 2) }) }),
-                  /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(View, { children: [
-                    /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Text, { className: `text-xs font-bold ${selected ? "text-amber-200" : "text-slate-100"}`, text: `${m.name} Lv.${m.level}` }),
-                    /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Text, { className: "text-xs text-slate-400", text: `${m.characterClass} | SP:${m.skillPoints} AP:${m.attributePoints}` })
+                  /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(View, { className: "w-8 h-8 rounded-lg bg-slate-950 border border-slate-600 items-center justify-center mr-2 overflow-hidden", children: spr ? /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Image, { sprite: spr, className: "w-7 h-7" }) : /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Text, { className: "text-xs font-bold text-amber-300", text: m.name.slice(0, 2) }) }),
+                  /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)(View, { children: [
+                    /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Text, { className: `text-xs font-bold ${selected ? "text-amber-200" : "text-slate-100"}`, text: `${m.name} Lv.${m.level}` }),
+                    /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Text, { className: "text-xs text-slate-400", text: `${m.characterClass} | SP:${m.skillPoints} AP:${m.attributePoints}` })
                   ] })
                 ]
               },
               m.name
             );
           }) }),
-          /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(View, { className: "flex-row items-center", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(View, { className: "flex-row items-center", children: [
             { id: "skills", label: totalSkillPoints > 0 ? `Skill Tree (${totalSkillPoints} SP)` : "Skill Tree" },
             { id: "camp", label: "Camp & Gear" },
             { id: "market", label: "Market" },
             { id: "inn", label: "Tavern Inn" }
           ].map((t) => {
             const active = tab === t.id;
-            return /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(
+            return /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(
               Button,
               {
                 className: `rounded-xl px-4 py-2 mr-2 border ${active ? "bg-amber-600 border-amber-300" : "bg-slate-900 border-slate-700"}`,
                 onClick: () => setTab(t.id),
-                children: /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Text, { className: `text-xs font-bold ${active ? "text-slate-950" : "text-slate-200"}`, text: t.label })
+                children: /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Text, { className: `text-xs font-bold ${active ? "text-slate-950" : "text-slate-200"}`, text: t.label })
               },
               t.id
             );
           }) })
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(View, { className: "min-h-80", children: [
-          tab === "skills" && activeMember && /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(SkillTreePanel, { member: activeMember }),
-          tab === "camp" && activeMember && /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(CampPanel, { member: activeMember, inventory: state.inventory }),
-          tab === "market" && /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(MarketPanel, { state }),
-          tab === "inn" && /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(InnPanel, { state })
+        /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)(View, { className: "min-h-80", children: [
+          tab === "skills" && activeMember && /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(SkillTreePanel, { member: activeMember }),
+          tab === "camp" && activeMember && /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(CampPanel, { member: activeMember, inventory: state.inventory }),
+          tab === "market" && /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(MarketPanel, { state }),
+          tab === "inn" && /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(InnPanel, { state })
         ] })
-      ] })
+      ] }),
+      settingsOpen && /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(SettingsModal, { onClose: () => setSettingsOpen(false) })
     ] });
   }
   render(
-    /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(ScreenProvider, { children: /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(TownApp, {}) }),
+    /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(ScreenProvider, { children: /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(TownApp, {}) }),
     __root
   );
   function onPlay() {

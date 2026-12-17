@@ -60,12 +60,19 @@ export function TurnOrderBar({ state }: { state: BattleState }) {
 
                 {state.phase === "battle" && (
                     <Button
-                        className="bg-stone-900/95 border border-red-700/70 rounded-lg px-3 py-1.5"
+                        className="bg-stone-900/95 border border-red-700/70 rounded-lg px-3 py-1.5 mr-2"
                         onClick={() => bridge()?.RetreatToTown()}
                     >
                         <Text className="text-xs font-bold text-red-200" text="Retreat" />
                     </Button>
                 )}
+
+                <Button
+                    className="bg-slate-900/95 border border-amber-500/60 rounded-lg px-3 py-1.5"
+                    onClick={() => bridge()?.TogglePause()}
+                >
+                    <Text className="text-xs font-bold text-amber-300" text="Menu [Esc]" />
+                </Button>
             </View>
         </View>
     )

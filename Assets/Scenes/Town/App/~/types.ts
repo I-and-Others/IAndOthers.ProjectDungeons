@@ -52,12 +52,23 @@ export type MemberInfo = {
 
 export type TownState = {
     gold: number
+    showMainMenu: boolean
     buffs: string[]
     lastResult: string
     lastVictory: boolean
     party: MemberInfo[]
     inventory: ItemInfo[]
     stock: ItemInfo[]
+}
+
+export type GameSettings = {
+    sfxVolume: number
+    musicVolume: number
+    muted: boolean
+    qualityLevel: number
+    qualityNames: string[]
+    fullscreen: boolean
+    resolutionIndex: number
 }
 
 export const ATTR_NAMES = ["STR", "FIN", "INT", "CON", "MEM", "WIT"]
