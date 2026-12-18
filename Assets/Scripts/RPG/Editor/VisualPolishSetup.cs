@@ -513,10 +513,37 @@ namespace ProjectDungeons.RPG.EditorTools
                 {
                     if (waterMat != null) r.sharedMaterial = waterMat;
                     r.shadowCastingMode = ShadowCastingMode.Off;
+                    var pos = r.transform.localPosition;
+                    pos.y = -0.18f;
+                    r.transform.localPosition = pos;
                     continue;
                 }
                 if (terrainMat != null)
                     r.sharedMaterial = terrainMat;
+            }
+
+            // Ensure opaque seabed below TownOceanSea so shoreline foam depth works cleanly
+            var oldBed = hub.transform.Find("TownOceanSeabed");
+            if (oldBed != null) Object.DestroyImmediate(oldBed.gameObject);
+            var bed = GameObject.CreatePrimitive(PrimitiveType.Plane);
+            bed.name = "TownOceanSeabed";
+            bed.transform.SetParent(hub.transform, false);
+            bed.transform.localPosition = new Vector3(0f, -1.10f, 0f);
+            bed.transform.localScale = new Vector3(22f, 1f, 22f);
+            var bedCol = bed.GetComponent<Collider>();
+            if (bedCol != null) Object.DestroyImmediate(bedCol);
+            var bedRen = bed.GetComponent<Renderer>();
+            if (bedRen != null)
+            {
+                var bedMat = AssetDatabase.LoadAssetAtPath<Material>("Assets/Materials/Environment/OceanSeabed.mat");
+                if (bedMat == null)
+                {
+                    bedMat = new Material(Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Sprites/Default"));
+                    if (bedMat.HasProperty("_BaseColor")) bedMat.SetColor("_BaseColor", new Color(0.03f, 0.13f, 0.24f, 1f));
+                    AssetDatabase.CreateAsset(bedMat, "Assets/Materials/Environment/OceanSeabed.mat");
+                }
+                bedRen.sharedMaterial = bedMat;
+                bedRen.shadowCastingMode = ShadowCastingMode.Off;
             }
 
             // Add curated environmental dressing (once, under TownPolishProps)

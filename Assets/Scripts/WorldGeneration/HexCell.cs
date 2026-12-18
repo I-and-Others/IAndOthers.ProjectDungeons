@@ -13,6 +13,7 @@ public class HexCell : MonoBehaviour
     public int movementCost = 1;
     public int elevation = 0; // -1 = water, 0 = ground, 1 = mid (+0.5), 2 = high (+1.0)
     public bool isSlope;
+    public int slopeHighDir = -1; // axial direction (0..5) pointing from this slope toward the higher hex
     public bool isRoad;
     public bool isRiver;
     public bool isImpassable;
@@ -61,17 +62,55 @@ public class HexCell : MonoBehaviour
 
     public float SlipChance => SurfaceInfo.GetSlipChance(surface);
 
+    /// <summary>Water, mountains, unbridged rivers, and barrels cannot be walked onto.</summary>
     public bool IsWalkable => !isImpassable && terrain != TerrainType.Water && terrain != TerrainType.Mountain && !(isRiver && !isRoad) && barrel == null;
 
+    /// <summary>
+    /// Strict tactical hex traversal:
+    ///   - Water &amp; unbridged rivers are strictly impassable (must cross via Bridge or go around).
+    ///   - Same-elevation flat hexes are walkable.
+    ///   - Different-elevation steps are ONLY allowed via an aligned Slope ramp (no sheer cliff jumping!).
+    /// </summary>
     public bool CanStepTo(HexCell target)
     {
         if (target == null || !target.IsWalkable) return false;
-        if (Mathf.Abs(target.elevation - elevation) <= 1) return true;
-        return isSlope || target.isSlope;
+        int diff = target.elevation - elevation;
+        if (diff == 0) return true;
+        if (Mathf.Abs(diff) > 1) return false;
+
+        int dirToTarget = GetAxialDirection(this, target);
+        if (dirToTarget < 0) return false;
+
+        if (diff == 1)
+        {
+            // Stepping UP (+1): current cell must be a slope facing target, or target is a slope descending toward us
+            if (isSlope && (slopeHighDir < 0 || slopeHighDir == dirToTarget)) return true;
+            return false;
+        }
+        else // diff == -1
+        {
+            // Stepping DOWN (-1): target cell must be a slope whose high end points back to us
+            int dirBack = (dirToTarget + 3) % 6;
+            if (target.isSlope && (target.slopeHighDir < 0 || target.slopeHighDir == dirBack)) return true;
+            return false;
+        }
+    }
+
+    public static int GetAxialDirection(HexCell from, HexCell to)
+    {
+        if (from == null || to == null) return -1;
+        int dq = to.q - from.q;
+        int dr = to.r - from.r;
+        for (int d = 0; d < HexWfcSolver.AxialDirs.Length; d++)
+        {
+            if (HexWfcSolver.AxialDirs[d].dq == dq && HexWfcSolver.AxialDirs[d].dr == dr)
+                return d;
+        }
+        return -1;
     }
 
     public void Initialize(int q, int r, TerrainType terrainType, int movementCost,
-        int elevation = 0, bool isSlope = false, bool isRoad = false, bool isRiver = false, bool isImpassable = false)
+        int elevation = 0, bool isSlope = false, bool isRoad = false, bool isRiver = false, bool isImpassable = false, int slopeHighDir = -1)
     {
         this.q = q;
         this.r = r;
@@ -80,6 +119,7 @@ public class HexCell : MonoBehaviour
         this.movementCost = Mathf.Max(1, movementCost);
         this.elevation = elevation;
         this.isSlope = isSlope;
+        this.slopeHighDir = slopeHighDir;
         this.isRoad = isRoad;
         this.isRiver = isRiver;
         this.isImpassable = isImpassable;

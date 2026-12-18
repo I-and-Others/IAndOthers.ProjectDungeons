@@ -61,14 +61,24 @@ public class WorldGenerator : MonoBehaviour
         HexGrid.Clear();
     }
 
+    private static int seedCounter = 1;
+
     private void GenerateWfcMap()
     {
         ClearMap();
 
-        int seed = useRandomSeed
-            ? ((System.Environment.TickCount ^ System.Guid.NewGuid().GetHashCode()) & 0x7FFFFFFF)
-            : customSeed;
-        if (seed <= 0) seed = 197221;
+        int seed;
+        if (useRandomSeed)
+        {
+            byte[] buf = new byte[4];
+            System.Security.Cryptography.RandomNumberGenerator.Fill(buf);
+            seed = (System.BitConverter.ToInt32(buf, 0) ^ (seedCounter++ * 7919)) & 0x7FFFFFFF;
+            if (seed <= 0) seed = 197221 + seedCounter;
+        }
+        else
+        {
+            seed = customSeed > 0 ? customSeed : 197221;
+        }
         var layout = HexWfcSolver.Generate(mapRadius, seed);
         var catalog = HexTileCatalog.Instance;
 
@@ -97,7 +107,8 @@ public class WorldGenerator : MonoBehaviour
                 entry.isSlope,
                 entry.isRoad,
                 entry.isRiver,
-                entry.isImpassable);
+                entry.isImpassable,
+                entry.slopeHighDir);
 
             // Stack KayKit hex_grass_bottom beneath elevated tiles so cliffs have solid gap-free sides
             if (entry.elevation > 0 && catalog != null)
@@ -156,11 +167,33 @@ public class WorldGenerator : MonoBehaviour
         var waterMat = Resources.Load<Material>("Materials/StylizedWater_URP");
         if (waterMat == null) return;
 
+        // Opaque seabed below waterless rivers/coasts so URP depth buffer produces clean shoreline foam everywhere
+        var seabed = GameObject.CreatePrimitive(PrimitiveType.Plane);
+        seabed.name = "WfcOceanSeabed";
+        seabed.transform.SetParent(transform, false);
+        seabed.transform.position = new Vector3(0f, -1.10f, 0f);
+        seabed.transform.localScale = new Vector3(22f, 1f, 22f);
+        var bedCol = seabed.GetComponent<Collider>();
+        if (bedCol != null)
+        {
+            if (Application.isPlaying) Destroy(bedCol);
+            else DestroyImmediate(bedCol);
+        }
+        var bedRen = seabed.GetComponent<Renderer>();
+        if (bedRen != null)
+        {
+            var bedMat = new Material(Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Sprites/Default"));
+            if (bedMat.HasProperty("_BaseColor")) bedMat.SetColor("_BaseColor", new Color(0.03f, 0.13f, 0.24f, 1f));
+            bedRen.sharedMaterial = bedMat;
+            bedRen.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        }
+
+        // Single continuous water plane flowing seamlessly through ocean, waterless coasts, and waterless rivers!
         var sea = GameObject.CreatePrimitive(PrimitiveType.Plane);
         sea.name = "WfcOceanSea";
         sea.transform.SetParent(transform, false);
-        sea.transform.position = new Vector3(0f, -0.23f, 0f);
-        sea.transform.localScale = new Vector3(18f, 1f, 18f);
+        sea.transform.position = new Vector3(0f, -0.18f, 0f);
+        sea.transform.localScale = new Vector3(22f, 1f, 22f);
         var col = sea.GetComponent<Collider>();
         if (col != null)
         {

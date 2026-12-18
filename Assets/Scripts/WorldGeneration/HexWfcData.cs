@@ -73,6 +73,7 @@ namespace ProjectDungeons.RPG
         public TerrainType terrainType;
         public int movementCost;
         public bool isSlope;
+        public int slopeHighDir;      // 0..5 axial dir pointing toward higher hex, -1 if not slope
         public bool isRoad;
         public bool isRiver;
         public bool isImpassable;
@@ -196,7 +197,13 @@ namespace ProjectDungeons.RPG
 
             var grid = new Dictionary<(int, int), CellWork>();
 
-            // 1. Build axial hex grid & seeded elevation field with tactical high-ground plateaus
+            // 1. Build axial hex grid with randomized organic coastline, coastal bays, and multi-tier plateaus
+            int bayCount = rng.Next(1, 3);
+            var bayAngles = new float[bayCount];
+            for (int b = 0; b < bayCount; b++)
+                bayAngles[b] = (float)(rng.NextDouble() * Math.PI * 2.0);
+            float islandStretchAngle = (float)(rng.NextDouble() * Math.PI * 2.0);
+
             for (int q = -radius; q <= radius; q++)
             {
                 for (int r = -radius; r <= radius; r++)
@@ -205,49 +212,58 @@ namespace ProjectDungeons.RPG
 
                     int dist = HexDist(q, r, 0, 0);
                     float edgeFactor = dist / (float)radius;
+                    float wx = q + r * 0.5f;
+                    float wz = r * 0.866f;
+                    float angle = Mathf.Atan2(wz, wx);
 
-                    // Multi-octave Perlin heightfield
-                    float nx = (q + r * 0.5f + offX) * 0.22f;
-                    float nz = (r * 0.866f + offZ) * 0.22f;
-                    float hNoise = Mathf.PerlinNoise(nx, nz) * 0.7f + Mathf.PerlinNoise(nx * 2.1f + 17f, nz * 2.1f + 31f) * 0.3f;
+                    // Organic bay indentations & subtle island elongation so every Embark has a unique silhouette
+                    float bayCut = 0f;
+                    for (int b = 0; b < bayCount; b++)
+                    {
+                        float dAng = Mathf.DeltaAngle(angle * Mathf.Rad2Deg, bayAngles[b] * Mathf.Rad2Deg) * Mathf.Deg2Rad;
+                        bayCut += Mathf.Exp(-(dAng * dAng) / 0.28f) * 0.26f * Mathf.SmoothStep(0.35f, 0.95f, edgeFactor);
+                    }
+                    float stretch = Mathf.Cos(2f * (angle - islandStretchAngle)) * 0.08f;
 
-                    // Keep inner arena largely playable, push water/cliffs toward perimeter
-                    float islandValue = hNoise - Mathf.Max(0f, edgeFactor - 0.68f) * 1.45f;
+                    float nx = (wx + offX) * 0.23f;
+                    float nz = (wz + offZ) * 0.23f;
+                    float hNoise = Mathf.PerlinNoise(nx, nz) * 0.68f + Mathf.PerlinNoise(nx * 2.05f + 17f, nz * 2.05f + 31f) * 0.32f;
+
+                    float islandValue = hNoise + stretch - bayCut - Mathf.Max(0f, edgeFactor - 0.62f) * 1.48f;
 
                     var cell = new CellWork { q = q, r = r };
-                    if (edgeFactor >= 0.96f || islandValue < 0.22f)
+                    if (edgeFactor >= 0.96f || islandValue < 0.23f)
                     {
                         cell.isWater = true;
                         cell.elevation = -1;
                     }
-                    else if (edgeFactor > 0.80f && hNoise > 0.66f)
+                    else if (edgeFactor > 0.76f && hNoise > 0.64f)
                     {
                         cell.isMountain = true;
                         cell.elevation = 2;
                     }
-                    else if (islandValue > 0.66f && dist >= 2 && dist <= radius - 2)
+                    else if (islandValue > 0.67f && dist >= 3 && dist <= radius - 2)
                     {
-                        cell.elevation = 2; // Tactical sniper perch (level 2)
+                        cell.elevation = 2;
                     }
-                    else if (islandValue > 0.48f && dist >= 1)
+                    else if (islandValue > 0.49f && dist >= 2)
                     {
-                        cell.elevation = 1; // Mid plateau (level 1)
+                        cell.elevation = 1;
                     }
                     else
                     {
-                        cell.elevation = 0; // Low arena ground
+                        cell.elevation = 0;
                     }
 
-                    // Occasional forest cover on non-water/non-mountain hexes away from exact spawn center
-                    float treeNoise = Mathf.PerlinNoise((q + offX + 99f) * 0.35f, (r + offZ + 99f) * 0.35f);
-                    if (!cell.isWater && !cell.isMountain && dist >= 2 && treeNoise > 0.72f)
+                    float treeNoise = Mathf.PerlinNoise((q + offX + 99f) * 0.36f, (r + offZ + 99f) * 0.36f);
+                    if (!cell.isWater && !cell.isMountain && dist >= 2 && treeNoise > 0.68f)
                         cell.isForest = true;
 
                     grid[(q, r)] = cell;
                 }
             }
 
-            // Guarantee center area around (0,0) is playable ground
+            // Guarantee center arena around (0,0) is playable ground
             for (int q = -2; q <= 2; q++)
             {
                 for (int r = -2; r <= 2; r++)
@@ -262,13 +278,14 @@ namespace ProjectDungeons.RPG
                 }
             }
 
-            // 2. Carve a winding tactical road from West (-radius+2) to East (+radius-2)
-            CarveRoad(grid, radius, rng);
+            // 2. Carve a winding tactical road from a random coastal axis + optional side spur
+            int roadAxis = rng.Next(0, 3); // 0: W-E, 1: NW-SE, 2: SW-NE
+            CarveRoad(grid, radius, roadAxis, rng);
 
-            // 3. Carve an optional shallow river crossing one flank
-            CarveRiver(grid, radius, rng);
+            // 3. Carve a meandering waterless river crossing the road at a natural angle (guaranteed bridge!)
+            CarveRiver(grid, radius, (roadAxis + 1 + rng.Next(0, 2)) % 3, rng);
 
-            // 4. Ensure walkable connectivity & insert slopes where cliffs >= 2 separate regions
+            // 4. Enforce strict ramp-only elevation transitions & guarantee full walkable connectivity
             EnsureConnectivityAndSlopes(grid);
 
             // 5. Compute neighbor edge masks and run 6-edge WFC collapse for exact tile/rotation selection
@@ -315,6 +332,7 @@ namespace ProjectDungeons.RPG
                     terrainType = terrain,
                     movementCost = moveCost,
                     isSlope = cell.isSlope,
+                    slopeHighDir = cell.slopeHighDir,
                     isRoad = cell.isRoad,
                     isRiver = cell.isRiver,
                     isImpassable = cell.isWater || cell.isMountain,
@@ -326,12 +344,26 @@ namespace ProjectDungeons.RPG
             return results;
         }
 
-        private static void CarveRoad(Dictionary<(int, int), CellWork> grid, int radius, System.Random rng)
+        private static void CarveRoad(Dictionary<(int, int), CellWork> grid, int radius, int axis, System.Random rng)
         {
-            int curQ = -(radius - 2);
-            int curR = Mathf.Clamp(rng.Next(-1, 2), -radius + 2, radius - 2);
-            int targetQ = radius - 2;
-            int targetR = -curR / 2;
+            int reach = radius - 2;
+            int curQ, curR, targetQ, targetR;
+            int wobble = rng.Next(-1, 2);
+            if (axis == 0)
+            {
+                curQ = -reach; curR = wobble;
+                targetQ = reach; targetR = -wobble;
+            }
+            else if (axis == 1)
+            {
+                curQ = -reach; curR = reach;
+                targetQ = reach; targetR = -reach;
+            }
+            else
+            {
+                curQ = wobble; curR = -reach;
+                targetQ = -wobble; targetR = reach;
+            }
 
             int safety = 0;
             while (safety++ < 64)
@@ -342,6 +374,8 @@ namespace ProjectDungeons.RPG
                     cur.isMountain = false;
                     cur.isForest = false;
                     cur.isRoad = true;
+                    // Keep roads on ground level 0 so road tiles connect seamlessly without mid-road cliff drops
+                    cur.elevation = 0;
                 }
 
                 if (curQ == targetQ && curR == targetR) break;
@@ -353,7 +387,7 @@ namespace ProjectDungeons.RPG
                     int nq = curQ + AxialDirs[d].dq;
                     int nr = curR + AxialDirs[d].dr;
                     if (!grid.TryGetValue((nq, nr), out var nb)) continue;
-                    int dist = HexDist(nq, nr, targetQ, targetR) * 10 + (nb.isWater ? 8 : 0) + (nb.isMountain ? 12 : 0) + rng.Next(0, 4);
+                    int dist = HexDist(nq, nr, targetQ, targetR) * 10 + (nb.isWater ? 9 : 0) + (nb.isMountain ? 14 : 0) + rng.Next(0, 6);
                     if (dist < bestScore)
                     {
                         bestScore = dist;
@@ -367,12 +401,26 @@ namespace ProjectDungeons.RPG
             }
         }
 
-        private static void CarveRiver(Dictionary<(int, int), CellWork> grid, int radius, System.Random rng)
+        private static void CarveRiver(Dictionary<(int, int), CellWork> grid, int radius, int axis, System.Random rng)
         {
-            int curQ = rng.Next(-1, 2);
-            int curR = radius - 2;
-            int targetQ = -curQ;
-            int targetR = -(radius - 2);
+            int reach = radius - 1;
+            int offset = rng.Next(-1, 2);
+            int curQ, curR, targetQ, targetR;
+            if (axis == 0)
+            {
+                curQ = offset; curR = reach;
+                targetQ = -offset; targetR = -reach;
+            }
+            else if (axis == 1)
+            {
+                curQ = -reach; curR = reach;
+                targetQ = reach; targetR = -reach;
+            }
+            else
+            {
+                curQ = -reach; curR = offset;
+                targetQ = reach; targetR = -offset;
+            }
 
             int safety = 0;
             while (safety++ < 64)
@@ -383,8 +431,8 @@ namespace ProjectDungeons.RPG
                     {
                         cur.isRiver = true;
                         cur.isForest = false;
-                        // Keep rivers at elevation 0 so crossing & water level feel natural
-                        if (!cur.isRoad) cur.elevation = 0;
+                        // Rivers ALWAYS flow at elevation 0 so the waterless riverbed meets the unified water plane!
+                        cur.elevation = 0;
                     }
                 }
                 if (curQ == targetQ && curR == targetR) break;
@@ -396,7 +444,7 @@ namespace ProjectDungeons.RPG
                     int nq = curQ + AxialDirs[d].dq;
                     int nr = curR + AxialDirs[d].dr;
                     if (!grid.TryGetValue((nq, nr), out var nb)) continue;
-                    int dist = HexDist(nq, nr, targetQ, targetR) * 10 + (nb.isMountain ? 20 : 0) + rng.Next(0, 5);
+                    int dist = HexDist(nq, nr, targetQ, targetR) * 10 + (nb.isMountain ? 22 : 0) + rng.Next(0, 6);
                     if (dist < bestScore)
                     {
                         bestScore = dist;
@@ -412,41 +460,70 @@ namespace ProjectDungeons.RPG
 
         private static void EnsureConnectivityAndSlopes(Dictionary<(int, int), CellWork> grid)
         {
-            // Smooth 2-level vertical cliffs inside walkable area and mark slope candidates
+            // 1. Ensure river & coast tiles stay at elevation 0 so waterless meshes never float above water
+            foreach (var cell in grid.Values)
+            {
+                if (cell.isWater) { cell.elevation = -1; continue; }
+                if (cell.isRiver) { cell.elevation = 0; cell.isSlope = false; continue; }
+
+                bool touchesWater = false;
+                for (int d = 0; d < 6; d++)
+                {
+                    if (!grid.TryGetValue((cell.q + AxialDirs[d].dq, cell.r + AxialDirs[d].dr), out var nb) || nb.isWater)
+                    {
+                        touchesWater = true;
+                        break;
+                    }
+                }
+                if (touchesWater)
+                {
+                    cell.isMountain = false;
+                    cell.elevation = 0;
+                }
+            }
+
+            // 2. Smooth 2-level cliff jumps inside walkable land
             foreach (var cell in grid.Values)
             {
                 if (cell.isWater || cell.isMountain) continue;
-                int lowerDir = -1;
-                int higherDir = -1;
                 for (int d = 0; d < 6; d++)
                 {
                     if (!grid.TryGetValue((cell.q + AxialDirs[d].dq, cell.r + AxialDirs[d].dr), out var nb)) continue;
                     if (nb.isWater || nb.isMountain) continue;
-
                     if (nb.elevation - cell.elevation >= 2)
                         nb.elevation = cell.elevation + 1;
-
-                    if (nb.elevation == cell.elevation + 1 && higherDir == -1)
-                        higherDir = d;
-                    else if (nb.elevation == cell.elevation - 1 && lowerDir == -1)
-                        lowerDir = d;
-                }
-
-                // Place a slope ramp if this cell bridges a lower and higher neighbor cleanly on opposite sides
-                if (higherDir != -1 && !cell.isRiver && !cell.isWater && !cell.isMountain)
-                {
-                    int opp = (higherDir + 3) % 6;
-                    if (grid.TryGetValue((cell.q + AxialDirs[opp].dq, cell.r + AxialDirs[opp].dr), out var oppNb)
-                        && !oppNb.isWater && oppNb.elevation <= cell.elevation)
-                    {
-                        cell.isSlope = true;
-                        cell.slopeHighDir = higherDir;
-                        cell.isForest = false;
-                    }
                 }
             }
 
-            // BFS from center (0,0); convert any unreachable non-water pockets to connected elevation 0
+            // 3. Place cleanly aligned SlopeLow ramps along plateau flanks (low side = flat same-level, high side = elev+1)
+            foreach (var cell in grid.Values)
+            {
+                if (cell.isWater || cell.isMountain || cell.isRiver || cell.isRoad) continue;
+                int bestHighDir = -1;
+                for (int d = 0; d < 6; d++)
+                {
+                    if (!grid.TryGetValue((cell.q + AxialDirs[d].dq, cell.r + AxialDirs[d].dr), out var highNb)) continue;
+                    if (highNb.isWater || highNb.isMountain || highNb.isRiver || highNb.isSlope) continue;
+                    if (highNb.elevation != cell.elevation + 1) continue;
+
+                    int opp = (d + 3) % 6;
+                    if (grid.TryGetValue((cell.q + AxialDirs[opp].dq, cell.r + AxialDirs[opp].dr), out var lowNb)
+                        && !lowNb.isWater && !lowNb.isMountain && !lowNb.isRiver && lowNb.elevation == cell.elevation)
+                    {
+                        bestHighDir = d;
+                        break;
+                    }
+                }
+
+                if (bestHighDir != -1)
+                {
+                    cell.isSlope = true;
+                    cell.slopeHighDir = bestHighDir;
+                    cell.isForest = false;
+                }
+            }
+
+            // 4. Strict traversal BFS from center (0,0): same elevation OR aligned ramp; rivers ONLY at bridge crossings!
             if (!grid.TryGetValue((0, 0), out var center)) return;
             var visited = new HashSet<(int, int)> { (0, 0) };
             var queue = new Queue<CellWork>();
@@ -460,7 +537,14 @@ namespace ProjectDungeons.RPG
                     var key = (cur.q + AxialDirs[d].dq, cur.r + AxialDirs[d].dr);
                     if (visited.Contains(key) || !grid.TryGetValue(key, out var nb)) continue;
                     if (nb.isWater || nb.isMountain) continue;
-                    if (Mathf.Abs(nb.elevation - cur.elevation) <= 1 || cur.isSlope || nb.isSlope)
+                    if (nb.isRiver && !nb.isRoad) continue; // unbridged river is impassable!
+
+                    int diff = nb.elevation - cur.elevation;
+                    bool canCross = diff == 0
+                        || (diff == 1 && cur.isSlope && cur.slopeHighDir == d)
+                        || (diff == -1 && nb.isSlope && nb.slopeHighDir == (d + 3) % 6);
+
+                    if (canCross)
                     {
                         visited.Add(key);
                         queue.Enqueue(nb);
@@ -468,12 +552,14 @@ namespace ProjectDungeons.RPG
                 }
             }
 
+            // Any elevated hex still unreachable via a ramp is leveled down smoothly so NO plateau is a dead trap
             foreach (var cell in grid.Values)
             {
-                if (!cell.isWater && !cell.isMountain && !visited.Contains((cell.q, cell.r)))
+                if (!cell.isWater && !cell.isMountain && !(cell.isRiver && !cell.isRoad) && !visited.Contains((cell.q, cell.r)))
                 {
                     cell.elevation = 0;
                     cell.isSlope = false;
+                    cell.slopeHighDir = -1;
                 }
             }
         }

@@ -39,10 +39,10 @@ namespace ProjectDungeons.RPG.EditorTools
                 (WfcTileKind.GrassBottom, "base/hex_grass_bottom.fbx", false),
                 (WfcTileKind.Water, "base/hex_water.fbx", true),
                 (WfcTileKind.SlopeLow, "base/hex_grass_sloped_low.fbx", true),
-                (WfcTileKind.CoastA, "coast/hex_coast_A.fbx", true),
-                (WfcTileKind.CoastB, "coast/hex_coast_B.fbx", true),
-                (WfcTileKind.CoastC, "coast/hex_coast_C.fbx", true),
-                (WfcTileKind.CoastD, "coast/hex_coast_D.fbx", true),
+                (WfcTileKind.CoastA, "coast/waterless/hex_coast_A_waterless.fbx", true),
+                (WfcTileKind.CoastB, "coast/waterless/hex_coast_B_waterless.fbx", true),
+                (WfcTileKind.CoastC, "coast/waterless/hex_coast_C_waterless.fbx", true),
+                (WfcTileKind.CoastD, "coast/waterless/hex_coast_D_waterless.fbx", true),
                 (WfcTileKind.RoadA, "roads/hex_road_A.fbx", true),
                 (WfcTileKind.RoadB, "roads/hex_road_B.fbx", true),
                 (WfcTileKind.RoadC, "roads/hex_road_C.fbx", true),
@@ -57,14 +57,14 @@ namespace ProjectDungeons.RPG.EditorTools
                 (WfcTileKind.RoadL, "roads/hex_road_L.fbx", true),
                 (WfcTileKind.RoadM, "roads/hex_road_M.fbx", true),
                 (WfcTileKind.RoadSlopedLow, "roads/hex_road_A_sloped_low.fbx", true),
-                (WfcTileKind.RiverA, "rivers/hex_river_A.fbx", true),
-                (WfcTileKind.RiverB, "rivers/hex_river_B.fbx", true),
-                (WfcTileKind.RiverC, "rivers/hex_river_C.fbx", true),
-                (WfcTileKind.RiverD, "rivers/hex_river_D.fbx", true),
-                (WfcTileKind.RiverE, "rivers/hex_river_E.fbx", true),
-                (WfcTileKind.RiverF, "rivers/hex_river_F.fbx", true),
-                (WfcTileKind.RiverCrossingA, "rivers/hex_river_crossing_A.fbx", true),
-                (WfcTileKind.RiverCrossingB, "rivers/hex_river_crossing_B.fbx", true),
+                (WfcTileKind.RiverA, "rivers/waterless/hex_river_A_curvy_waterless.fbx", true),
+                (WfcTileKind.RiverB, "rivers/waterless/hex_river_B_waterless.fbx", true),
+                (WfcTileKind.RiverC, "rivers/waterless/hex_river_C_waterless.fbx", true),
+                (WfcTileKind.RiverD, "rivers/waterless/hex_river_D_waterless.fbx", true),
+                (WfcTileKind.RiverE, "rivers/waterless/hex_river_E_waterless.fbx", true),
+                (WfcTileKind.RiverF, "rivers/waterless/hex_river_F_waterless.fbx", true),
+                (WfcTileKind.RiverCrossingA, "rivers/waterless/hex_river_crossing_A_waterless.fbx", true),
+                (WfcTileKind.RiverCrossingB, "rivers/waterless/hex_river_crossing_B_waterless.fbx", true),
             };
 
             var tileEntries = new List<HexTileCatalog.TileEntry>();
@@ -253,10 +253,11 @@ namespace ProjectDungeons.RPG.EditorTools
                 col.convex = false;
             }
 
-            if (name == "wfc_Water" && waterMat != null)
+            if (name == "wfc_Water")
             {
+                // Disable solid water-hex renderer so our unified depth-foam StylizedWater_URP sea plane flows seamlessly!
                 foreach (var r in root.GetComponentsInChildren<Renderer>(true))
-                    r.sharedMaterial = waterMat;
+                    r.enabled = false;
             }
             else if (terrainMat != null)
             {
@@ -308,13 +309,15 @@ namespace ProjectDungeons.RPG.EditorTools
                 AssetDatabase.CreateAsset(mat, matPath);
             }
             mat.shader = shader;
-            mat.SetColor("_ShallowColor", new Color(0.09f, 0.48f, 0.62f, 0.94f));
-            mat.SetColor("_MidColor", new Color(0.05f, 0.28f, 0.46f, 0.97f));
-            mat.SetColor("_DeepColor", new Color(0.04f, 0.15f, 0.29f, 1.0f));
-            mat.SetColor("_FoamColor", new Color(0.84f, 0.96f, 1.0f, 0.50f));
-            mat.SetFloat("_WaveSpeed", 0.34f);
-            mat.SetFloat("_WaveScale", 0.44f);
-            mat.SetFloat("_WaveHeight", 0.018f);
+            mat.SetColor("_ShallowColor", new Color(0.14f, 0.64f, 0.76f, 0.88f));
+            mat.SetColor("_MidColor", new Color(0.06f, 0.32f, 0.54f, 0.94f));
+            mat.SetColor("_DeepColor", new Color(0.04f, 0.16f, 0.34f, 0.98f));
+            mat.SetColor("_FoamColor", new Color(0.94f, 0.98f, 1.0f, 0.92f));
+            mat.SetFloat("_WaveSpeed", 0.42f);
+            mat.SetFloat("_WaveScale", 0.48f);
+            mat.SetFloat("_WaveHeight", 0.014f);
+            mat.SetFloat("_FoamDepth", 0.95f);
+            mat.SetFloat("_ShallowDepth", 2.4f);
             mat.SetFloat("_SparklePower", 128f);
             mat.SetFloat("_FresnelPower", 3.4f);
             EditorUtility.SetDirty(mat);

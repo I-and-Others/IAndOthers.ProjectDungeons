@@ -117,6 +117,7 @@ MonoBehaviour:
   movementCost: 1
   elevation: 0
   isSlope: 0
+  slopeHighDir: -1
   isRoad: 0
   isRiver: 0
   isImpassable: 0

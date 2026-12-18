@@ -53,24 +53,49 @@ public class WorldSettingManager : MonoBehaviour
             return;
         }
 
-        // Partition connected tiles into West/SW hero zone and East/NE enemy zone (avoid slopes & rivers at spawn)
-        var heroZone = connectedTiles
-            .Where(t => t.q <= -1 && !t.isSlope && !t.isRiver && t.barrel == null && t.surface == SurfaceType.None)
-            .OrderBy(t => Mathf.Abs(t.q + 3) + Mathf.Abs(t.r + 1) + t.elevation)
+        // Pick two well-separated tactical deployment anchors across the connected walkable arena
+        // Prefer interior flat non-slope, non-river, non-hazard hexes (never clumping on a coastal tip!)
+        var cleanCandidates = connectedTiles
+            .Where(t => !t.isSlope && !t.isRiver && t.barrel == null && t.surface == SurfaceType.None)
             .ToList();
-        if (heroZone.Count < 4)
-            heroZone = connectedTiles.Where(t => !t.isSlope && !t.isRiver).OrderBy(t => t.q).ToList();
-        if (heroZone.Count < 4)
-            heroZone = connectedTiles.OrderBy(t => t.q).ToList();
+        if (cleanCandidates.Count < 8)
+            cleanCandidates = connectedTiles.Where(t => !t.isRiver).ToList();
+        if (cleanCandidates.Count < 8)
+            cleanCandidates = connectedTiles;
 
-        var enemyZone = connectedTiles
-            .Where(t => t.q >= 1 && !t.isSlope && !t.isRiver && t.barrel == null && t.surface == SurfaceType.None)
-            .OrderByDescending(t => t.q + t.elevation * 2)
+        int CountWalkableNeighbors(HexCell cell)
+        {
+            int n = 0;
+            foreach (var nb in HexGrid.GetNeighbors(cell))
+                if (nb != null && nb.IsWalkable && !nb.isRiver) n++;
+            return n;
+        }
+
+        int HexDistance(HexCell a, HexCell b) => (Mathf.Abs(a.q - b.q) + Mathf.Abs(a.r - b.r) + Mathf.Abs(a.s - b.s)) / 2;
+
+        // Choose hero anchor on the West/Southwest interior (with at least 3 walkable neighbors)
+        var heroAnchor = cleanCandidates
+            .OrderByDescending(t => (CountWalkableNeighbors(t) >= 4 ? 10 : CountWalkableNeighbors(t)) * 3 - t.q * 4 - t.r * 2 - t.elevation * 3)
+            .First();
+
+        // Choose enemy anchor as far as possible from heroAnchor (favoring East/Northeast & high ground!)
+        var enemyAnchor = cleanCandidates
+            .OrderByDescending(t => HexDistance(heroAnchor, t) * 6 + t.elevation * 4 + (CountWalkableNeighbors(t) >= 3 ? 6 : 0))
+            .First();
+
+        var heroZone = cleanCandidates
+            .OrderBy(t => HexDistance(t, heroAnchor) * 4 + t.elevation * 2 - (CountWalkableNeighbors(t) >= 3 ? 2 : 0))
+            .ToList();
+
+        // Enforce strict minimum standoff distance (>= 5 hexes when possible) so enemies NEVER spawn right beside heroes
+        var enemyZone = cleanCandidates
+            .Where(t => HexDistance(t, heroAnchor) >= 5)
+            .OrderBy(t => HexDistance(t, enemyAnchor) * 4 - t.elevation * 3)
             .ToList();
         if (enemyZone.Count < 4)
-            enemyZone = connectedTiles.Where(t => !t.isSlope && !t.isRiver).OrderByDescending(t => t.q).ToList();
-        if (enemyZone.Count < 4)
-            enemyZone = connectedTiles.OrderByDescending(t => t.q).ToList();
+            enemyZone = cleanCandidates
+                .OrderByDescending(t => HexDistance(t, heroAnchor) * 5 + t.elevation * 2)
+                .ToList();
 
         var used = new HashSet<HexCell>();
         var state = GameState.Instance;
@@ -113,10 +138,10 @@ public class WorldSettingManager : MonoBehaviour
             }
         }
 
-        // Spawn balanced enemy squad (scaled to party level; ranged enemies prefer high ground!)
+        // Spawn balanced enemy squad (scaled to party level; ranged enemies prefer high ground on enemy flank!)
         int enemyCount = Mathf.Clamp(2 + partyLevel / 2, Mathf.Max(2, minEnemyCount), Mathf.Max(3, maxEnemyCount));
-        var highGroundEnemyTiles = enemyZone.OrderByDescending(t => t.elevation).ThenByDescending(t => t.q).ToList();
-        var frontlineEnemyTiles = enemyZone.OrderBy(t => t.elevation).ThenBy(t => t.q).ToList();
+        var highGroundEnemyTiles = enemyZone.OrderByDescending(t => t.elevation * 3 + HexDistance(t, heroAnchor)).ToList();
+        var frontlineEnemyTiles = enemyZone.OrderBy(t => HexDistance(t, enemyAnchor) * 2 + t.elevation).ToList();
 
         for (int i = 0; i < enemyCount; i++)
         {
