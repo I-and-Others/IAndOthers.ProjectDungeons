@@ -366,7 +366,13 @@ public class Character : MonoBehaviour
         if (Equipment != null)
         {
             var weapon = Equipment.GetPrimaryWeapon();
-            if (weapon != null) baseDamage = weapon.baseDamage;
+            if (weapon != null)
+            {
+                int bonus = Equipment.mainHand != null && Equipment.mainHand.definition == weapon
+                    ? Equipment.mainHand.upgradeLevel * 3
+                    : (Equipment.offHand != null && Equipment.offHand.definition == weapon ? Equipment.offHand.upgradeLevel * 3 : 0);
+                baseDamage = weapon.baseDamage + bonus;
+            }
         }
         var scaling = Equipment != null && Equipment.GetPrimaryWeapon() != null
             ? Equipment.GetPrimaryWeapon().scalingAttribute

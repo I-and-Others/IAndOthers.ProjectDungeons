@@ -294,7 +294,9 @@ public class GameManager : MonoBehaviour
             }
         }
 
-        // Record the journey result for the town screen
+        // Record the journey result & advance Guild Quest progress
+        bool allSurvived = characters.Count(c => !(c is Enemy) && c != null && !c.IsDead) >= state.party.Count;
+        state.RecordExpeditionVictory(allSurvived);
         state.lastJourneyVictory = true;
         state.lastJourneyResult = $"Victory! Earned {pendingXp} XP and {pendingGold} gold" +
                                   (lootCount > 0 ? $" plus {lootCount} item{(lootCount > 1 ? "s" : "")}" : "");

@@ -65,36 +65,200 @@ namespace ProjectDungeons.Town
                 Debug.LogError("[Town] No heroRoster assigned — party could not be seeded!");
         }
 
-        /// <summary>Refreshes the market stock with a fresh quality-rolled assortment.</summary>
+        /// <summary>Refreshes specialized Armory, Apothecary, and legacy Market stock.</summary>
         public void RegenerateMarketStock()
         {
             var state = GameState.Instance;
+            state.EnsureStarterFundsAndQuests();
             state.marketStock.Clear();
+            state.armoryStock.Clear();
+            state.apothecaryStock.Clear();
 
             var weapons = ItemLibrary.GetWeapons();
             var armors = ItemLibrary.GetArmors();
             var consumables = ItemLibrary.GetConsumables();
             var scrolls = ItemLibrary.GetScrolls();
 
-            AddStock(weapons, 4);
-            AddStock(armors, 3);
-            AddStock(consumables, 3);
-            if (scrolls.Count > 0)
-            {
-                state.marketStock.Add(ItemGenerator.Generate(scrolls[stockRng.Next(scrolls.Count)], stockRng));
-            }
+            AddStockTo(state.armoryStock, weapons, 5);
+            AddStockTo(state.armoryStock, armors, 5);
+            AddStockTo(state.apothecaryStock, consumables, 4);
+            AddStockTo(state.apothecaryStock, scrolls, 3);
+
+            // Mirror into legacy marketStock for backward compatibility
+            state.marketStock.AddRange(state.armoryStock);
+            state.marketStock.AddRange(state.apothecaryStock);
         }
 
-        private void AddStock(System.Collections.Generic.IEnumerable<ItemDefinition> pool, int count)
+        private void AddStockTo(List<ItemInstance> target, IEnumerable<ItemDefinition> pool, int count)
         {
-            var state = GameState.Instance;
             var list = new List<ItemDefinition>(pool);
             for (int i = 0; i < count && list.Count > 0; i++)
             {
                 var definition = list[stockRng.Next(list.Count)];
-                state.marketStock.Add(ItemGenerator.Generate(definition, stockRng));
+                var generated = ItemGenerator.Generate(definition, stockRng);
+                if (generated != null) target.Add(generated);
             }
         }
+
+        public bool RefreshShop(string shopId)
+        {
+            var state = GameState.Instance;
+            if (!state.TrySpendGold(15)) return false;
+
+            if (shopId == "armory")
+            {
+                state.armoryStock.Clear();
+                AddStockTo(state.armoryStock, ItemLibrary.GetWeapons(), 5);
+                AddStockTo(state.armoryStock, ItemLibrary.GetArmors(), 5);
+            }
+            else if (shopId == "apothecary")
+            {
+                state.apothecaryStock.Clear();
+                AddStockTo(state.apothecaryStock, ItemLibrary.GetConsumables(), 4);
+                AddStockTo(state.apothecaryStock, ItemLibrary.GetScrolls(), 3);
+            }
+            else
+            {
+                RegenerateMarketStock();
+            }
+            SoundEffectsManager.Instance?.PlayCoin();
+            state.NotifyChanged();
+            return true;
+        }
+
+        public bool BuyArmoryItem(int stockIndex)
+        {
+            var state = GameState.Instance;
+            if (stockIndex < 0 || stockIndex >= state.armoryStock.Count) return false;
+            var item = state.armoryStock[stockIndex];
+            if (item == null || !state.TrySpendGold(item.GetValue())) return false;
+            state.armoryStock.RemoveAt(stockIndex);
+            state.AddItem(item);
+            SoundEffectsManager.Instance?.PlayCoin();
+            state.NotifyChanged();
+            return true;
+        }
+
+        public bool BuyApothecaryItem(int stockIndex)
+        {
+            var state = GameState.Instance;
+            if (stockIndex < 0 || stockIndex >= state.apothecaryStock.Count) return false;
+            var item = state.apothecaryStock[stockIndex];
+            if (item == null || !state.TrySpendGold(item.GetValue())) return false;
+            state.apothecaryStock.RemoveAt(stockIndex);
+            state.AddItem(item);
+            SoundEffectsManager.Instance?.PlayPotion();
+            state.NotifyChanged();
+            return true;
+        }
+
+        #region Blacksmith Forge
+
+        public bool ForgeUpgradeEquipped(int memberIndex, int slotIndex)
+        {
+            var state = GameState.Instance;
+            var member = state.GetMember(memberIndex);
+            if (member == null) return false;
+            var eq = member.BuildEquipment();
+            var item = eq.GetItem((ItemSlot)slotIndex);
+            if (item == null || !item.IsEquipment || item.upgradeLevel >= 5) return false;
+
+            int cost = item.GetForgeUpgradeCost();
+            if (!state.TrySpendGold(cost)) return false;
+
+            item.upgradeLevel++;
+            if (item.definition is WeaponData w)
+            {
+                StatType stat = w.scalingAttribute == AttributeType.Intelligence ? StatType.Intelligence
+                    : w.scalingAttribute == AttributeType.Finesse ? StatType.Finesse
+                    : StatType.Strength;
+                item.modifiers.Add(new StatModifier(stat, 2));
+            }
+            else if (item.definition is ArmorData a)
+            {
+                if (a.physicalArmor >= a.magicArmor)
+                    item.modifiers.Add(new StatModifier(StatType.PhysicalArmor, 5));
+                else
+                    item.modifiers.Add(new StatModifier(StatType.MagicArmor, 5));
+            }
+
+            SoundEffectsManager.Instance?.PlayLevelUp();
+            state.NotifyChanged();
+            return true;
+        }
+
+        public bool ForgeReforgeEquipped(int memberIndex, int slotIndex)
+        {
+            var state = GameState.Instance;
+            var member = state.GetMember(memberIndex);
+            if (member == null) return false;
+            var eq = member.BuildEquipment();
+            var item = eq.GetItem((ItemSlot)slotIndex);
+            if (item == null || !item.IsEquipment || item.quality >= ItemQuality.Legendary) return false;
+
+            int cost = item.GetReforgeCost();
+            if (cost <= 0 || !state.TrySpendGold(cost)) return false;
+
+            item.quality = (ItemQuality)((int)item.quality + 1);
+            // Grant an extra quality-scaled modifier upon promotion
+            int bonus = Mathf.Max(2, (int)item.quality * 2);
+            if (item.definition is WeaponData)
+                item.modifiers.Add(new StatModifier(StatType.CritChance, bonus));
+            else
+                item.modifiers.Add(new StatModifier(StatType.MaxVitality, bonus * 5));
+
+            SoundEffectsManager.Instance?.PlayLevelUp();
+            state.NotifyChanged();
+            return true;
+        }
+
+        #endregion
+
+        #region Guild Quests
+
+        public bool AcceptQuest(string questId)
+        {
+            var state = GameState.Instance;
+            state.EnsureStarterFundsAndQuests();
+            var q = state.quests.Find(x => x.id == questId);
+            if (q == null || q.accepted || q.claimed) return false;
+            q.accepted = true;
+            SoundEffectsManager.Instance?.PlayUiClick();
+            state.NotifyChanged();
+            return true;
+        }
+
+        public bool ClaimQuest(string questId)
+        {
+            var state = GameState.Instance;
+            var q = state.quests.Find(x => x.id == questId);
+            if (q == null || !q.accepted || !q.IsCompleted || q.claimed) return false;
+
+            q.claimed = true;
+            state.AddGold(q.goldReward);
+
+            // Roll guaranteed rarity equipment reward straight into party bag
+            var pool = new List<ItemDefinition>();
+            pool.AddRange(ItemLibrary.GetWeapons());
+            pool.AddRange(ItemLibrary.GetArmors());
+            if (pool.Count > 0)
+            {
+                var def = pool[stockRng.Next(pool.Count)];
+                var reward = ItemGenerator.Generate(def, stockRng);
+                if (reward != null)
+                {
+                    if (reward.quality < q.rewardQuality)
+                        reward.quality = q.rewardQuality;
+                    state.AddItem(reward);
+                }
+            }
+
+            SoundEffectsManager.Instance?.PlayLevelUp();
+            state.NotifyChanged();
+            return true;
+        }
+
+        #endregion
 
         #endregion
 

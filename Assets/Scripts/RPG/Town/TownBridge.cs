@@ -19,6 +19,25 @@ namespace ProjectDungeons.UI
         public List<MemberInfo> party = new List<MemberInfo>();
         public List<ItemInfo> inventory = new List<ItemInfo>();
         public List<ItemInfo> stock = new List<ItemInfo>();
+        public List<ItemInfo> armoryStock = new List<ItemInfo>();
+        public List<ItemInfo> apothecaryStock = new List<ItemInfo>();
+        public List<QuestInfo> quests = new List<QuestInfo>();
+    }
+
+    [Serializable]
+    public class QuestInfo
+    {
+        public string id;
+        public string title;
+        public string description;
+        public int progress;
+        public int targetCount;
+        public int goldReward;
+        public string rewardQuality;
+        public string rewardColor;
+        public bool accepted;
+        public bool completed;
+        public bool claimed;
     }
 
     [Serializable]
@@ -30,6 +49,12 @@ namespace ProjectDungeons.UI
         public int level;
         public int xp;
         public int xpToNext;
+        public int hp;
+        public int maxHp;
+        public int physArmor;
+        public int magicArmor;
+        public int attackPower;
+        public int critPct;
         public int attributePoints;
         public int skillPoints;
         public int maxEquippedSkills;
@@ -66,6 +91,11 @@ namespace ProjectDungeons.UI
         public string iconKey;
         public int value;
         public int sellValue;
+        public int upgradeLevel;
+        public int forgeCost;
+        public int reforgeCost;
+        public string slotName;
+        public string baseStats;
         public string kind;         // weapon/armor/consumable/scroll
         public string modifiers;    // human-readable modifier summary
     }
@@ -208,10 +238,25 @@ namespace ProjectDungeons.UI
                     info.attributes[a] = member.data.GetBaseAttributeValue((AttributeType)a) + member.attributeBonuses[a];
 
                 var equipment = member.BuildEquipment();
+                var previewStats = member.data.CreateStats();
+                previewStats.SetLevel(member.level);
+                for (int a = 0; a < 6; a++)
+                    previewStats.SetBaseAttribute((AttributeType)a, info.attributes[a]);
+                foreach (var mod in equipment.GetAllModifiers()) previewStats.AddModifier(mod);
+                info.maxHp = previewStats.MaxVitality;
+                info.hp = member.currentHealth >= 0 ? Mathf.Min(member.currentHealth, info.maxHp) : info.maxHp;
+                info.physArmor = member.data.maxPhysicalArmor + previewStats.TotalPhysicalArmor;
+                info.magicArmor = member.data.maxMagicArmor + previewStats.TotalMagicArmor;
+                var wpn = equipment.GetPrimaryWeapon();
+                int wpnBase = wpn != null ? wpn.baseDamage + (equipment.mainHand != null ? equipment.mainHand.upgradeLevel * 3 : 0) : member.data.attackDamage;
+                var scaling = wpn != null ? wpn.scalingAttribute : AttributeType.Strength;
+                info.attackPower = Mathf.Max(1, Mathf.RoundToInt(wpnBase * previewStats.GetDamageMultiplier(scaling)));
+                info.critPct = Mathf.RoundToInt(previewStats.CritChance * 100f);
+
                 for (int slot = 0; slot < 5; slot++)
                 {
                     var item = equipment.GetItem((ItemSlot)slot);
-                    info.equipment.Add(item != null ? BuildItemInfo(item, includeValues: false) : null);
+                    info.equipment.Add(item != null ? BuildItemInfo(item, includeValues: true) : null);
                 }
 
                 foreach (var skill in member.learnedSkills)
@@ -252,18 +297,51 @@ namespace ProjectDungeons.UI
             {
                 if (item != null) snapshot.stock.Add(BuildItemInfo(item, includeValues: true));
             }
+            foreach (var item in state.armoryStock)
+            {
+                if (item != null) snapshot.armoryStock.Add(BuildItemInfo(item, includeValues: true));
+            }
+            foreach (var item in state.apothecaryStock)
+            {
+                if (item != null) snapshot.apothecaryStock.Add(BuildItemInfo(item, includeValues: true));
+            }
+            state.EnsureStarterFundsAndQuests();
+            foreach (var q in state.quests)
+            {
+                if (q == null) continue;
+                snapshot.quests.Add(new QuestInfo
+                {
+                    id = q.id,
+                    title = q.title,
+                    description = q.description,
+                    progress = q.progress,
+                    targetCount = q.targetCount,
+                    goldReward = q.goldReward,
+                    rewardQuality = ItemQualityInfo.GetDisplayName(q.rewardQuality),
+                    rewardColor = "#" + ColorUtility.ToHtmlStringRGB(ItemQualityInfo.GetColor(q.rewardQuality)),
+                    accepted = q.accepted,
+                    completed = q.IsCompleted,
+                    claimed = q.claimed
+                });
+            }
 
             return JsonUtility.ToJson(snapshot);
         }
 
         private static ItemInfo BuildItemInfo(ItemInstance item, bool includeValues)
         {
+            var slot = item.GetEquipmentSlot();
             var info = new ItemInfo
             {
                 name = item.DisplayName,
                 quality = ItemQualityInfo.GetDisplayName(item.quality),
                 qualityColor = "#" + ColorUtility.ToHtmlStringRGB(ItemQualityInfo.GetColor(item.quality)),
                 iconKey = item.definition != null ? "item." + item.definition.itemId : "",
+                upgradeLevel = item.upgradeLevel,
+                forgeCost = item.IsEquipment ? item.GetForgeUpgradeCost() : 0,
+                reforgeCost = item.IsEquipment ? item.GetReforgeCost() : 0,
+                slotName = slot.HasValue ? slot.Value.ToString() : "",
+                baseStats = item.GetBaseStatSummary(),
                 kind = item.definition is WeaponData ? "weapon" :
                        item.definition is ArmorData ? "armor" :
                        item.definition is ConsumableData ? "consumable" :
@@ -296,7 +374,14 @@ namespace ProjectDungeons.UI
         #region Actions
 
         public void BuyItem(int stockIndex) => TownManager.Instance?.BuyItem(stockIndex);
+        public void BuyArmoryItem(int stockIndex) => TownManager.Instance?.BuyArmoryItem(stockIndex);
+        public void BuyApothecaryItem(int stockIndex) => TownManager.Instance?.BuyApothecaryItem(stockIndex);
+        public void RefreshShop(string shopId) => TownManager.Instance?.RefreshShop(shopId);
         public void SellItem(int inventoryIndex) => TownManager.Instance?.SellItem(inventoryIndex);
+        public void ForgeUpgradeEquipped(int memberIndex, int slotIndex) => TownManager.Instance?.ForgeUpgradeEquipped(memberIndex, slotIndex);
+        public void ForgeReforgeEquipped(int memberIndex, int slotIndex) => TownManager.Instance?.ForgeReforgeEquipped(memberIndex, slotIndex);
+        public void AcceptQuest(string questId) => TownManager.Instance?.AcceptQuest(questId);
+        public void ClaimQuest(string questId) => TownManager.Instance?.ClaimQuest(questId);
         public void HealAtInn() => TownManager.Instance?.HealAtInn();
         public void BuyBuff(string buffId) => TownManager.Instance?.BuyBuff(buffId);
         public void UseScroll(int memberIndex, int inventoryIndex) => TownManager.Instance?.UseScroll(memberIndex, inventoryIndex);
@@ -336,6 +421,11 @@ namespace ProjectDungeons.UI
             GameSettingsHelper.ApplySettings(sfxVol, musicVol, muted, qualityIdx, resIdx);
             GameState.Instance?.NotifyChanged();
         }
+        public void ApplyFullSettings(float sfxVol, float musicVol, bool muted, int qualityIdx, int resIdx, int displayMode, int msaaLevel, float renderScale, bool vsync)
+        {
+            GameSettingsHelper.ApplyFullSettings(sfxVol, musicVol, muted, qualityIdx, resIdx, displayMode, msaaLevel, renderScale, vsync);
+            GameState.Instance?.NotifyChanged();
+        }
         public void QuitGame()
         {
 #if UNITY_EDITOR
@@ -368,8 +458,50 @@ namespace ProjectDungeons.UI
             if (sprite == null && key.StartsWith("portrait."))
                 sprite = ResolvePortraitFromCatalog(key.Substring("portrait.".Length));
 
+            // Item fallback icons from 6000FantasyIcons when ItemDefinition.icon is unassigned
+            if (sprite == null && key.StartsWith("item."))
+                sprite = ResolveItemIconFromCatalog(key.Substring("item.".Length));
+
             if (sprite != null) iconCache[key] = sprite;
             return sprite;
+        }
+
+        private static Sprite ResolveItemIconFromCatalog(string itemId)
+        {
+            var catalog = IconCatalog.Instance;
+            if (catalog == null || string.IsNullOrEmpty(itemId)) return null;
+            string low = itemId.ToLowerInvariant();
+            string[] candidates;
+            if (low.Contains("potion") || low.Contains("elixir") || low.Contains("antidote") || low.Contains("heal"))
+                candidates = new[] { "potion", "flask", "elixir", "bottle" };
+            else if (low.Contains("scroll"))
+                candidates = new[] { "scroll", "book", "parchment", "tome" };
+            else if (low.Contains("shield") || low.Contains("buckler"))
+                candidates = new[] { "shield", "buckler" };
+            else if (low.Contains("vest") || low.Contains("robe") || low.Contains("chest") || low.Contains("plate") || low.Contains("armor"))
+                candidates = new[] { "armor", "robe", "chest", "tunic" };
+            else if (low.Contains("helm") || low.Contains("hood") || low.Contains("hat") || low.Contains("cap"))
+                candidates = new[] { "helm", "hood", "hat" };
+            else if (low.Contains("boot") || low.Contains("greave"))
+                candidates = new[] { "boot", "shoe" };
+            else if (low.Contains("staff") || low.Contains("wand") || low.Contains("rod"))
+                candidates = new[] { "staff", "wand" };
+            else if (low.Contains("dagger") || low.Contains("knife") || low.Contains("blade"))
+                candidates = new[] { "dagger", "sword", "knife" };
+            else
+                candidates = new[] { "sword", "weapon", "armor", "potion" };
+
+            foreach (var token in candidates)
+            {
+                var keys = catalog.FindKeys(token, 40);
+                foreach (var k in keys)
+                {
+                    if (k.Contains("avatar") || k.Contains("character")) continue;
+                    var sp = catalog.Get(k);
+                    if (sp != null) return sp;
+                }
+            }
+            return null;
         }
 
         /// <summary>Fuzzy portrait lookup (same scoring as UIBridge).</summary>

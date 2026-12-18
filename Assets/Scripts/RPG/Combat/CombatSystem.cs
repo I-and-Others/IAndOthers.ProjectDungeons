@@ -223,6 +223,8 @@ namespace ProjectDungeons.RPG
             if (killed)
             {
                 target.Die();
+                if (target is Enemy && GameState.HasInstance)
+                    GameState.Instance.RecordEnemyKill();
             }
             else
             {
@@ -517,6 +519,7 @@ namespace ProjectDungeons.RPG
             }
 
             EmitFloatingText(origin.SurfaceWorldPosition + Vector3.up * 1.6f, $"{banner} ({chain.Count} hex)", "combo");
+            if (GameState.HasInstance) GameState.Instance.RecordElementalCombo();
             if (VfxManager.Instance != null)
                 VfxManager.Instance.Play("explosion", origin.SurfaceWorldPosition + Vector3.up * 0.4f, 2.5f);
             if (CameraController.Instance != null)
@@ -545,6 +548,7 @@ namespace ProjectDungeons.RPG
             }
 
             EmitFloatingText(origin.SurfaceWorldPosition + Vector3.up * 1.6f, $"ELECTRIFIED ({chain.Count} hex)!", "combo");
+            if (GameState.HasInstance) GameState.Instance.RecordElementalCombo();
         }
 
         private static List<HexCell> CollectConnected(HexCell origin, Func<HexCell, bool> predicate)

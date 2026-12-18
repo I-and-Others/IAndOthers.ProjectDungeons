@@ -161,10 +161,27 @@ public class PartyMemberState
     }
 }
 
+/// <summary>Guild Hall bounty / quest contract tracked across expeditions.</summary>
+[Serializable]
+public class QuestState
+{
+    public string id;
+    public string title;
+    public string description;
+    public string kind;          // "kills" | "combo" | "flawless" | "victory"
+    public int targetCount = 1;
+    public int progress = 0;
+    public int goldReward = 75;
+    public ItemQuality rewardQuality = ItemQuality.Rare;
+    public bool accepted;
+    public bool claimed;
+
+    public bool IsCompleted => progress >= targetCount;
+}
+
 /// <summary>
-/// Persistent cross-scene game state: gold, inventory, party roster, journey
-/// results. A plain singleton that self-instantiates (DontDestroyOnLoad), so
-/// any scene can use it without manual wiring.
+/// Persistent cross-scene game state: gold, inventory, party roster, shops,
+/// guild quests, and journey results.
 /// </summary>
 public class GameState : MonoBehaviour
 {
@@ -199,14 +216,21 @@ public class GameState : MonoBehaviour
     public string lastJourneyResult = "";
     public bool lastJourneyVictory;
 
-    /// <summary>Market stock regenerated each town visit.</summary>
+    /// <summary>Market stock regenerated each town visit (legacy combined + specialized shops).</summary>
     public List<ItemInstance> marketStock = new List<ItemInstance>();
+    public List<ItemInstance> armoryStock = new List<ItemInstance>();
+    public List<ItemInstance> apothecaryStock = new List<ItemInstance>();
+
+    /// <summary>Guild Hall contracts &amp; bounties.</summary>
+    public List<QuestState> quests = new List<QuestState>();
 
     /// <summary>Inn buffs active for the NEXT journey ("well_rested", "iron_skin"). Cleared when a journey ends.</summary>
     public List<string> journeyBuffs = new List<string>();
 
     /// <summary>Shows the title/main menu overlay on first launch in Town.</summary>
     public bool showMainMenu = true;
+
+    private bool starterFundsGranted;
 
     public event Action OnStateChanged;
 
@@ -239,7 +263,7 @@ public class GameState : MonoBehaviour
 
     #region Party
 
-    /// <summary>Creates a fresh party member state from a CharacterData asset.</summary>
+    /// <summary>Creates a fresh party member state from a CharacterData asset with Basic (Common) starting gear.</summary>
     public PartyMemberState CreateMember(CharacterData data)
     {
         var member = new PartyMemberState { data = data };
@@ -250,10 +274,125 @@ public class GameState : MonoBehaviour
             member.learnedSkills = new List<SkillDefinition>(data.startingSkills);
             member.equippedSkills = new List<SkillDefinition>(data.startingEquipped);
             member.EnsureRootTreeNode();
+
+            // Equip Basic (Common) starting gear immediately so heroes never start empty in Town!
+            var starter = ItemLibrary.GetStarterGear(data.characterType);
+            var mainDef = data.startingMainHand != null ? data.startingMainHand : starter.mainHand;
+            var offDef = data.startingOffHand != null ? data.startingOffHand : starter.offHand;
+            var headDef = data.startingHead != null ? data.startingHead : starter.head;
+            var chestDef = data.startingChest != null ? data.startingChest : starter.chest;
+            var feetDef = data.startingFeet != null ? data.startingFeet : starter.feet;
+
+            if (mainDef != null) member.mainHand = new ItemInstance { definition = mainDef, quality = ItemQuality.Common };
+            if (offDef != null) member.offHand = new ItemInstance { definition = offDef, quality = ItemQuality.Common };
+            if (headDef != null) member.head = new ItemInstance { definition = headDef, quality = ItemQuality.Common };
+            if (chestDef != null) member.chest = new ItemInstance { definition = chestDef, quality = ItemQuality.Common };
+            if (feetDef != null) member.feet = new ItemInstance { definition = feetDef, quality = ItemQuality.Common };
         }
         party.Add(member);
+        EnsureStarterFundsAndQuests();
         NotifyChanged();
         return member;
+    }
+
+    public void EnsureStarterFundsAndQuests()
+    {
+        if (!starterFundsGranted)
+        {
+            starterFundsGranted = true;
+            if (inventory.gold < 120) inventory.AddGold(120 - inventory.gold);
+            var consumables = ItemLibrary.GetConsumables();
+            if (consumables.Count > 0 && inventory.Items.Count == 0)
+            {
+                inventory.AddItem(new ItemInstance { definition = consumables[0], quality = ItemQuality.Common });
+                inventory.AddItem(new ItemInstance { definition = consumables[0], quality = ItemQuality.Common });
+            }
+        }
+
+        if (quests.Count == 0)
+        {
+            quests.Add(new QuestState
+            {
+                id = "q_undead_purge",
+                title = "Bounty: Frontier Purge",
+                description = "Slay 3 hostile enemies across tactical expeditions.",
+                kind = "kills",
+                targetCount = 3,
+                goldReward = 85,
+                rewardQuality = ItemQuality.Rare,
+                accepted = true
+            });
+            quests.Add(new QuestState
+            {
+                id = "q_elemental_combo",
+                title = "Alchemist's Experiment",
+                description = "Trigger an elemental surface reaction (Oil+Fire, Water+Air, etc.).",
+                kind = "combo",
+                targetCount = 1,
+                goldReward = 70,
+                rewardQuality = ItemQuality.Rare
+            });
+            quests.Add(new QuestState
+            {
+                id = "q_flawless_victory",
+                title = "Flawless Vanguard",
+                description = "Win an expedition with all 4 heroes surviving.",
+                kind = "flawless",
+                targetCount = 1,
+                goldReward = 110,
+                rewardQuality = ItemQuality.Epic
+            });
+            quests.Add(new QuestState
+            {
+                id = "q_conqueror",
+                title = "Sanctuary Defender",
+                description = "Achieve Victory on 2 procedural WFC island expeditions.",
+                kind = "victory",
+                targetCount = 2,
+                goldReward = 140,
+                rewardQuality = ItemQuality.Legendary
+            });
+        }
+    }
+
+    public void RecordEnemyKill()
+    {
+        bool changed = false;
+        foreach (var q in quests)
+        {
+            if (q.accepted && !q.claimed && q.kind == "kills" && q.progress < q.targetCount)
+            {
+                q.progress++;
+                changed = true;
+            }
+        }
+        if (changed) NotifyChanged();
+    }
+
+    public void RecordElementalCombo()
+    {
+        bool changed = false;
+        foreach (var q in quests)
+        {
+            if (q.accepted && !q.claimed && q.kind == "combo" && q.progress < q.targetCount)
+            {
+                q.progress++;
+                changed = true;
+            }
+        }
+        if (changed) NotifyChanged();
+    }
+
+    public void RecordExpeditionVictory(bool allHeroesAlive)
+    {
+        bool changed = false;
+        foreach (var q in quests)
+        {
+            if (!q.accepted || q.claimed) continue;
+            if (q.kind == "victory" && q.progress < q.targetCount) { q.progress++; changed = true; }
+            if (q.kind == "flawless" && allHeroesAlive && q.progress < q.targetCount) { q.progress++; changed = true; }
+        }
+        if (changed) NotifyChanged();
     }
 
     public PartyMemberState GetMember(int index)

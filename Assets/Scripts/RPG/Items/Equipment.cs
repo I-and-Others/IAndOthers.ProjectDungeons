@@ -87,8 +87,10 @@ namespace ProjectDungeons.RPG
 
                 if (item.definition is ArmorData armor)
                 {
-                    result.Add(new StatModifier(StatType.PhysicalArmor, armor.physicalArmor));
-                    result.Add(new StatModifier(StatType.MagicArmor, armor.magicArmor));
+                    if (armor.physicalArmor > 0)
+                        result.Add(new StatModifier(StatType.PhysicalArmor, armor.physicalArmor + item.upgradeLevel * 4));
+                    if (armor.magicArmor > 0)
+                        result.Add(new StatModifier(StatType.MagicArmor, armor.magicArmor + item.upgradeLevel * 4));
                 }
 
                 if (item.modifiers != null)
