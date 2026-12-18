@@ -25,8 +25,8 @@ namespace ProjectDungeons.RPG
             }
         }
 
-        private const int MaxRangeMarkers = 80;
-        private const int MaxAoeMarkers = 19;
+        private const int MaxRangeMarkers = 120;
+        private const int MaxAoeMarkers = 37;
 
         private readonly List<LineRenderer> pool = new List<LineRenderer>();
         private readonly List<LineRenderer> activeRange = new List<LineRenderer>();
@@ -70,9 +70,9 @@ namespace ProjectDungeons.RPG
         private Material GetLineMaterial()
         {
             if (lineMaterial != null) return lineMaterial;
-            Shader shader = Shader.Find("Sprites/Default")
-                ?? Shader.Find("Universal Render Pipeline/Particles/Unlit")
-                ?? Shader.Find("Universal Render Pipeline/Unlit");
+            lineMaterial = Resources.Load<Material>("Materials/HexRingLine_URP");
+            if (lineMaterial != null) return lineMaterial;
+            Shader shader = Shader.Find("ProjectDungeons/HexRingLine_URP") ?? Shader.Find("Sprites/Default");
             lineMaterial = new Material(shader);
             lineMaterial.renderQueue = 3015;
             return lineMaterial;
@@ -83,21 +83,24 @@ namespace ProjectDungeons.RPG
             if (isCombo && comboFillMat != null) return comboFillMat;
             if (!isCombo && aoeFillMat != null) return aoeFillMat;
 
-            Shader shader = Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Sprites/Default");
-            var mat = new Material(shader);
-            Color col = isCombo
-                ? new Color(1.0f, 0.25f, 0.78f, 0.34f)
-                : new Color(1.0f, 0.55f, 0.10f, 0.24f);
-            if (mat.HasProperty("_BaseColor")) mat.SetColor("_BaseColor", col);
-            else mat.color = col;
-            if (mat.HasProperty("_Surface"))
+            var loaded = Resources.Load<Material>(isCombo ? "Materials/ComboMarkerFill_URP" : "Materials/HexMarkerFill_URP");
+            if (loaded != null)
             {
-                mat.SetFloat("_Surface", 1f);
-                mat.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.SrcAlpha);
-                mat.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
-                mat.SetInt("_ZWrite", 0);
-                mat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+                if (isCombo) comboFillMat = loaded;
+                else aoeFillMat = loaded;
+                return loaded;
             }
+
+            Shader shader = Shader.Find("ProjectDungeons/HexMarkerFill_URP") ?? Shader.Find("Sprites/Default");
+            var mat = new Material(shader);
+            Color baseCol = isCombo
+                ? new Color(1.0f, 0.25f, 0.78f, 0.30f)
+                : new Color(1.0f, 0.55f, 0.10f, 0.22f);
+            Color edgeCol = isCombo
+                ? new Color(1.0f, 0.45f, 0.90f, 0.65f)
+                : new Color(1.0f, 0.75f, 0.22f, 0.50f);
+            if (mat.HasProperty("_BaseColor")) mat.SetColor("_BaseColor", baseCol);
+            if (mat.HasProperty("_EdgeColor")) mat.SetColor("_EdgeColor", edgeCol);
             mat.renderQueue = 3012;
 
             if (isCombo) comboFillMat = mat;
@@ -110,18 +113,22 @@ namespace ProjectDungeons.RPG
             if (hexFillMesh != null) return hexFillMesh;
             const float radius = 0.94f;
             var verts = new Vector3[7];
+            var uvs = new Vector2[7];
             var tris = new int[18];
             verts[0] = Vector3.zero;
+            uvs[0] = new Vector2(0f, 0f);
             for (int i = 0; i < 6; i++)
             {
                 float angle = (60f * i - 30f) * Mathf.Deg2Rad;
                 verts[i + 1] = new Vector3(Mathf.Cos(angle) * radius, 0f, Mathf.Sin(angle) * radius);
+                uvs[i + 1] = new Vector2(1f, i / 6f);
                 tris[i * 3] = 0;
                 tris[i * 3 + 1] = 1 + ((i + 1) % 6);
                 tris[i * 3 + 2] = 1 + i;
             }
             hexFillMesh = new Mesh { name = "HexMarkerFill" };
             hexFillMesh.vertices = verts;
+            hexFillMesh.uv = uvs;
             hexFillMesh.triangles = tris;
             hexFillMesh.RecalculateNormals();
             return hexFillMesh;

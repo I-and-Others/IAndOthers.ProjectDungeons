@@ -278,7 +278,7 @@ export function PauseSettingsModal({ state }: { state: BattleState }) {
                 </View>
 
                 {/* Navigation Actions */}
-                <View className="flex-row pt-2 border-t border-slate-700">
+                <View className="flex-row pt-2 border-t border-slate-700 mb-2">
                     <Button
                         className="flex-1 bg-slate-800 border border-slate-600 rounded-lg py-2 mr-2 items-center"
                         onClick={() => bridge()?.RetreatToTown()}
@@ -297,6 +297,10 @@ export function PauseSettingsModal({ state }: { state: BattleState }) {
                     >
                         <Text className="text-xs font-bold text-red-200" text="Quit" />
                     </Button>
+                </View>
+
+                <View className="bg-slate-950 border border-slate-800 rounded-lg px-3 py-1.5">
+                    <Text className="text-slate-400" style={{ fontSize: 10 }} text="WASD/Arrows: Pan • Q/E or Right-Drag: Orbit • Scroll: Zoom • R: Reset • 1-6: Skill • Space: End Turn" />
                 </View>
             </View>
         </View>

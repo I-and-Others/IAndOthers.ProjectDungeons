@@ -24,13 +24,15 @@ namespace ProjectDungeons.UI
     }
 
     /// <summary>
-    /// Shared settings persistence + real Windows resolution, display mode, MSAA,
-    /// URP render scale, VSync, quality, and audio application for Battle & Town bridges.
+    /// Shared settings persistence + reliable Windows resolution, display mode
+    /// (native-locked Borderless, refresh-matched Exclusive Fullscreen, desktop-fitted Windowed),
+    /// MSAA, URP render scale, VSync, quality, and audio application for Battle & Town bridges.
     /// </summary>
     public static class GameSettingsHelper
     {
         private static readonly (int w, int h)[] Presets =
         {
+            (3840, 2160),
             (2560, 1440),
             (1920, 1080),
             (1600, 900),
@@ -38,21 +40,42 @@ namespace ProjectDungeons.UI
             (1280, 720)
         };
 
+        private static bool appliedOnLaunch;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+        private static void ApplySavedSettingsOnLaunch()
+        {
+            if (appliedOnLaunch) return;
+            appliedOnLaunch = true;
+
+            int mode = Mathf.Clamp(PlayerPrefs.GetInt("HexHeroes.DisplayMode", 0), 0, 2);
+            int resIdx = PlayerPrefs.GetInt("HexHeroes.ResIdx", 0);
+            int msaa = PlayerPrefs.GetInt("HexHeroes.Msaa", 4);
+            float scale = PlayerPrefs.GetFloat("HexHeroes.RenderScale", 1f);
+            bool vsync = PlayerPrefs.GetInt("HexHeroes.VSync", 1) == 1;
+
+            ApplyDisplayAndPipeline(resIdx, mode, msaa, scale, vsync);
+        }
+
+        private static (int w, int h) GetNativeResolution()
+        {
+            int w = Display.main != null && Display.main.systemWidth > 0 ? Display.main.systemWidth : Screen.currentResolution.width;
+            int h = Display.main != null && Display.main.systemHeight > 0 ? Display.main.systemHeight : Screen.currentResolution.height;
+            if (w < 800 || h < 600) { w = 1920; h = 1080; }
+            return (w, h);
+        }
+
         private static List<(int w, int h, string label)> BuildResolutionOptions()
         {
             var list = new List<(int w, int h, string label)>();
-            int nativeW = Display.main != null && Display.main.systemWidth > 0 ? Display.main.systemWidth : Screen.currentResolution.width;
-            int nativeH = Display.main != null && Display.main.systemHeight > 0 ? Display.main.systemHeight : Screen.currentResolution.height;
-            if (nativeW >= 800 && nativeH >= 600)
-                list.Add((nativeW, nativeH, $"{nativeW}x{nativeH} (Native)"));
+            var (nativeW, nativeH) = GetNativeResolution();
+            list.Add((nativeW, nativeH, $"{nativeW}x{nativeH} (Native)"));
 
             foreach (var p in Presets)
             {
-                if (p.w <= nativeW + 16 && p.h <= nativeH + 16 && !list.Exists(x => x.w == p.w && x.h == p.h))
+                if (p.w <= nativeW && p.h <= nativeH && !list.Exists(x => x.w == p.w && x.h == p.h))
                     list.Add((p.w, p.h, $"{p.w}x{p.h}"));
             }
-            if (list.Count == 0)
-                list.Add((1920, 1080, "1920x1080"));
             return list;
         }
 
@@ -121,6 +144,22 @@ namespace ProjectDungeons.UI
             if (qualityIdx >= 0 && qualityIdx < QualitySettings.names.Length)
                 QualitySettings.SetQualityLevel(qualityIdx, true);
 
+            int clampedMode = Mathf.Clamp(displayMode, 0, 2);
+            int clampedMsaa = msaaLevel >= 4 ? 4 : (msaaLevel >= 2 ? 2 : 1);
+            float clampedScale = Mathf.Clamp(renderScale, 0.75f, 1.5f);
+
+            int savedResIdx = ApplyDisplayAndPipeline(resIdx, clampedMode, clampedMsaa, clampedScale, vsync);
+
+            PlayerPrefs.SetInt("HexHeroes.ResIdx", savedResIdx);
+            PlayerPrefs.SetInt("HexHeroes.DisplayMode", clampedMode);
+            PlayerPrefs.SetInt("HexHeroes.Msaa", clampedMsaa);
+            PlayerPrefs.SetFloat("HexHeroes.RenderScale", clampedScale);
+            PlayerPrefs.SetInt("HexHeroes.VSync", vsync ? 1 : 0);
+            PlayerPrefs.Save();
+        }
+
+        private static int ApplyDisplayAndPipeline(int resIdx, int displayMode, int msaaLevel, float renderScale, bool vsync)
+        {
             QualitySettings.vSyncCount = vsync ? 1 : 0;
 
             int clampedMsaa = msaaLevel >= 4 ? 4 : (msaaLevel >= 2 ? 2 : 1);
@@ -133,21 +172,57 @@ namespace ProjectDungeons.UI
                 urp.supportsCameraDepthTexture = true;
             }
 
+            // Avoid double-AA shimmer (SMAA + MSAA together softens fine text/edges)
+            var mainCam = Camera.main;
+            if (mainCam != null)
+            {
+                var camData = mainCam.GetUniversalAdditionalCameraData();
+                if (camData != null)
+                    camData.antialiasing = clampedMsaa >= 2 ? AntialiasingMode.None : AntialiasingMode.SubpixelMorphologicalAntiAliasing;
+            }
+
             var resList = BuildResolutionOptions();
             int idx = Mathf.Clamp(resIdx, 0, resList.Count - 1);
             var chosen = resList[idx];
-            var fsMode = displayMode == 0
-                ? FullScreenMode.FullScreenWindow
-                : (displayMode == 1 ? FullScreenMode.ExclusiveFullScreen : FullScreenMode.Windowed);
+            var (nativeW, nativeH) = GetNativeResolution();
 
-            Screen.SetResolution(chosen.w, chosen.h, fsMode);
+            int targetW = chosen.w;
+            int targetH = chosen.h;
+#if !UNITY_EDITOR
+            FullScreenMode fsMode;
 
-            PlayerPrefs.SetInt("HexHeroes.ResIdx", idx);
-            PlayerPrefs.SetInt("HexHeroes.DisplayMode", Mathf.Clamp(displayMode, 0, 2));
-            PlayerPrefs.SetInt("HexHeroes.Msaa", clampedMsaa);
-            PlayerPrefs.SetFloat("HexHeroes.RenderScale", clampedScale);
-            PlayerPrefs.SetInt("HexHeroes.VSync", vsync ? 1 : 0);
-            PlayerPrefs.Save();
+            if (displayMode == 0)
+            {
+                // Borderless Fullscreen: always match native desktop resolution so UI is pixel-crisp and never squished
+                fsMode = FullScreenMode.FullScreenWindow;
+                targetW = nativeW;
+                targetH = nativeH;
+            }
+            else if (displayMode == 1)
+            {
+                fsMode = FullScreenMode.ExclusiveFullScreen;
+            }
+            else
+            {
+                // Windowed: keep clean 16:9 fit inside desktop height (prevents title bar from clipping/squishing edges)
+                fsMode = FullScreenMode.Windowed;
+                if (targetH >= nativeH - 64 && nativeH >= 720)
+                {
+                    targetH = Mathf.Min(nativeH - 96, Mathf.RoundToInt(targetW * 9f / 16f));
+                    targetW = Mathf.RoundToInt(targetH * 16f / 9f);
+                }
+            }
+
+            var refresh = Screen.currentResolution.refreshRateRatio;
+            if (refresh.numerator > 0 && refresh.denominator > 0)
+                Screen.SetResolution(targetW, targetH, fsMode, refresh);
+            else
+                Screen.SetResolution(targetW, targetH, fsMode);
+#else
+            _ = targetW;
+            _ = targetH;
+#endif
+            return idx;
         }
     }
 }

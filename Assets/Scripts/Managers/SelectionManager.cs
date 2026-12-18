@@ -56,7 +56,7 @@ public class SelectionManager : MonoBehaviour
         if (Input.GetMouseButtonDown(0))
         {
             // Check if the pointer is over a UI element
-            if (!EventSystem.current.IsPointerOverGameObject())
+            if (EventSystem.current == null || !EventSystem.current.IsPointerOverGameObject())
             {
                 HandleSelection();
             }
@@ -68,7 +68,7 @@ public class SelectionManager : MonoBehaviour
     /// <summary>Pointer marker that follows the mouse over hexes (move + targeting).</summary>
     private void UpdateHoverMarker()
     {
-        if (selectedCharacter == null || EventSystem.current.IsPointerOverGameObject())
+        if (selectedCharacter == null || (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject()))
         {
             HoveredCell = null;
             if (HexMarkerManager.Instance != null) HexMarkerManager.Instance.ClearHover();

@@ -686,6 +686,16 @@ namespace ProjectDungeons.UI
                 GameManager.Instance.EndTurn();
         }
 
+        public void OrbitCamera(float degrees)
+        {
+            CameraController.Instance?.OrbitBy(degrees);
+        }
+
+        public void ResetCamera()
+        {
+            CameraController.Instance?.ResetOrbit();
+        }
+
         public void ReturnToTown()
         {
             SoundEffectsManager.Instance?.PlayUiClick();

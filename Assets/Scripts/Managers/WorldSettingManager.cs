@@ -32,7 +32,7 @@ public class WorldSettingManager : MonoBehaviour
         GameState.EnsureExists();
 
         if (worldGenerator != null)
-            worldGenerator.GenerateMap(8);
+            worldGenerator.GenerateMap(worldGenerator.mapRadius >= 10 ? worldGenerator.mapRadius : 12);
 
         Invoke(nameof(SpawnCharacters), 0.08f);
     }
@@ -56,10 +56,10 @@ public class WorldSettingManager : MonoBehaviour
         // Pick two well-separated tactical deployment anchors across the connected walkable arena
         // Prefer interior flat non-slope, non-river, non-hazard hexes (never clumping on a coastal tip!)
         var cleanCandidates = connectedTiles
-            .Where(t => !t.isSlope && !t.isRiver && t.barrel == null && t.surface == SurfaceType.None)
+            .Where(t => t.IsWalkable && !t.isSlope && !t.isRiver && t.barrel == null && t.surface == SurfaceType.None && t.terrain != TerrainType.Mountain && t.terrain != TerrainType.Water)
             .ToList();
         if (cleanCandidates.Count < 8)
-            cleanCandidates = connectedTiles.Where(t => !t.isRiver).ToList();
+            cleanCandidates = connectedTiles.Where(t => t.IsWalkable && !t.isRiver && t.terrain != TerrainType.Mountain && t.terrain != TerrainType.Water).ToList();
         if (cleanCandidates.Count < 8)
             cleanCandidates = connectedTiles;
 
@@ -74,27 +74,38 @@ public class WorldSettingManager : MonoBehaviour
         int HexDistance(HexCell a, HexCell b) => (Mathf.Abs(a.q - b.q) + Mathf.Abs(a.r - b.r) + Mathf.Abs(a.s - b.s)) / 2;
 
         // Choose hero anchor on the West/Southwest interior (with at least 3 walkable neighbors)
+        var centerCell = HexGrid.Get(0, 0);
         var heroAnchor = cleanCandidates
-            .OrderByDescending(t => (CountWalkableNeighbors(t) >= 4 ? 10 : CountWalkableNeighbors(t)) * 3 - t.q * 4 - t.r * 2 - t.elevation * 3)
+            .Where(t => centerCell == null || HexDistance(t, centerCell) <= 6)
+            .OrderByDescending(t => (CountWalkableNeighbors(t) >= 4 ? 10 : CountWalkableNeighbors(t)) * 3 - t.q * 3 - t.r - t.elevation * 2)
+            .FirstOrDefault() ?? cleanCandidates
+            .OrderByDescending(t => (CountWalkableNeighbors(t) >= 4 ? 10 : CountWalkableNeighbors(t)) * 3 - t.q * 3)
             .First();
 
         // Choose enemy anchor as far as possible from heroAnchor (favoring East/Northeast & high ground!)
         var enemyAnchor = cleanCandidates
-            .OrderByDescending(t => HexDistance(heroAnchor, t) * 6 + t.elevation * 4 + (CountWalkableNeighbors(t) >= 3 ? 6 : 0))
+            .Where(t => HexDistance(heroAnchor, t) >= 5 && HexDistance(heroAnchor, t) <= 9)
+            .OrderByDescending(t => HexDistance(heroAnchor, t) * 4 + t.elevation * 5 + (CountWalkableNeighbors(t) >= 3 ? 6 : 0))
+            .FirstOrDefault() ?? cleanCandidates
+            .OrderByDescending(t => HexDistance(heroAnchor, t) * 5 + t.elevation * 4)
             .First();
 
         var heroZone = cleanCandidates
+            .Where(t => t.terrain != TerrainType.Forest)
             .OrderBy(t => HexDistance(t, heroAnchor) * 4 + t.elevation * 2 - (CountWalkableNeighbors(t) >= 3 ? 2 : 0))
             .ToList();
+        if (heroZone.Count < 4)
+            heroZone = cleanCandidates.OrderBy(t => HexDistance(t, heroAnchor) * 4).ToList();
 
         // Enforce strict minimum standoff distance (>= 5 hexes when possible) so enemies NEVER spawn right beside heroes
         var enemyZone = cleanCandidates
-            .Where(t => HexDistance(t, heroAnchor) >= 5)
+            .Where(t => HexDistance(t, heroAnchor) >= 5 && t.terrain != TerrainType.Forest)
             .OrderBy(t => HexDistance(t, enemyAnchor) * 4 - t.elevation * 3)
             .ToList();
         if (enemyZone.Count < 4)
             enemyZone = cleanCandidates
-                .OrderByDescending(t => HexDistance(t, heroAnchor) * 5 + t.elevation * 2)
+                .Where(t => HexDistance(t, heroAnchor) >= 4)
+                .OrderBy(t => HexDistance(t, enemyAnchor) * 4 - t.elevation * 2)
                 .ToList();
 
         var used = new HashSet<HexCell>();

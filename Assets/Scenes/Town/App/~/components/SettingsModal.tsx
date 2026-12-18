@@ -257,8 +257,8 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
 
                 <View className="bg-slate-950 border border-slate-800 rounded-xl p-2.5">
                     <Text className="text-xs font-bold text-amber-300 mb-0.5" text="CONTROLS" />
-                    <Text className="text-xs text-slate-400" text="WASD: Pan Camera | Q/E: Orbit | Scroll: Zoom | Click Hex: Move / Attack" />
-                    <Text className="text-xs text-slate-400" text="1-6: Select Skill | Space: End Turn | Esc: Cancel / Tactical Menu" />
+                    <Text className="text-xs text-slate-400" text="WASD/Arrows: Pan | Q/E or Right-Drag: Orbit | Scroll: Zoom | R: Reset" />
+                    <Text className="text-xs text-slate-400" text="Click Hex: Move/Attack | 1-6: Skill | Space: End Turn | Esc: Menu" />
                 </View>
             </View>
         </View>

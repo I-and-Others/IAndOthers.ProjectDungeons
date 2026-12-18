@@ -65,16 +65,23 @@ export function ActionDock({ state }: { state: BattleState }) {
             )}
 
             {/* Main Action Bar */}
-            <View className="bg-slate-950/95 border-2 border-amber-500/50 rounded-2xl px-4 py-2.5 flex-row items-center">
+            <View
+                className="rounded-2xl px-3 py-2 flex-row items-center"
+                style={{
+                    backgroundColor: "rgba(9, 14, 26, 0.92)",
+                    borderWidth: 2,
+                    borderColor: "rgba(245, 180, 65, 0.55)",
+                }}
+            >
                 {/* Active Hero Badge */}
-                <View className="pr-3 mr-3 border-r border-slate-800">
-                    <Text className="text-xs font-bold text-amber-300" text={active.name} />
-                    <Text className="text-xs text-emerald-300 font-bold" text={`AP ${active.ap}/${active.maxAp}`} />
-                    <Text className="text-xs text-sky-300" text={`MP ${active.mp}/${active.maxMp}`} />
+                <View className="pr-2.5 mr-2.5 border-r border-slate-800">
+                    <Text className="font-bold text-amber-300" style={{ fontSize: 11 }} text={active.name} />
+                    <Text className="font-bold text-emerald-300" style={{ fontSize: 10 }} text={`AP ${active.ap}/${active.maxAp}`} />
+                    <Text className="text-sky-300" style={{ fontSize: 10 }} text={`MP ${active.mp}/${active.maxMp}`} />
                 </View>
 
                 {/* Skill Slots */}
-                <View className="flex-row items-center mr-2">
+                <View className="flex-row items-center mr-1.5">
                     {active.skills.map((s) => {
                         const spr = icon(s.iconKey)
                         const isSelected = state.selectedSkillIndex === s.index
@@ -89,17 +96,18 @@ export function ActionDock({ state }: { state: BattleState }) {
                             <View
                                 key={s.index}
                                 className="items-center mr-1.5"
-                                style={{ width: 76, flexShrink: 0 }}
+                                style={{ width: 66, flexShrink: 0 }}
                                 onMouseEnter={() => setHoveredSkill(s)}
                                 onMouseLeave={() => setHoveredSkill((prev) => (prev?.index === s.index ? null : prev))}
                             >
                                 <Button
-                                    className={`relative w-14 h-14 rounded-xl items-center justify-center overflow-hidden ${frameCls}`}
+                                    className={`relative rounded-xl items-center justify-center overflow-hidden ${frameCls}`}
+                                    style={{ width: 48, height: 48 }}
                                     disabled={!s.canUse}
                                     onClick={() => bridge()?.SelectSkill(s.index)}
                                 >
                                     {spr ? (
-                                        <Image sprite={spr} className="w-11 h-11" />
+                                        <Image sprite={spr} style={{ width: 38, height: 38 }} />
                                     ) : (
                                         <Text className="text-xs font-bold text-amber-200" text={s.name.slice(0, 3).toUpperCase()} />
                                     )}

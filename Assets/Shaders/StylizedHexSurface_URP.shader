@@ -8,7 +8,9 @@ Shader "ProjectDungeons/StylizedHexSurface_URP"
         _FlowSpeed      ("Flow Speed", Float) = 1.2
         _NoiseScale     ("Noise Scale", Float) = 3.6
         _PulseSpeed     ("Pulse Speed", Float) = 2.4
-        _SurfaceMode    ("Mode (0=Liquid,1=Fire,2=Poison,3=Ice,4=Electric,5=Oil)", Float) = 0
+        _SurfaceMode    ("Mode (0=Wet,1=Fire,2=Poison,3=Ice,4=Electric,5=Oil,6=Blood)", Float) = 0
+        _WaterClipY     ("Water Clip Height Y", Float) = -0.14
+        _UseWaterClip   ("Enable Water Clip", Float) = 1.0
     }
 
     SubShader
@@ -18,6 +20,7 @@ Shader "ProjectDungeons/StylizedHexSurface_URP"
             "RenderType" = "Transparent"
             "Queue" = "Transparent+2"
             "RenderPipeline" = "UniversalPipeline"
+            "IgnoreProjector" = "True"
         }
 
         Blend SrcAlpha OneMinusSrcAlpha
@@ -35,19 +38,22 @@ Shader "ProjectDungeons/StylizedHexSurface_URP"
             #pragma multi_compile_fog
 
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
 
             struct Attributes
             {
                 float4 positionOS : POSITION;
-                float2 uv         : TEXCOORD0; // uv.x = radial dist 0..1 from hex center, uv.y = angle
+                float3 normalOS   : NORMAL;
+                float2 uv         : TEXCOORD0; // uv.x = radial dist 0..1 from hex center
             };
 
             struct Varyings
             {
                 float4 positionHCS : SV_POSITION;
                 float3 worldPos    : TEXCOORD0;
-                float2 uv          : TEXCOORD1;
-                float  fogCoord    : TEXCOORD2;
+                float3 worldNormal : TEXCOORD1;
+                float2 uv          : TEXCOORD2;
+                float  fogCoord    : TEXCOORD3;
             };
 
             CBUFFER_START(UnityPerMaterial)
@@ -58,6 +64,8 @@ Shader "ProjectDungeons/StylizedHexSurface_URP"
                 float _NoiseScale;
                 float _PulseSpeed;
                 float _SurfaceMode;
+                float _WaterClipY;
+                float _UseWaterClip;
             CBUFFER_END
 
             float Hash21(float2 p)
@@ -82,8 +90,8 @@ Shader "ProjectDungeons/StylizedHexSurface_URP"
             {
                 float v = 0.0;
                 v += Noise(p) * 0.55;
-                v += Noise(p * 2.1 + float2(5.3, -2.7)) * 0.30;
-                v += Noise(p * 4.3 + float2(-3.1, 7.9)) * 0.15;
+                v += Noise(p * 2.15 + float2(5.3, -2.7)) * 0.30;
+                v += Noise(p * 4.30 + float2(-3.1, 7.9)) * 0.15;
                 return v;
             }
 
@@ -92,6 +100,7 @@ Shader "ProjectDungeons/StylizedHexSurface_URP"
                 Varyings OUT;
                 float3 wp = TransformObjectToWorld(IN.positionOS.xyz);
                 OUT.worldPos = wp;
+                OUT.worldNormal = TransformObjectToWorldNormal(IN.normalOS);
                 OUT.uv = IN.uv;
                 OUT.positionHCS = TransformWorldToHClip(wp);
                 OUT.fogCoord = ComputeFogFactor(OUT.positionHCS.z);
@@ -100,72 +109,131 @@ Shader "ProjectDungeons/StylizedHexSurface_URP"
 
             half4 frag(Varyings IN) : SV_Target
             {
+                // Strictly clip surface VFX above water plane so ocean/riverbed/under-bridge water NEVER burns!
+                float waterFade = 1.0;
+                if (_UseWaterClip > 0.5)
+                {
+                    clip(IN.worldPos.y - _WaterClipY);
+                    waterFade = smoothstep(_WaterClipY, _WaterClipY + 0.075, IN.worldPos.y);
+                }
+
                 float t = _Time.y * _FlowSpeed;
-                float2 p = IN.worldPos.xz * _NoiseScale;
+                float2 wp = IN.worldPos.xz;
+                float2 p = wp * _NoiseScale;
 
-                float n1 = Fbm(p + float2(t * 0.45, -t * 0.32));
-                float n2 = Fbm(p * 1.45 - float2(t * 0.38, t * 0.52) + float2(n1 * 0.8, -n1 * 0.8));
+                float n1 = Fbm(p + float2(t * 0.35, -t * 0.25));
+                float n2 = Fbm(p * 1.45 - float2(t * 0.30, t * 0.45) + float2(n1 * 0.75, -n1 * 0.75));
+                float nStatic = Fbm(wp * 2.1 + 7.3);
 
-                // Soft feathered organic hex edge using uv.x (radial 0..1) perturbed by noise
+                // Organic hex edge feathering using radial distance perturbed by noise
                 float radial = IN.uv.x;
-                float organicEdge = radial + (n1 - 0.5) * 0.16;
-                float edgeMask = 1.0 - smoothstep(0.76, 0.98, organicEdge);
-                float rimBand = smoothstep(0.58, 0.82, organicEdge) * edgeMask;
+                float organicEdge = radial + (nStatic - 0.5) * 0.22;
+                float edgeMask = 1.0 - smoothstep(0.68, 0.98, organicEdge);
+                float rimBand = smoothstep(0.45, 0.78, organicEdge) * edgeMask;
 
-                half3 col = lerp(_SecondaryColor.rgb, _BaseColor.rgb, smoothstep(0.22, 0.78, n2));
-                half3 emit = half3(0, 0, 0);
-                float pulse = 0.82 + 0.18 * sin(_Time.y * _PulseSpeed + n1 * 6.28);
+                float pulse = 0.85 + 0.15 * sin(_Time.y * _PulseSpeed + n1 * 6.2831);
+                float3 viewDir = normalize(_WorldSpaceCameraPos - IN.worldPos);
+                float3 nrm = normalize(IN.worldNormal + float3((n1 - 0.5) * 0.25, 0.0, (n2 - 0.5) * 0.25));
+                Light mainLight = GetMainLight();
+                float3 halfVec = normalize(mainLight.direction + viewDir);
+                float spec = pow(saturate(dot(nrm, halfVec)), 48.0);
+                float fresnel = pow(1.0 - saturate(dot(nrm, viewDir)), 3.0);
+
+                half3 finalRgb = _BaseColor.rgb;
+                float finalAlpha = _BaseColor.a;
 
                 if (_SurfaceMode > 0.5 && _SurfaceMode < 1.5)
                 {
-                    // FIRE: dark charred crust + molten glowing ember veins (never blown-out white)
-                    float ember = smoothstep(0.52, 0.82, n2);
-                    col = lerp(_SecondaryColor.rgb, _BaseColor.rgb, ember);
-                    emit = _EmissionColor.rgb * pow(ember, 1.5) * pulse * 0.95;
-                    emit += _EmissionColor.rgb * rimBand * 0.35;
+                    // FIRE: rich vivid crimson-orange-gold flames (reads hot & punchy under ACES daytime lighting!)
+                    float flameCore = smoothstep(0.28, 0.80, n2 + (1.0 - radial) * 0.20);
+                    float hotTongue = smoothstep(0.58, 0.90, n1 * 0.62 + n2 * 0.58);
+                    float scorchEdge = smoothstep(0.18, 0.50, nStatic) * (1.0 - flameCore);
+
+                    half3 crimson = half3(0.76, 0.09, 0.02);
+                    half3 orange  = half3(1.00, 0.28, 0.02);
+                    half3 gold    = half3(1.00, 0.66, 0.12);
+                    half3 ash     = half3(0.22, 0.06, 0.03);
+
+                    finalRgb = lerp(ash, crimson, saturate(flameCore * 1.35));
+                    finalRgb = lerp(finalRgb, orange, smoothstep(0.30, 0.72, flameCore));
+                    finalRgb = lerp(finalRgb, gold, hotTongue * pulse * 0.85);
+                    finalRgb += half3(0.95, 0.22, 0.02) * (hotTongue * 0.48 + flameCore * 0.24) * pulse;
+
+                    float flameAlpha = saturate(flameCore * 0.88 + scorchEdge * 0.24 + hotTongue * 0.32);
+                    finalAlpha = flameAlpha * edgeMask * 0.92;
                 }
                 else if (_SurfaceMode >= 1.5 && _SurfaceMode < 2.5)
                 {
-                    // POISON: swirling toxic pools + bright acid bubbles
-                    float bubble = smoothstep(0.68, 0.86, Noise(p * 2.2 + float2(0.0, t * 0.6)));
-                    col = lerp(_SecondaryColor.rgb, _BaseColor.rgb, n2);
-                    emit = _EmissionColor.rgb * (bubble * 0.85 + rimBand * 0.25) * pulse;
+                    // POISON: swirling vibrant emerald acid puddle with popping bubbles
+                    float poolMask = smoothstep(0.28, 0.55, nStatic * 0.65 + (1.0 - radial) * 0.55);
+                    float bubble = smoothstep(0.68, 0.88, Noise(p * 2.4 + float2(0.0, t * 0.75)));
+                    finalRgb = lerp(_SecondaryColor.rgb, _BaseColor.rgb, n2);
+                    finalRgb += _EmissionColor.rgb * (bubble * 0.85 + rimBand * 0.25) * pulse;
+                    finalRgb += mainLight.color * spec * 0.45;
+                    finalAlpha = poolMask * edgeMask * 0.76;
                 }
                 else if (_SurfaceMode >= 2.5 && _SurfaceMode < 3.5)
                 {
-                    // ICE: faceted crystalline frost with sharp veins
-                    float facet = abs(n1 - n2) * 2.6;
-                    float crystal = smoothstep(0.45, 0.85, 1.0 - facet);
-                    col = lerp(_SecondaryColor.rgb, _BaseColor.rgb, crystal);
-                    emit = _EmissionColor.rgb * (crystal * 0.45 + rimBand * 0.45);
+                    // ICE: crisp frosted crystalline glaze with specular sparkle
+                    float facet = abs(n1 - n2) * 2.8;
+                    float crystal = smoothstep(0.42, 0.86, 1.0 - facet);
+                    finalRgb = lerp(_SecondaryColor.rgb, _BaseColor.rgb, crystal);
+                    finalRgb += _EmissionColor.rgb * (crystal * 0.35 + rimBand * 0.45) + mainLight.color * spec * 0.95;
+                    finalAlpha = edgeMask * (0.48 + 0.34 * crystal);
                 }
                 else if (_SurfaceMode >= 3.5 && _SurfaceMode < 4.5)
                 {
-                    // ELECTRIC: dark charged water with sharp animated crackling arcs
-                    float arc = 1.0 - abs(Noise(p * 2.8 + float2(t * 2.6, -t * 1.9)) - 0.5) * 9.0;
-                    arc = saturate(arc);
-                    col = lerp(_SecondaryColor.rgb, _BaseColor.rgb, n1 * 0.7);
-                    emit = _EmissionColor.rgb * (arc * 1.25 + rimBand * 0.35);
+                    // ELECTRIFIED WATER: glossy glistening puddles with crackling jagged cyan lightning arcs
+                    float poolMask = smoothstep(0.26, 0.54, nStatic * 0.62 + (1.0 - radial) * 0.52);
+                    float arcNoise = Noise(p * 2.8 + float2(t * 2.9, -t * 2.2));
+                    float arc = saturate(1.0 - abs(arcNoise - 0.5) * 10.5);
+                    float arc2 = saturate(1.0 - abs(Noise(p * 4.1 - float2(t * 3.4, t * 1.8)) - 0.5) * 11.5);
+                    float totalArc = saturate(arc + arc2 * 0.75);
+                    half3 wetTint = lerp(half3(0.06, 0.24, 0.46), half3(0.14, 0.52, 0.84), fresnel * 0.75 + 0.25);
+                    finalRgb = wetTint + mainLight.color * spec * 0.9 + half3(0.55, 0.95, 1.45) * totalArc * 1.25;
+                    finalAlpha = saturate(poolMask * 0.62 + totalArc * 0.45) * edgeMask;
                 }
-                else if (_SurfaceMode >= 4.5)
+                else if (_SurfaceMode >= 4.5 && _SurfaceMode < 5.5)
                 {
-                    // OIL: glossy obsidian black with subtle iridescent rainbow sheen
-                    float sheen = smoothstep(0.52, 0.78, n2);
-                    half3 irid = half3(0.12, 0.08, 0.20) * sheen + half3(0.05, 0.14, 0.16) * (1.0 - sheen);
-                    col = _BaseColor.rgb + irid * 0.75;
-                    emit = half3(0.06, 0.05, 0.10) * rimBand;
+                    // OIL: glossy dark irregular tar puddles with unmistakable iridescent blue-purple-gold sheen
+                    float poolMask = smoothstep(0.28, 0.52, nStatic * 0.72 + (1.0 - radial) * 0.52);
+                    float sheen = smoothstep(0.42, 0.78, n2);
+                    half3 irid = lerp(half3(0.10, 0.34, 0.42), half3(0.36, 0.16, 0.46), sheen);
+                    finalRgb = _BaseColor.rgb + irid * (fresnel * 0.90 + 0.55) + mainLight.color * spec * 1.45;
+                    finalAlpha = poolMask * edgeMask * 0.82;
+                }
+                else if (_SurfaceMode >= 5.5)
+                {
+                    // BLOOD: glossy dark crimson wet puddle
+                    float poolMask = smoothstep(0.30, 0.56, nStatic * 0.72 + (1.0 - radial) * 0.50);
+                    finalRgb = lerp(_SecondaryColor.rgb, _BaseColor.rgb, n1) + mainLight.color * spec * 0.90;
+                    finalAlpha = poolMask * edgeMask * 0.76;
                 }
                 else
                 {
-                    // WATER / BLOOD: rippling translucent pool with crisp caustic line
-                    float caustic = smoothstep(0.66, 0.88, 1.0 - abs(n1 - n2) * 3.0);
-                    col = lerp(_SecondaryColor.rgb, _BaseColor.rgb, n1);
-                    emit = _EmissionColor.rgb * (caustic * 0.55 + rimBand * 0.25);
+                    // WET / WATER ON LAND: authentic glistening damp sheen + irregular clear puddles + droplet ripples!
+                    // NOT a thick opaque blue hex decal — shows real terrain beneath with sparkling moisture!
+                    float puddleNoise = Fbm(wp * 1.9 + 3.1);
+                    float puddle = smoothstep(0.42, 0.62, puddleNoise + (1.0 - radial) * 0.22);
+                    float dampRing = smoothstep(0.26, 0.52, puddleNoise + (1.0 - radial) * 0.26) * (1.0 - puddle);
+
+                    // Animated concentric rain/water ripple ring inside wet puddles
+                    float2 cellUv = frac(wp * 0.95) - 0.5;
+                    float ripPhase = frac(_Time.y * 0.55 + Hash21(floor(wp * 0.95)) * 3.7);
+                    float ripDist = length(cellUv);
+                    float ripple = (1.0 - smoothstep(0.0, 0.05, abs(ripDist - ripPhase * 0.42))) * (1.0 - ripPhase) * puddle;
+
+                    half3 skySheen = half3(0.48, 0.78, 0.96);
+                    half3 wetDarken = half3(0.04, 0.14, 0.24);
+                    half3 puddleCol = lerp(half3(0.10, 0.40, 0.68), skySheen, saturate(fresnel * 0.95 + 0.18));
+                    puddleCol += mainLight.color * spec * 1.35 + half3(0.75, 0.94, 1.0) * ripple * 0.85;
+
+                    finalRgb = lerp(wetDarken, puddleCol, puddle);
+                    finalAlpha = (dampRing * 0.26 + puddle * (0.44 + fresnel * 0.24 + ripple * 0.35)) * edgeMask;
                 }
 
-                half3 finalRgb = col + emit;
                 finalRgb = MixFog(finalRgb, IN.fogCoord);
-                float finalAlpha = saturate(_BaseColor.a * edgeMask * (0.78 + 0.22 * n1));
+                finalAlpha = saturate(finalAlpha * waterFade);
                 return half4(finalRgb, finalAlpha);
             }
             ENDHLSL

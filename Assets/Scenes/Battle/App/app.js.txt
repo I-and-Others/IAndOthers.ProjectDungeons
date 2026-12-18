@@ -16540,6 +16540,10 @@ var __exports = (() => {
     justify-content: center;
 }
 
+.justify-end {
+    justify-content: flex-end;
+}
+
 .items-center {
     align-items: center;
 }
@@ -16552,40 +16556,12 @@ var __exports = (() => {
     align-items: flex-start;
 }
 
-.w-10 {
-    width: 40px;
-}
-
 .w-11 {
     width: 44px;
 }
 
-.w-12 {
-    width: 48px;
-}
-
-.w-14 {
-    width: 56px;
-}
-
-.w-2_d_5 {
-    width: 10px;
-}
-
-.w-4 {
-    width: 16px;
-}
-
-.w-60 {
-    width: 240px;
-}
-
 .w-8 {
     width: 32px;
-}
-
-.w-9 {
-    width: 36px;
 }
 
 .w-96 {
@@ -16596,44 +16572,20 @@ var __exports = (() => {
     width: 100%;
 }
 
-.h-10 {
-    height: 40px;
-}
-
 .h-11 {
     height: 44px;
-}
-
-.h-14 {
-    height: 56px;
 }
 
 .h-2 {
     height: 8px;
 }
 
-.h-2_d_5 {
-    height: 10px;
-}
-
-.h-4 {
-    height: 16px;
-}
-
 .h-8 {
     height: 32px;
 }
 
-.h-9 {
-    height: 36px;
-}
-
 .h-full {
     height: 100%;
-}
-
-.max-h-32 {
-    max-height: 128px;
 }
 
 .mt-0_d_5 {
@@ -16648,13 +16600,13 @@ var __exports = (() => {
     margin-top: 6px;
 }
 
-.mt-2 {
-    margin-top: 8px;
-}
-
 .mx-1 {
     margin-left: 4px;
     margin-right: 4px;
+}
+
+.mr-0_d_5 {
+    margin-right: 2px;
 }
 
 .mr-1 {
@@ -16705,15 +16657,11 @@ var __exports = (() => {
     margin-left: 4px;
 }
 
-.ml-1_d_5 {
-    margin-left: 6px;
-}
-
-.p-2_d_5 {
-    padding-top: 10px;
-    padding-right: 10px;
-    padding-bottom: 10px;
-    padding-left: 10px;
+.p-2 {
+    padding-top: 8px;
+    padding-right: 8px;
+    padding-bottom: 8px;
+    padding-left: 8px;
 }
 
 .p-5 {
@@ -16733,6 +16681,11 @@ var __exports = (() => {
 .py-0_d_5 {
     padding-top: 2px;
     padding-bottom: 2px;
+}
+
+.py-1 {
+    padding-top: 4px;
+    padding-bottom: 4px;
 }
 
 .py-1_d_5 {
@@ -16760,16 +16713,12 @@ var __exports = (() => {
     padding-bottom: 16px;
 }
 
-.pt-1 {
-    padding-top: 4px;
-}
-
 .pt-2 {
     padding-top: 8px;
 }
 
-.pt-3 {
-    padding-top: 12px;
+.pt-2_d_5 {
+    padding-top: 10px;
 }
 
 .px-1 {
@@ -16812,8 +16761,8 @@ var __exports = (() => {
     padding-right: 24px;
 }
 
-.pr-3 {
-    padding-right: 12px;
+.pr-2_d_5 {
+    padding-right: 10px;
 }
 
 .pb-3 {
@@ -16868,10 +16817,6 @@ var __exports = (() => {
     color: #fcd34d;
 }
 
-.text-cyan-100 {
-    color: #cffafe;
-}
-
 .text-cyan-200 {
     color: #a5f3fc;
 }
@@ -16916,10 +16861,6 @@ var __exports = (() => {
     color: #f87171;
 }
 
-.text-sky-200 {
-    color: #bae6fd;
-}
-
 .text-sky-300 {
     color: #7dd3fc;
 }
@@ -16960,32 +16901,12 @@ var __exports = (() => {
     background-color: #451a03;
 }
 
-.bg-amber-950_s_60 {
-    background-color: #451a0399;
-}
-
 .bg-amber-950_s_70 {
     background-color: #451a03b3;
 }
 
-.bg-amber-950_s_80 {
-    background-color: #451a03cc;
-}
-
-.bg-amber-950_s_90 {
-    background-color: #451a03e6;
-}
-
 .bg-cyan-950 {
     background-color: #083344;
-}
-
-.bg-cyan-950_s_90 {
-    background-color: #083344e6;
-}
-
-.bg-emerald-400 {
-    background-color: #34d399;
 }
 
 .bg-emerald-950 {
@@ -17000,16 +16921,8 @@ var __exports = (() => {
     background-color: #022c22d9;
 }
 
-.bg-emerald-950_s_90 {
-    background-color: #022c22e6;
-}
-
 .bg-emerald-950_s_95 {
     background-color: #022c22f2;
-}
-
-.bg-orange-900_s_90 {
-    background-color: #7c2d12e6;
 }
 
 .bg-orange-950 {
@@ -17028,22 +16941,6 @@ var __exports = (() => {
     background-color: #3b0764d9;
 }
 
-.bg-purple-950_s_90 {
-    background-color: #3b0764e6;
-}
-
-.bg-red-500 {
-    background-color: #ef4444;
-}
-
-.bg-red-950 {
-    background-color: #450a0a;
-}
-
-.bg-red-950_s_90 {
-    background-color: #450a0ae6;
-}
-
 .bg-sky-400 {
     background-color: #38bdf8;
 }
@@ -17052,20 +16949,8 @@ var __exports = (() => {
     background-color: #082f49;
 }
 
-.bg-sky-950_s_80 {
-    background-color: #082f49cc;
-}
-
-.bg-sky-950_s_90 {
-    background-color: #082f49e6;
-}
-
 .bg-slate-800 {
     background-color: #1e293b;
-}
-
-.bg-slate-800_s_90 {
-    background-color: #1e293be6;
 }
 
 .bg-slate-900 {
@@ -17074,10 +16959,6 @@ var __exports = (() => {
 
 .bg-slate-950 {
     background-color: #020617;
-}
-
-.bg-slate-950_s_75 {
-    background-color: #020617bf;
 }
 
 .bg-slate-950_s_80 {
@@ -17092,10 +16973,6 @@ var __exports = (() => {
     background-color: #020617e6;
 }
 
-.bg-slate-950_s_92 {
-    background-color: rgba(2, 6, 23, 0.92);
-}
-
 .bg-slate-950_s_95 {
     background-color: #020617f2;
 }
@@ -17104,16 +16981,8 @@ var __exports = (() => {
     background-color: #1c1917;
 }
 
-.bg-stone-900_s_90 {
-    background-color: #1c1917e6;
-}
-
 .bg-stone-950 {
     background-color: #0c0a09;
-}
-
-.bg-stone-950_s_90 {
-    background-color: #0c0a09e6;
 }
 
 .bg-yellow-950 {
@@ -17172,28 +17041,12 @@ var __exports = (() => {
     border-color: #fbbf24;
 }
 
-.border-amber-400_s_70 {
-    border-color: #fbbf24b3;
-}
-
 .border-amber-500_s_40 {
     border-color: #f59e0b66;
 }
 
-.border-amber-500_s_50 {
-    border-color: #f59e0b80;
-}
-
-.border-amber-500_s_55 {
-    border-color: #f59e0b8c;
-}
-
 .border-amber-500_s_60 {
     border-color: #f59e0b99;
-}
-
-.border-amber-500_s_70 {
-    border-color: #f59e0bb3;
 }
 
 .border-amber-600 {
@@ -17204,10 +17057,6 @@ var __exports = (() => {
     border-color: #d97706b3;
 }
 
-.border-cyan-300_s_80 {
-    border-color: #67e8f9cc;
-}
-
 .border-cyan-400 {
     border-color: #22d3ee;
 }
@@ -17216,16 +17065,8 @@ var __exports = (() => {
     border-color: #22d3eeb3;
 }
 
-.border-emerald-200 {
-    border-color: #a7f3d0;
-}
-
 .border-emerald-400 {
     border-color: #34d399;
-}
-
-.border-emerald-400_s_70 {
-    border-color: #34d399b3;
 }
 
 .border-emerald-500 {
@@ -17244,14 +17085,6 @@ var __exports = (() => {
     border-color: #fb923c;
 }
 
-.border-orange-400_s_70 {
-    border-color: #fb923cb3;
-}
-
-.border-orange-400_s_80 {
-    border-color: #fb923ccc;
-}
-
 .border-orange-500 {
     border-color: #f97316;
 }
@@ -17268,10 +17101,6 @@ var __exports = (() => {
     border-color: #a855f7;
 }
 
-.border-purple-500_s_60 {
-    border-color: #a855f799;
-}
-
 .border-purple-500_s_70 {
     border-color: #a855f7b3;
 }
@@ -17284,24 +17113,12 @@ var __exports = (() => {
     border-color: #dc2626;
 }
 
-.border-red-600_s_80 {
-    border-color: #dc2626cc;
-}
-
 .border-red-700_s_80 {
     border-color: #b91c1ccc;
 }
 
 .border-red-800_s_70 {
     border-color: #991b1bb3;
-}
-
-.border-red-800_s_80 {
-    border-color: #991b1bcc;
-}
-
-.border-red-900_s_70 {
-    border-color: #7f1d1db3;
 }
 
 .border-sky-400 {
@@ -17316,20 +17133,12 @@ var __exports = (() => {
     border-color: #64748b;
 }
 
-.border-slate-500_s_60 {
-    border-color: #64748b99;
-}
-
 .border-slate-600 {
     border-color: #475569;
 }
 
 .border-slate-700 {
     border-color: #334155;
-}
-
-.border-slate-700_s_80 {
-    border-color: #334155cc;
 }
 
 .border-slate-800 {
@@ -17344,20 +17153,8 @@ var __exports = (() => {
     border-color: #facc15b3;
 }
 
-.opacity-30 {
-    opacity: 0.3;
-}
-
 .opacity-45 {
     opacity: 0.45;
-}
-
-.opacity-50 {
-    opacity: 0.5;
-}
-
-.opacity-55 {
-    opacity: 0.55;
 }`;
   compileStyleSheet(css, "tailwind.uss");
 
@@ -17460,151 +17257,317 @@ var __exports = (() => {
 
   // components/PortraitCard.tsx
   var import_jsx_runtime4 = __toESM(require_jsx_runtime(), 1);
-  function Bar({ value, max, fillClass, trackClass }) {
+  function Bar({ value, max, fillColor, trackColor }) {
     const pct = max > 0 ? Math.max(0, Math.min(100, value / max * 100)) : 0;
-    return /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(View, { className: `flex-1 h-2 rounded-sm overflow-hidden ${trackClass}`, children: /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(View, { className: `h-full ${fillClass}`, style: { width: `${pct}%` } }) });
+    return /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(
+      View,
+      {
+        className: "flex-1 rounded-sm overflow-hidden",
+        style: { height: 6, backgroundColor: trackColor },
+        children: /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(View, { style: { width: `${pct}%`, height: "100%", backgroundColor: fillColor } })
+      }
+    );
   }
-  function surfaceBadgeColor(surface) {
+  function surfaceBadgeStyle(surface) {
     const s = surface.toLowerCase();
-    if (s.includes("fire")) return "bg-orange-900/90 border-orange-400/70 text-orange-200";
-    if (s.includes("poison")) return "bg-emerald-950/90 border-emerald-400/70 text-emerald-200";
-    if (s.includes("electr")) return "bg-cyan-950/90 border-cyan-300/80 text-cyan-100";
-    if (s.includes("water") || s.includes("ice")) return "bg-sky-950/90 border-sky-400/70 text-sky-200";
-    if (s.includes("oil")) return "bg-stone-900/90 border-amber-600/70 text-amber-200";
-    return "bg-slate-800/90 border-slate-500/60 text-slate-200";
+    if (s.includes("fire")) return { bg: "rgba(124,45,18,0.92)", border: "#fb923c", text: "#fed7aa" };
+    if (s.includes("poison")) return { bg: "rgba(6,78,59,0.92)", border: "#34d399", text: "#a7f3d0" };
+    if (s.includes("electr")) return { bg: "rgba(8,51,68,0.92)", border: "#22d3ee", text: "#cffafe" };
+    if (s.includes("water") || s.includes("ice")) return { bg: "rgba(12,74,110,0.92)", border: "#38bdf8", text: "#bae6fd" };
+    if (s.includes("oil")) return { bg: "rgba(28,25,23,0.92)", border: "#d97706", text: "#fde68a" };
+    return { bg: "rgba(30,41,59,0.92)", border: "#64748b", text: "#e2e8f0" };
   }
   function PortraitCard({ c }) {
     const portrait = icon(c.portraitKey);
-    const frameBg = icon("itemframe.01.bg");
     const isAlly = !c.isEnemy;
-    const cardFrame = c.isDead ? "bg-slate-950/75 border-slate-800 opacity-50" : c.isActive ? "bg-slate-950/95 border-amber-400" : isAlly ? "bg-slate-950/90 border-slate-700" : "bg-stone-950/90 border-red-900/70";
-    return /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)(View, { className: `w-60 rounded-lg border-2 p-2.5 mb-2 ${cardFrame}`, children: [
-      /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)(View, { className: "flex-row items-center mb-2", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)(View, { className: "relative w-11 h-11 rounded bg-slate-900 border border-slate-600 items-center justify-center overflow-hidden mr-2.5", children: [
-          frameBg && /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Image, { sprite: frameBg, className: "absolute inset-0 w-full h-full opacity-55" }),
-          portrait ? /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Image, { sprite: portrait, className: "w-10 h-10" }) : /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Text, { className: "text-amber-300 font-bold text-sm", text: c.name.slice(0, 2).toUpperCase() })
-        ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)(View, { className: "flex-1", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)(View, { className: "flex-row items-center justify-between", children: [
+    const bg = c.isDead ? "rgba(8, 12, 22, 0.55)" : c.isActive ? "rgba(15, 23, 42, 0.94)" : isAlly ? "rgba(9, 14, 26, 0.86)" : "rgba(26, 12, 14, 0.86)";
+    const borderCol = c.isDead ? "#1e293b" : c.isActive ? "#fbbf24" : isAlly ? "#334155" : "#7f1d1d";
+    return /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)(
+      View,
+      {
+        className: "rounded-lg mb-1.5",
+        style: {
+          width: 186,
+          paddingLeft: 7,
+          paddingRight: 7,
+          paddingTop: 5,
+          paddingBottom: 5,
+          backgroundColor: bg,
+          borderWidth: c.isActive ? 2 : 1,
+          borderColor: borderCol,
+          opacity: c.isDead ? 0.5 : 1
+        },
+        children: [
+          /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)(View, { className: "flex-row items-center mb-1", children: [
             /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(
-              Text,
+              View,
               {
-                className: `font-bold text-xs ${c.isActive ? "text-amber-300" : isAlly ? "text-slate-100" : "text-red-200"}`,
-                text: c.name
+                className: "rounded bg-slate-900 items-center justify-center overflow-hidden mr-1.5",
+                style: {
+                  width: 30,
+                  height: 30,
+                  borderWidth: 1,
+                  borderColor: c.isActive ? "#fbbf24" : isAlly ? "#475569" : "#991b1b",
+                  flexShrink: 0
+                },
+                children: portrait ? /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Image, { sprite: portrait, style: { width: 28, height: 28 } }) : /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Text, { className: "font-bold text-amber-300", style: { fontSize: 10 }, text: c.name.slice(0, 2).toUpperCase() })
               }
             ),
-            /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Text, { className: "text-xs text-slate-400", text: `Lv.${c.level}` })
+            /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)(View, { className: "flex-1", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)(View, { className: "flex-row items-center justify-between", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(
+                  Text,
+                  {
+                    className: "font-bold",
+                    style: { fontSize: 11, color: c.isActive ? "#fde68a" : isAlly ? "#f1f5f9" : "#fecaca" },
+                    text: c.name
+                  }
+                ),
+                /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Text, { style: { fontSize: 10, color: "#94a3b8" }, text: `Lv${c.level}` })
+              ] }),
+              /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)(View, { className: "flex-row items-center", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Text, { style: { fontSize: 9, color: "#94a3b8" }, text: c.characterClass }),
+                c.elevation > 0 && /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(View, { className: "rounded px-1 ml-1", style: { backgroundColor: "rgba(120,53,15,0.9)" }, children: /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Text, { className: "font-bold", style: { fontSize: 8, color: "#fcd34d" }, text: `\u25B2+${c.elevation}` }) }),
+                c.isDead && /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(View, { className: "rounded px-1 ml-1", style: { backgroundColor: "rgba(127,29,29,0.95)" }, children: /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Text, { className: "font-bold", style: { fontSize: 8, color: "#fca5a5" }, text: "DEAD" }) })
+              ] })
+            ] })
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)(View, { className: "flex-row items-center mt-0.5", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Text, { className: "text-xs text-slate-400 mr-1.5", text: c.characterClass }),
-            c.elevation > 0 && /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(View, { className: "bg-amber-950/90 border border-amber-500/60 rounded px-1 mr-1", children: /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Text, { className: "text-xs font-bold text-amber-300", text: `HIGH +${c.elevation}` }) }),
-            c.isDead && /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(View, { className: "bg-red-950 border border-red-500/60 rounded px-1", children: /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Text, { className: "text-xs font-bold text-red-300", text: "DEAD" }) })
-          ] })
-        ] })
-      ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)(View, { className: "flex-row items-center mb-1", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Text, { className: "text-xs text-red-300 font-bold w-8", text: "HP" }),
-        /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Bar, { value: c.hp, max: c.maxHp, fillClass: "bg-red-500", trackClass: "bg-red-950/90" }),
-        /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Text, { className: "text-xs text-slate-200 w-12 text-right ml-1.5", text: `${c.hp}/${c.maxHp}` })
-      ] }),
-      c.maxPhysArmor > 0 && /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)(View, { className: "flex-row items-center mb-1", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Text, { className: "text-xs text-amber-300 font-bold w-8", text: "PHY" }),
-        /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Bar, { value: c.physArmor, max: c.maxPhysArmor, fillClass: "bg-amber-400", trackClass: "bg-amber-950/80" }),
-        /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Text, { className: "text-xs text-slate-300 w-12 text-right ml-1.5", text: `${c.physArmor}/${c.maxPhysArmor}` })
-      ] }),
-      c.maxMagicArmor > 0 && /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)(View, { className: "flex-row items-center mb-1", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Text, { className: "text-xs text-sky-300 font-bold w-8", text: "MAG" }),
-        /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Bar, { value: c.magicArmor, max: c.maxMagicArmor, fillClass: "bg-sky-400", trackClass: "bg-sky-950/80" }),
-        /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Text, { className: "text-xs text-slate-300 w-12 text-right ml-1.5", text: `${c.magicArmor}/${c.maxMagicArmor}` })
-      ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)(View, { className: "flex-row items-center justify-between mt-1 pt-1 border-t border-slate-800", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)(View, { className: "flex-row items-center", children: [
-          Array.from({ length: Math.min(6, c.maxAp) }).map((_, i) => /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(
+          /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)(View, { className: "flex-row items-center mb-0.5", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Text, { className: "font-bold", style: { fontSize: 9, color: "#fca5a5", width: 22 }, text: "HP" }),
+            /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Bar, { value: c.hp, max: c.maxHp, fillColor: "#ef4444", trackColor: "rgba(69,10,10,0.9)" }),
+            /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Text, { className: "text-right", style: { fontSize: 9, color: "#e2e8f0", width: 38, marginLeft: 4 }, text: `${c.hp}/${c.maxHp}` })
+          ] }),
+          c.maxPhysArmor > 0 && /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)(View, { className: "flex-row items-center mb-0.5", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Text, { className: "font-bold", style: { fontSize: 9, color: "#fcd34d", width: 22 }, text: "PH" }),
+            /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Bar, { value: c.physArmor, max: c.maxPhysArmor, fillColor: "#fbbf24", trackColor: "rgba(69,26,3,0.85)" }),
+            /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Text, { className: "text-right", style: { fontSize: 9, color: "#cbd5e1", width: 38, marginLeft: 4 }, text: `${c.physArmor}/${c.maxPhysArmor}` })
+          ] }),
+          c.maxMagicArmor > 0 && /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)(View, { className: "flex-row items-center mb-0.5", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Text, { className: "font-bold", style: { fontSize: 9, color: "#7dd3fc", width: 22 }, text: "MG" }),
+            /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Bar, { value: c.magicArmor, max: c.maxMagicArmor, fillColor: "#38bdf8", trackColor: "rgba(12,74,110,0.85)" }),
+            /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Text, { className: "text-right", style: { fontSize: 9, color: "#cbd5e1", width: 38, marginLeft: 4 }, text: `${c.magicArmor}/${c.maxMagicArmor}` })
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)(
             View,
             {
-              className: `w-2.5 h-2.5 rounded-sm mr-1 ${i < c.ap ? "bg-emerald-400 border border-emerald-200" : "bg-slate-800 border border-slate-700"}`
-            },
-            i
-          )),
-          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Text, { className: "text-xs text-emerald-300 ml-1", text: `${c.ap} AP` })
-        ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Text, { className: "text-xs text-sky-300", text: `${c.mp} MP` })
-      ] }),
-      (c.statuses.length > 0 || c.surface || c.cloud) && /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)(View, { className: "flex-row flex-wrap mt-1.5", children: [
-        c.surface && /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(View, { className: `border rounded px-1.5 py-0.5 mr-1 mb-0.5 ${surfaceBadgeColor(c.surface)}`, children: /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Text, { className: "text-xs font-bold", text: c.surface }) }),
-        c.cloud && /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(View, { className: `border rounded px-1.5 py-0.5 mr-1 mb-0.5 ${surfaceBadgeColor(c.cloud)}`, children: /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Text, { className: "text-xs", text: c.cloud }) }),
-        c.statuses.map((s) => /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(View, { className: "bg-purple-950/90 border border-purple-500/60 rounded px-1.5 py-0.5 mr-1 mb-0.5", children: /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Text, { className: "text-xs font-bold text-purple-200", text: s.toUpperCase() }) }, s))
-      ] })
-    ] });
+              className: "flex-row items-center justify-between",
+              style: { marginTop: 2, paddingTop: 2, borderTopWidth: 1, borderTopColor: "rgba(51,65,85,0.65)" },
+              children: [
+                /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)(View, { className: "flex-row items-center", children: [
+                  Array.from({ length: Math.min(6, c.maxAp) }).map((_, i) => /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(
+                    View,
+                    {
+                      className: "rounded-sm mr-0.5",
+                      style: {
+                        width: 7,
+                        height: 7,
+                        backgroundColor: i < c.ap ? "#34d399" : "#1e293b",
+                        borderWidth: 1,
+                        borderColor: i < c.ap ? "#a7f3d0" : "#334155"
+                      }
+                    },
+                    i
+                  )),
+                  /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Text, { style: { fontSize: 9, color: "#6ee7b7", marginLeft: 4 }, text: `${c.ap}AP` })
+                ] }),
+                /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Text, { style: { fontSize: 9, color: "#7dd3fc" }, text: `${c.mp}MP` })
+              ]
+            }
+          ),
+          (c.statuses.length > 0 || c.surface || c.cloud) && /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)(View, { className: "flex-row flex-wrap mt-1", children: [
+            c.surface && (() => {
+              const st = surfaceBadgeStyle(c.surface);
+              return /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(View, { className: "rounded px-1 mr-1 mb-0.5", style: { backgroundColor: st.bg, borderWidth: 1, borderColor: st.border }, children: /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Text, { className: "font-bold", style: { fontSize: 8, color: st.text }, text: c.surface }) });
+            })(),
+            c.cloud && (() => {
+              const st = surfaceBadgeStyle(c.cloud);
+              return /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(View, { className: "rounded px-1 mr-1 mb-0.5", style: { backgroundColor: st.bg, borderWidth: 1, borderColor: st.border }, children: /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Text, { style: { fontSize: 8, color: st.text }, text: c.cloud }) });
+            })(),
+            c.statuses.map((s) => /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(View, { className: "rounded px-1 mr-1 mb-0.5", style: { backgroundColor: "rgba(88,28,135,0.9)", borderWidth: 1, borderColor: "#c084fc" }, children: /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Text, { className: "font-bold", style: { fontSize: 8, color: "#e9d5ff" }, text: s.toUpperCase() }) }, s))
+          ] })
+        ]
+      }
+    );
   }
 
   // components/TurnOrderBar.tsx
   var import_jsx_runtime5 = __toESM(require_jsx_runtime(), 1);
   function shortTurnName(name) {
-    if (name === "Skeleton Warrior") return "Sk. War";
-    if (name === "Skeleton Rogue") return "Sk. Rog";
-    if (name === "Skeleton Archer") return "Sk. Arc";
-    if (name === "Skeleton Mage") return "Sk. Mag";
+    if (name === "Skeleton Warrior") return "Sk.War";
+    if (name === "Skeleton Rogue") return "Sk.Rog";
+    if (name === "Skeleton Archer") return "Sk.Arc";
+    if (name === "Skeleton Mage") return "Sk.Mag";
     if (name === "Dire Bear") return "Bear";
-    return name.length > 8 ? name.slice(0, 8) : name;
+    return name.length > 7 ? name.slice(0, 7) : name;
   }
   function TurnOrderBar({ state }) {
     const coinSprite = icon("iconset.menu.02.gems");
-    const flagSprite = icon("title.flag.01.shadow.navy");
-    const brandLogo = icon("brand.logo");
-    return /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)(View, { className: "flex-row items-center justify-between px-4 pt-3", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)(View, { className: "relative bg-slate-950/92 border border-amber-500/55 rounded-xl px-3 py-1.5 flex-row items-center overflow-hidden", children: [
-        flagSprite && /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Image, { sprite: flagSprite, className: "absolute inset-0 w-full h-full opacity-30" }),
-        brandLogo && /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Image, { sprite: brandLogo, style: { width: 32, height: 32, marginRight: 8, flexShrink: 0 } }),
-        /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)(View, { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Text, { className: "text-xs font-bold text-amber-300", text: `ROUND ${state.round}` }),
-          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Text, { className: "text-xs text-slate-300", text: "Turn Order" })
-        ] })
-      ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(View, { className: "flex-row items-center bg-slate-950/90 border border-amber-500/40 rounded-xl px-3 py-1.5", children: state.turnOrder.map((t, i) => {
-        const spr = icon(t.portraitKey);
-        const border = t.isActive ? "border-2 border-amber-400 bg-amber-950/60" : t.isEnemy ? "border border-red-800/80 bg-stone-950" : "border border-slate-600 bg-slate-900";
-        return /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)(View, { className: "items-center mx-1", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(View, { className: `w-10 h-10 rounded-lg items-center justify-center overflow-hidden ${border}`, children: spr ? /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Image, { sprite: spr, className: "w-9 h-9" }) : /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Text, { className: "text-xs font-bold text-slate-200", text: t.name.slice(0, 2).toUpperCase() }) }),
-          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
-            Text,
-            {
-              className: `text-xs mt-0.5 ${t.isActive ? "text-amber-300 font-bold" : t.isEnemy ? "text-red-300" : "text-slate-300"}`,
-              text: shortTurnName(t.name)
-            }
-          )
-        ] }, `${t.name}-${i}`);
-      }) }),
-      /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)(View, { className: "flex-row items-center", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)(View, { className: "bg-slate-950/90 border border-amber-500/50 rounded-lg px-3 py-1.5 flex-row items-center mr-2", children: [
-          coinSprite && /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Image, { sprite: coinSprite, className: "w-4 h-4 mr-1.5" }),
-          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Text, { className: "text-sm font-bold text-amber-300", text: `${state.gold}g` })
-        ] }),
+    return /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)(View, { className: "flex-row items-start justify-between px-3 pt-2.5", pickingMode: "Ignore", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)(View, { className: "flex-row items-center", style: { width: 200 }, children: [
         /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
           Button,
           {
-            className: "border border-slate-500 rounded-lg mr-2 items-center justify-center",
-            style: { backgroundColor: "#0f172a", paddingLeft: 10, paddingRight: 10, paddingTop: 6, paddingBottom: 6 },
+            className: "rounded-lg mr-1 items-center justify-center",
+            style: {
+              backgroundColor: "rgba(9, 14, 26, 0.88)",
+              borderWidth: 1,
+              borderColor: "#475569",
+              paddingLeft: 8,
+              paddingRight: 8,
+              paddingTop: 5,
+              paddingBottom: 5
+            },
+            onClick: () => bridge()?.OrbitCamera(-45),
+            children: /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Text, { className: "font-bold text-slate-200", style: { fontSize: 11 }, text: "\u27F2 Q" })
+          }
+        ),
+        /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
+          Button,
+          {
+            className: "rounded-lg mr-1 items-center justify-center",
+            style: {
+              backgroundColor: "rgba(9, 14, 26, 0.88)",
+              borderWidth: 1,
+              borderColor: "#475569",
+              paddingLeft: 8,
+              paddingRight: 8,
+              paddingTop: 5,
+              paddingBottom: 5
+            },
+            onClick: () => bridge()?.OrbitCamera(45),
+            children: /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Text, { className: "font-bold text-slate-200", style: { fontSize: 11 }, text: "E \u27F3" })
+          }
+        ),
+        /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
+          Button,
+          {
+            className: "rounded-lg items-center justify-center",
+            style: {
+              backgroundColor: "rgba(9, 14, 26, 0.88)",
+              borderWidth: 1,
+              borderColor: "#334155",
+              paddingLeft: 7,
+              paddingRight: 7,
+              paddingTop: 5,
+              paddingBottom: 5
+            },
+            onClick: () => bridge()?.ResetCamera(),
+            children: /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Text, { className: "text-slate-300", style: { fontSize: 10 }, text: "Reset" })
+          }
+        )
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)(
+        View,
+        {
+          className: "flex-row items-center rounded-xl px-2.5 py-1.5",
+          style: {
+            backgroundColor: "rgba(9, 14, 26, 0.90)",
+            borderWidth: 2,
+            borderColor: "rgba(245, 180, 65, 0.58)"
+          },
+          children: [
+            /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)(
+              View,
+              {
+                className: "items-center justify-center rounded-lg mr-2.5 px-2.5 py-1",
+                style: {
+                  backgroundColor: "rgba(180, 83, 9, 0.30)",
+                  borderWidth: 1,
+                  borderColor: "#f59e0b",
+                  minWidth: 62
+                },
+                children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
+                    Text,
+                    {
+                      className: "font-bold",
+                      style: { fontSize: 9, color: "#fde68a", letterSpacing: 1 },
+                      text: "ROUND"
+                    }
+                  ),
+                  /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
+                    Text,
+                    {
+                      className: "font-bold",
+                      style: { fontSize: 18, color: "#fbbf24", marginTop: -2 },
+                      text: `${state.round}`
+                    }
+                  )
+                ]
+              }
+            ),
+            /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(View, { style: { width: 1, height: 34, backgroundColor: "rgba(100, 116, 139, 0.45)", marginRight: 6 } }),
+            state.turnOrder.map((t, i) => {
+              const spr = icon(t.portraitKey);
+              return /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)(View, { className: "items-center mx-1", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
+                  View,
+                  {
+                    className: "rounded-lg items-center justify-center overflow-hidden",
+                    style: {
+                      width: t.isActive ? 36 : 30,
+                      height: t.isActive ? 36 : 30,
+                      backgroundColor: t.isActive ? "rgba(120,53,15,0.65)" : t.isEnemy ? "#1c1917" : "#0f172a",
+                      borderWidth: t.isActive ? 2 : 1,
+                      borderColor: t.isActive ? "#fbbf24" : t.isEnemy ? "#991b1b" : "#475569"
+                    },
+                    children: spr ? /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Image, { sprite: spr, style: { width: t.isActive ? 32 : 26, height: t.isActive ? 32 : 26 } }) : /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Text, { className: "font-bold text-slate-200", style: { fontSize: 10 }, text: t.name.slice(0, 2).toUpperCase() })
+                  }
+                ),
+                /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
+                  Text,
+                  {
+                    className: t.isActive ? "font-bold" : "",
+                    style: {
+                      fontSize: 9,
+                      marginTop: 1,
+                      color: t.isActive ? "#fde68a" : t.isEnemy ? "#fca5a5" : "#cbd5e1"
+                    },
+                    text: shortTurnName(t.name)
+                  }
+                )
+              ] }, `${t.name}-${i}`);
+            })
+          ]
+        }
+      ),
+      /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)(View, { className: "flex-row items-center justify-end", style: { width: 250 }, children: [
+        /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)(
+          View,
+          {
+            className: "rounded-lg px-2 py-1 flex-row items-center mr-1.5",
+            style: { backgroundColor: "rgba(9, 14, 26, 0.88)", borderWidth: 1, borderColor: "rgba(245, 158, 11, 0.55)" },
+            children: [
+              coinSprite && /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Image, { sprite: coinSprite, style: { width: 13, height: 13, marginRight: 4 } }),
+              /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Text, { className: "font-bold text-amber-300", style: { fontSize: 11 }, text: `${state.gold}g` })
+            ]
+          }
+        ),
+        /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
+          Button,
+          {
+            className: "rounded-lg mr-1.5 items-center justify-center",
+            style: { backgroundColor: "rgba(15,23,42,0.92)", borderWidth: 1, borderColor: "#475569", paddingLeft: 7, paddingRight: 7, paddingTop: 5, paddingBottom: 5 },
             onClick: () => bridge()?.ToggleMute(),
-            children: /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Text, { className: "text-xs font-bold text-slate-100", text: state.muted ? "SFX: OFF" : "SFX: ON" })
+            children: /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Text, { className: "font-bold text-slate-100", style: { fontSize: 10 }, text: state.muted ? "SFX OFF" : "SFX ON" })
           }
         ),
         state.phase === "battle" && /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
           Button,
           {
-            className: "border border-red-600/80 rounded-lg mr-2 items-center justify-center",
-            style: { backgroundColor: "#1c1917", paddingLeft: 12, paddingRight: 12, paddingTop: 6, paddingBottom: 6 },
+            className: "rounded-lg mr-1.5 items-center justify-center",
+            style: { backgroundColor: "rgba(28,25,23,0.92)", borderWidth: 1, borderColor: "#dc2626", paddingLeft: 8, paddingRight: 8, paddingTop: 5, paddingBottom: 5 },
             onClick: () => bridge()?.RetreatToTown(),
-            children: /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Text, { className: "text-xs font-bold text-red-200", text: "Retreat" })
+            children: /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Text, { className: "font-bold text-red-200", style: { fontSize: 10 }, text: "Retreat" })
           }
         ),
         /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
           Button,
           {
-            className: "border border-amber-500/70 rounded-lg items-center justify-center",
-            style: { backgroundColor: "#0f172a", paddingLeft: 12, paddingRight: 12, paddingTop: 6, paddingBottom: 6 },
+            className: "rounded-lg items-center justify-center",
+            style: { backgroundColor: "rgba(15,23,42,0.92)", borderWidth: 1, borderColor: "#f59e0b", paddingLeft: 8, paddingRight: 8, paddingTop: 5, paddingBottom: 5 },
             onClick: () => bridge()?.TogglePause(),
-            children: /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Text, { className: "text-xs font-bold text-amber-300", text: "Menu [Esc]" })
+            children: /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Text, { className: "font-bold text-amber-300", style: { fontSize: 10 }, text: "Menu" })
           }
         )
       ] })
@@ -17656,84 +17619,96 @@ var __exports = (() => {
           activeSkill.surfaceApplied && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Text, { className: "text-xs font-bold text-cyan-300", text: `Surface: ${activeSkill.surfaceApplied}` })
         ] })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(View, { className: "bg-slate-950/95 border-2 border-amber-500/50 rounded-2xl px-4 py-2.5 flex-row items-center", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(View, { className: "pr-3 mr-3 border-r border-slate-800", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Text, { className: "text-xs font-bold text-amber-300", text: active.name }),
-          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Text, { className: "text-xs text-emerald-300 font-bold", text: `AP ${active.ap}/${active.maxAp}` }),
-          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Text, { className: "text-xs text-sky-300", text: `MP ${active.mp}/${active.maxMp}` })
-        ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(View, { className: "flex-row items-center mr-2", children: active.skills.map((s) => {
-          const spr = icon(s.iconKey);
-          const isSelected = state.selectedSkillIndex === s.index;
-          const colors = elementColors(s.element);
-          const frameCls = isSelected ? "border-2 border-amber-300 bg-amber-950/70" : s.canUse ? `border-2 ${colors.border} bg-slate-900` : "border border-slate-800 bg-slate-950 opacity-45";
-          return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(
-            View,
-            {
-              className: "items-center mr-1.5",
-              style: { width: 76, flexShrink: 0 },
-              onMouseEnter: () => setHoveredSkill(s),
-              onMouseLeave: () => setHoveredSkill((prev) => prev?.index === s.index ? null : prev),
-              children: [
-                /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(
-                  Button,
-                  {
-                    className: `relative w-14 h-14 rounded-xl items-center justify-center overflow-hidden ${frameCls}`,
-                    disabled: !s.canUse,
-                    onClick: () => bridge()?.SelectSkill(s.index),
-                    children: [
-                      spr ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Image, { sprite: spr, className: "w-11 h-11" }) : /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Text, { className: "text-xs font-bold text-amber-200", text: s.name.slice(0, 3).toUpperCase() }),
-                      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(View, { className: "absolute top-0.5 left-1 bg-slate-950/90 rounded px-1", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Text, { className: "text-xs font-bold text-slate-300", text: `${s.index + 1}` }) }),
-                      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(View, { className: "absolute bottom-0.5 right-0.5 bg-emerald-950/95 border border-emerald-500/60 rounded px-1", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Text, { className: "text-xs font-bold text-emerald-300", text: `${s.apCost}` }) }),
-                      s.cooldown > 0 && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(View, { className: "absolute inset-0 bg-slate-950/80 items-center justify-center", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Text, { className: "text-sm font-bold text-amber-300", text: `CD ${s.cooldown}` }) })
-                    ]
-                  }
-                ),
-                /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
-                  Text,
-                  {
-                    className: `mt-0.5 text-center ${isSelected ? "text-amber-300 font-bold" : "text-slate-200"}`,
-                    style: { fontSize: 10, whiteSpace: "normal", maxWidth: 74 },
-                    text: s.name
-                  }
-                )
-              ]
-            },
-            s.index
-          );
-        }) }),
-        state.consumables && state.consumables.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(View, { className: "flex-row items-center pl-3 mr-3 border-l border-slate-800", children: state.consumables.slice(0, 3).map((item) => {
-          const spr = icon(item.iconKey);
-          return /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
-            Button,
-            {
-              className: "w-11 h-11 rounded-lg border border-emerald-500/60 bg-emerald-950/50 items-center justify-center mr-1.5",
-              disabled: active.ap < 1,
-              onClick: () => bridge()?.UseConsumable(item.inventoryIndex),
-              children: spr ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Image, { sprite: spr, className: "w-8 h-8" }) : /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Text, { className: "text-xs font-bold text-emerald-200", text: item.name.slice(0, 3) })
-            },
-            item.inventoryIndex
-          );
-        }) }),
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(View, { className: "flex-row items-center pl-2 border-l border-slate-800", children: [
-          state.selectedSkillIndex >= 0 && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
-            Button,
-            {
-              className: "bg-slate-800 border border-slate-600 rounded-xl px-3 py-2.5 mr-2",
-              onClick: () => bridge()?.CancelSkill(),
-              children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Text, { className: "text-xs font-bold text-slate-200", text: "Cancel [Esc]" })
-            }
-          ),
-          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
-            Button,
-            {
-              className: "bg-amber-600 border-2 border-amber-300 rounded-xl px-4 py-2.5",
-              onClick: () => bridge()?.EndTurn(),
-              children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Text, { className: "text-xs font-bold text-slate-950", text: "End Turn [Space]" })
-            }
-          )
-        ] })
-      ] })
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(
+        View,
+        {
+          className: "rounded-2xl px-3 py-2 flex-row items-center",
+          style: {
+            backgroundColor: "rgba(9, 14, 26, 0.92)",
+            borderWidth: 2,
+            borderColor: "rgba(245, 180, 65, 0.55)"
+          },
+          children: [
+            /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(View, { className: "pr-2.5 mr-2.5 border-r border-slate-800", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Text, { className: "font-bold text-amber-300", style: { fontSize: 11 }, text: active.name }),
+              /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Text, { className: "font-bold text-emerald-300", style: { fontSize: 10 }, text: `AP ${active.ap}/${active.maxAp}` }),
+              /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Text, { className: "text-sky-300", style: { fontSize: 10 }, text: `MP ${active.mp}/${active.maxMp}` })
+            ] }),
+            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(View, { className: "flex-row items-center mr-1.5", children: active.skills.map((s) => {
+              const spr = icon(s.iconKey);
+              const isSelected = state.selectedSkillIndex === s.index;
+              const colors = elementColors(s.element);
+              const frameCls = isSelected ? "border-2 border-amber-300 bg-amber-950/70" : s.canUse ? `border-2 ${colors.border} bg-slate-900` : "border border-slate-800 bg-slate-950 opacity-45";
+              return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(
+                View,
+                {
+                  className: "items-center mr-1.5",
+                  style: { width: 66, flexShrink: 0 },
+                  onMouseEnter: () => setHoveredSkill(s),
+                  onMouseLeave: () => setHoveredSkill((prev) => prev?.index === s.index ? null : prev),
+                  children: [
+                    /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(
+                      Button,
+                      {
+                        className: `relative rounded-xl items-center justify-center overflow-hidden ${frameCls}`,
+                        style: { width: 48, height: 48 },
+                        disabled: !s.canUse,
+                        onClick: () => bridge()?.SelectSkill(s.index),
+                        children: [
+                          spr ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Image, { sprite: spr, style: { width: 38, height: 38 } }) : /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Text, { className: "text-xs font-bold text-amber-200", text: s.name.slice(0, 3).toUpperCase() }),
+                          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(View, { className: "absolute top-0.5 left-1 bg-slate-950/90 rounded px-1", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Text, { className: "text-xs font-bold text-slate-300", text: `${s.index + 1}` }) }),
+                          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(View, { className: "absolute bottom-0.5 right-0.5 bg-emerald-950/95 border border-emerald-500/60 rounded px-1", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Text, { className: "text-xs font-bold text-emerald-300", text: `${s.apCost}` }) }),
+                          s.cooldown > 0 && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(View, { className: "absolute inset-0 bg-slate-950/80 items-center justify-center", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Text, { className: "text-sm font-bold text-amber-300", text: `CD ${s.cooldown}` }) })
+                        ]
+                      }
+                    ),
+                    /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
+                      Text,
+                      {
+                        className: `mt-0.5 text-center ${isSelected ? "text-amber-300 font-bold" : "text-slate-200"}`,
+                        style: { fontSize: 10, whiteSpace: "normal", maxWidth: 74 },
+                        text: s.name
+                      }
+                    )
+                  ]
+                },
+                s.index
+              );
+            }) }),
+            state.consumables && state.consumables.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(View, { className: "flex-row items-center pl-3 mr-3 border-l border-slate-800", children: state.consumables.slice(0, 3).map((item) => {
+              const spr = icon(item.iconKey);
+              return /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
+                Button,
+                {
+                  className: "w-11 h-11 rounded-lg border border-emerald-500/60 bg-emerald-950/50 items-center justify-center mr-1.5",
+                  disabled: active.ap < 1,
+                  onClick: () => bridge()?.UseConsumable(item.inventoryIndex),
+                  children: spr ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Image, { sprite: spr, className: "w-8 h-8" }) : /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Text, { className: "text-xs font-bold text-emerald-200", text: item.name.slice(0, 3) })
+                },
+                item.inventoryIndex
+              );
+            }) }),
+            /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(View, { className: "flex-row items-center pl-2 border-l border-slate-800", children: [
+              state.selectedSkillIndex >= 0 && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
+                Button,
+                {
+                  className: "bg-slate-800 border border-slate-600 rounded-xl px-3 py-2.5 mr-2",
+                  onClick: () => bridge()?.CancelSkill(),
+                  children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Text, { className: "text-xs font-bold text-slate-200", text: "Cancel [Esc]" })
+                }
+              ),
+              /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
+                Button,
+                {
+                  className: "bg-amber-600 border-2 border-amber-300 rounded-xl px-4 py-2.5",
+                  onClick: () => bridge()?.EndTurn(),
+                  children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Text, { className: "text-xs font-bold text-slate-950", text: "End Turn [Space]" })
+                }
+              )
+            ] })
+          ]
+        }
+      )
     ] });
   }
 
@@ -17741,36 +17716,59 @@ var __exports = (() => {
   var import_jsx_runtime7 = __toESM(require_jsx_runtime(), 1);
   function HexInspector({ hex }) {
     if (!hex || !hex.valid) return null;
-    return /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(View, { className: "w-60 bg-slate-950/92 border border-amber-500/40 rounded-xl p-2.5 mb-2", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(View, { className: "flex-row items-center justify-between mb-1", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Text, { className: "text-xs font-bold text-amber-300", text: `${hex.terrain} (${hex.q}, ${hex.r})` }),
-        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Text, { className: "text-xs font-bold text-slate-300", text: hex.elevation > 0 ? `Elev +${hex.elevation}` : hex.elevation < 0 ? "Water" : "Ground" })
-      ] }),
-      hex.occupantName && /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(
-        Text,
-        {
-          className: `text-xs font-bold mb-0.5 ${hex.isEnemy ? "text-red-300" : "text-sky-300"}`,
-          text: `Unit: ${hex.occupantName}`
-        }
-      ),
-      hex.barrelType && /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Text, { className: "text-xs font-bold text-orange-300 mb-0.5", text: `Object: ${hex.barrelType}` }),
-      (hex.surface || hex.cloud) && /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(
-        Text,
-        {
-          className: "text-xs text-cyan-200 mb-0.5",
-          text: `Tile: ${[hex.surface, hex.cloud].filter(Boolean).join(" + ")}`
-        }
-      ),
-      hex.highGroundHint && /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(View, { className: "bg-amber-950/90 border border-amber-400/70 rounded px-2 py-0.5 mt-1", children: /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Text, { className: "text-xs font-bold text-amber-200", text: hex.highGroundHint }) }),
-      hex.comboHint && /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(View, { className: "bg-orange-950/90 border border-orange-400/80 rounded px-2 py-0.5 mt-1", children: /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Text, { className: "text-xs font-bold text-orange-200", text: hex.comboHint }) })
-    ] });
+    return /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(
+      View,
+      {
+        className: "rounded-lg p-2 mb-1.5",
+        style: { width: 186, backgroundColor: "rgba(9, 14, 26, 0.88)", borderWidth: 1, borderColor: "rgba(245, 158, 11, 0.45)" },
+        children: [
+          /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(View, { className: "flex-row items-center justify-between mb-0.5", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Text, { className: "font-bold text-amber-300", style: { fontSize: 10 }, text: `${hex.terrain} (${hex.q},${hex.r})` }),
+            /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Text, { className: "font-bold text-slate-300", style: { fontSize: 9 }, text: hex.elevation > 0 ? `E+${hex.elevation}` : hex.elevation < 0 ? "Water" : "E0" })
+          ] }),
+          hex.occupantName && /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(
+            Text,
+            {
+              className: "font-bold",
+              style: { fontSize: 10, color: hex.isEnemy ? "#fca5a5" : "#7dd3fc" },
+              text: hex.occupantName
+            }
+          ),
+          hex.barrelType && /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Text, { className: "font-bold text-orange-300", style: { fontSize: 9 }, text: hex.barrelType }),
+          (hex.surface || hex.cloud) && /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(
+            Text,
+            {
+              className: "text-cyan-200",
+              style: { fontSize: 9 },
+              text: [hex.surface, hex.cloud].filter(Boolean).join(" + ")
+            }
+          ),
+          hex.highGroundHint && /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(View, { className: "rounded px-1.5 py-0.5 mt-0.5", style: { backgroundColor: "rgba(120,53,15,0.9)", borderWidth: 1, borderColor: "#f59e0b" }, children: /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Text, { className: "font-bold text-amber-200", style: { fontSize: 9 }, text: hex.highGroundHint }) }),
+          hex.comboHint && /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(View, { className: "rounded px-1.5 py-0.5 mt-0.5", style: { backgroundColor: "rgba(124,45,18,0.92)", borderWidth: 1, borderColor: "#fb923c" }, children: /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Text, { className: "font-bold text-orange-200", style: { fontSize: 9 }, text: hex.comboHint }) })
+        ]
+      }
+    );
   }
   function CombatLogPanel({ entries }) {
     if (!entries || entries.length === 0) return null;
-    return /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(View, { className: "w-60 bg-slate-950/90 border border-slate-700/80 rounded-xl p-2.5", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Text, { className: "text-xs font-bold text-amber-300 mb-1", text: "COMBAT LOG" }),
-      /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(ScrollView, { className: "max-h-32", children: entries.slice(0, 8).map((line, i) => /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Text, { className: `text-xs mb-0.5 ${i === 0 ? "text-slate-100" : "text-slate-400"}`, text: line }, i)) })
-    ] });
+    return /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(
+      View,
+      {
+        className: "rounded-lg p-2",
+        style: { width: 186, backgroundColor: "rgba(9, 14, 26, 0.84)", borderWidth: 1, borderColor: "#334155" },
+        children: [
+          /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Text, { className: "font-bold text-amber-300 mb-0.5", style: { fontSize: 9, letterSpacing: 0.8 }, text: "LOG" }),
+          /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(ScrollView, { style: { maxHeight: 90 }, children: entries.slice(0, 6).map((line, i) => /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(
+            Text,
+            {
+              style: { fontSize: 9, marginBottom: 1, color: i === 0 ? "#e2e8f0" : "#94a3b8" },
+              text: line
+            },
+            i
+          )) })
+        ]
+      }
+    );
   }
 
   // components/FloatingOverlay.tsx
@@ -18096,7 +18094,7 @@ var __exports = (() => {
                   ] })
                 ] })
               ] }),
-              /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)(View, { className: "flex-row pt-2 border-t border-slate-700", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)(View, { className: "flex-row pt-2 border-t border-slate-700 mb-2", children: [
                 /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(
                   Button,
                   {
@@ -18121,7 +18119,8 @@ var __exports = (() => {
                     children: /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Text, { className: "text-xs font-bold text-red-200", text: "Quit" })
                   }
                 )
-              ] })
+              ] }),
+              /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(View, { className: "bg-slate-950 border border-slate-800 rounded-lg px-3 py-1.5", children: /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Text, { className: "text-slate-400", style: { fontSize: 10 }, text: "WASD/Arrows: Pan \u2022 Q/E or Right-Drag: Orbit \u2022 Scroll: Zoom \u2022 R: Reset \u2022 1-6: Skill \u2022 Space: End Turn" }) })
             ]
           }
         )
@@ -18144,7 +18143,7 @@ var __exports = (() => {
     return /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)(View, { className: "w-full h-full justify-between", pickingMode: "Ignore", children: [
       /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(FloatingTextOverlay, { items: floatingTexts }),
       /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(TurnOrderBar, { state }),
-      /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)(View, { className: "flex-row justify-between px-4 flex-1 items-start mt-2", pickingMode: "Ignore", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)(View, { className: "flex-row justify-between px-3 flex-1 items-start mt-1.5", pickingMode: "Ignore", children: [
         /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(View, { pickingMode: "Ignore", children: state.party.map((c, i) => /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(PortraitCard, { c }, `party-${c.name}-${i}`)) }),
         /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)(View, { className: "items-end", pickingMode: "Ignore", children: [
           state.enemies.map((c, i) => /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(PortraitCard, { c }, `enemy-${c.name}-${i}`)),

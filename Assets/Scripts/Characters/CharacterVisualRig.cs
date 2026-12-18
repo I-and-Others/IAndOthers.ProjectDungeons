@@ -302,41 +302,12 @@ namespace ProjectDungeons.RPG
         private static Material GetSharedShadowMaterial()
         {
             if (sharedShadowMat != null) return sharedShadowMat;
-            Shader s = Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Sprites/Default");
+
+            sharedShadowMat = Resources.Load<Material>("Materials/ContactShadow_URP");
+            if (sharedShadowMat != null) return sharedShadowMat;
+
+            Shader s = Shader.Find("ProjectDungeons/ContactShadow_URP") ?? Shader.Find("Sprites/Default");
             sharedShadowMat = new Material(s);
-
-            const int size = 64;
-            var tex = new Texture2D(size, size, TextureFormat.RGBA32, false)
-            {
-                wrapMode = TextureWrapMode.Clamp,
-                filterMode = FilterMode.Bilinear
-            };
-            float half = (size - 1) * 0.5f;
-            for (int y = 0; y < size; y++)
-            {
-                for (int x = 0; x < size; x++)
-                {
-                    float dx = (x - half) / half;
-                    float dy = (y - half) / half;
-                    float r = Mathf.Sqrt(dx * dx + dy * dy);
-                    float a = Mathf.Clamp01(1f - r);
-                    a = a * a * 0.52f;
-                    tex.SetPixel(x, y, new Color(0.03f, 0.05f, 0.08f, a));
-                }
-            }
-            tex.Apply();
-
-            if (sharedShadowMat.HasProperty("_BaseMap")) sharedShadowMat.SetTexture("_BaseMap", tex);
-            if (sharedShadowMat.HasProperty("_MainTex")) sharedShadowMat.SetTexture("_MainTex", tex);
-            if (sharedShadowMat.HasProperty(BaseColorId)) sharedShadowMat.SetColor(BaseColorId, Color.white);
-            if (sharedShadowMat.HasProperty("_Surface"))
-            {
-                sharedShadowMat.SetFloat("_Surface", 1f);
-                sharedShadowMat.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.SrcAlpha);
-                sharedShadowMat.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
-                sharedShadowMat.SetInt("_ZWrite", 0);
-                sharedShadowMat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
-            }
             sharedShadowMat.renderQueue = 3001;
             return sharedShadowMat;
         }
@@ -344,7 +315,11 @@ namespace ProjectDungeons.RPG
         private static Material GetSharedRingMaterial()
         {
             if (sharedRingMat != null) return sharedRingMat;
-            Shader s = Shader.Find("Sprites/Default") ?? Shader.Find("Universal Render Pipeline/Unlit");
+
+            sharedRingMat = Resources.Load<Material>("Materials/HexRingLine_URP");
+            if (sharedRingMat != null) return sharedRingMat;
+
+            Shader s = Shader.Find("ProjectDungeons/HexRingLine_URP") ?? Shader.Find("Sprites/Default");
             sharedRingMat = new Material(s);
             sharedRingMat.renderQueue = 3016;
             return sharedRingMat;

@@ -35,7 +35,9 @@ function TownApp() {
     if (state.showMainMenu) {
         return (
             <View className="w-full h-full">
-                <MainMenuOverlay state={state} onOpenSettings={() => setSettingsOpen(true)} />
+                {!settingsOpen && (
+                    <MainMenuOverlay state={state} onOpenSettings={() => setSettingsOpen(true)} />
+                )}
                 {settingsOpen && <SettingsModal onClose={() => setSettingsOpen(false)} />}
             </View>
         )
@@ -104,51 +106,51 @@ function TownApp() {
             </View>
 
             {/* MIDDLE ROW: Left Sanctuary Districts Column + Open Scenic 3D Town + Right Darkest Dungeon Party Roster */}
-            <View className="flex-row items-center justify-between flex-1 my-3" pickingMode="Ignore">
-                {/* Left Column: Town Buildings (Swords & Sandals / Darkest Dungeon Destinations) */}
-                <View style={{ width: 252 }}>
+            <View className="flex-row items-center justify-between flex-1 my-2" pickingMode="Ignore">
+                {/* Left Column: Town Buildings */}
+                <View style={{ width: 214 }}>
                     {districts.map((d) => (
                         <Button
                             key={d.id}
-                            className="flex-row items-center justify-between rounded-xl mb-2"
+                            className="flex-row items-center justify-between rounded-xl mb-1.5"
                             style={{
-                                backgroundColor: "rgba(9, 13, 24, 0.90)",
+                                backgroundColor: "rgba(9, 13, 24, 0.88)",
                                 borderWidth: 2,
                                 borderColor: d.accent,
-                                paddingLeft: 14,
-                                paddingRight: 12,
-                                paddingTop: 10,
-                                paddingBottom: 10,
+                                paddingLeft: 10,
+                                paddingRight: 10,
+                                paddingTop: 7,
+                                paddingBottom: 7,
                                 flexShrink: 0,
                             }}
                             onClick={() => setActiveModal(d.id)}
                         >
                             <View className="items-start flex-1">
-                                <Text className="text-xs font-bold" style={{ color: d.accent }} text={d.title} />
-                                <Text className="text-xs text-slate-300" style={{ fontSize: 10 }} text={d.subtitle} />
+                                <Text className="font-bold" style={{ fontSize: 11, color: d.accent }} text={d.title} />
+                                <Text className="text-slate-300" style={{ fontSize: 9 }} text={d.subtitle} />
                             </View>
                             {d.badge ? (
                                 <View
-                                    className="rounded-lg px-2 py-0.5 ml-2"
+                                    className="rounded-md px-1.5 py-0.5 ml-1.5"
                                     style={{ backgroundColor: d.accent }}
                                 >
-                                    <Text className="text-xs font-bold text-slate-950" style={{ fontSize: 10 }} text={d.badge} />
+                                    <Text className="font-bold text-slate-950" style={{ fontSize: 9 }} text={d.badge} />
                                 </View>
                             ) : (
-                                <Text className="text-sm font-bold text-slate-400 ml-2" text="›" />
+                                <Text className="text-sm font-bold text-slate-400 ml-1.5" text="›" />
                             )}
                         </Button>
                     ))}
                 </View>
 
-                {/* Right Column: Darkest Dungeon Vertical Hero Roster Sidebar (Click any Hero for Equipment & Inventory) */}
+                {/* Right Column: Compact Party Roster Sidebar */}
                 <View
-                    className="bg-slate-950/92 border-2 border-amber-500/50 rounded-2xl p-3"
-                    style={{ width: 278 }}
+                    className="rounded-xl p-2"
+                    style={{ width: 232, backgroundColor: "rgba(9, 13, 24, 0.88)", borderWidth: 2, borderColor: "rgba(245, 180, 65, 0.50)" }}
                 >
-                    <View className="flex-row items-center justify-between mb-2 pb-1.5 border-b border-slate-800">
-                        <Text className="text-xs font-bold text-amber-300" text="PARTY ROSTER" />
-                        <Text className="text-xs text-slate-400" style={{ fontSize: 10 }} text="Click hero for Gear" />
+                    <View className="flex-row items-center justify-between mb-1.5 pb-1 border-b border-slate-800">
+                        <Text className="font-bold text-amber-300" style={{ fontSize: 11 }} text="PARTY ROSTER" />
+                        <Text className="text-slate-400" style={{ fontSize: 9 }} text="Click for Gear" />
                     </View>
 
                     {state.party.map((m, idx) => {
@@ -166,7 +168,7 @@ function TownApp() {
                         return (
                             <Button
                                 key={m.name}
-                                className="rounded-xl mb-2 p-2.5"
+                                className="rounded-lg mb-1.5 p-1.5"
                                 style={{
                                     backgroundColor: "#0f172a",
                                     borderWidth: 1,
@@ -180,25 +182,25 @@ function TownApp() {
                             >
                                 <View className="flex-row items-center w-full">
                                     <View
-                                        className="rounded-lg bg-slate-950 items-center justify-center mr-2.5 overflow-hidden"
-                                        style={{ width: 44, height: 44, borderWidth: 2, borderColor: bestColor, flexShrink: 0 }}
+                                        className="rounded-md bg-slate-950 items-center justify-center mr-2 overflow-hidden"
+                                        style={{ width: 34, height: 34, borderWidth: 2, borderColor: bestColor, flexShrink: 0 }}
                                     >
                                         {spr ? (
-                                            <Image sprite={spr} style={{ width: 40, height: 40 }} />
+                                            <Image sprite={spr} style={{ width: 30, height: 30 }} />
                                         ) : (
                                             <Text className="text-xs font-bold text-amber-300" text={m.name.slice(0, 2)} />
                                         )}
                                     </View>
                                     <View className="flex-1 items-start">
                                         <View className="flex-row items-center justify-between w-full">
-                                            <Text className="text-xs font-bold text-slate-100" text={`${m.name} Lv.${m.level}`} />
-                                            <Text className="text-xs font-bold text-amber-300" style={{ fontSize: 10 }} text={`ATK ${m.attackPower}`} />
+                                            <Text className="font-bold text-slate-100" style={{ fontSize: 11 }} text={`${m.name} Lv.${m.level}`} />
+                                            <Text className="font-bold text-amber-300" style={{ fontSize: 9 }} text={`ATK ${m.attackPower}`} />
                                         </View>
-                                        <Text className="text-xs text-slate-400" style={{ fontSize: 10 }} text={`${m.characterClass} • Gear ${eqCount}/5 • SP:${m.skillPoints}`} />
-                                        <View className="w-full bg-slate-950 rounded-full overflow-hidden mt-1" style={{ height: 6 }}>
+                                        <Text className="text-slate-400" style={{ fontSize: 9 }} text={`${m.characterClass} • Gear ${eqCount}/5 • SP:${m.skillPoints}`} />
+                                        <View className="w-full bg-slate-950 rounded-full overflow-hidden mt-0.5" style={{ height: 5 }}>
                                             <View style={{ width: `${hpPct}%`, height: "100%", backgroundColor: "#ef4444" }} />
                                         </View>
-                                        <Text className="text-xs text-slate-300 mt-0.5" style={{ fontSize: 10 }} text={`HP ${m.hp}/${m.maxHp}  •  PHY ${m.physArmor}  •  MAG ${m.magicArmor}`} />
+                                        <Text className="text-slate-300 mt-0.5" style={{ fontSize: 9 }} text={`HP ${m.hp}/${m.maxHp} • PH ${m.physArmor} • MG ${m.magicArmor}`} />
                                     </View>
                                 </View>
                             </Button>

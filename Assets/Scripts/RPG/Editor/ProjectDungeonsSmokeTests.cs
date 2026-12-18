@@ -342,6 +342,33 @@ namespace ProjectDungeons.RPG.EditorTools
             var wfcLayout = HexWfcSolver.Generate(8, 197221);
             Check(wfcLayout.Count == 217, $"WFC radius 8 should emit 217 hexes, got {wfcLayout.Count}");
 
+            // Verify large radius-12 map & strict prop invariants across multiple random seeds!
+            foreach (int testSeed in new[] { 197221, 4242, 99123, 777777 })
+            {
+                var bigLayout = HexWfcSolver.Generate(12, testSeed);
+                Check(bigLayout.Count == 469, $"WFC radius 12 should emit 469 hexes (seed={testSeed}), got {bigLayout.Count}");
+                int badTrees = 0, badHills = 0, badWaterProps = 0;
+                foreach (var c in bigLayout)
+                {
+                    bool isTree = c.propKind == WfcPropKind.TreesLarge || c.propKind == WfcPropKind.TreesCut
+                        || c.propKind == WfcPropKind.TreesMedium || c.propKind == WfcPropKind.TreeSingleA
+                        || c.propKind == WfcPropKind.TreeSingleB;
+                    bool isHillOrMtn = c.propKind == WfcPropKind.HillTrees || c.propKind == WfcPropKind.HillB
+                        || c.propKind == WfcPropKind.MountainGrassTrees || c.propKind == WfcPropKind.MountainB
+                        || c.propKind == WfcPropKind.MountainC;
+                    if (isTree && (c.isCoast || c.isRiver || c.isRoad || c.isSlope || c.terrainType == TerrainType.Water))
+                        badTrees++;
+                    if (isHillOrMtn && !c.isImpassable)
+                        badHills++;
+                    if (c.terrainType == TerrainType.Water && c.propKind != WfcPropKind.None
+                        && c.propKind != WfcPropKind.Waterlily && c.propKind != WfcPropKind.Waterplant)
+                        badWaterProps++;
+                }
+                Check(badTrees == 0, $"Seed {testSeed}: found {badTrees} tree(s) on coast/river/road/slope/water tiles");
+                Check(badHills == 0, $"Seed {testSeed}: found {badHills} hill/mountain prop(s) on walkable tiles");
+                Check(badWaterProps == 0, $"Seed {testSeed}: found {badWaterProps} illegal prop(s) on water tiles");
+            }
+
             var oilA = MakeCell(0, 0);
             var oilB = MakeCell(1, 0);
             var oilC = MakeCell(2, 0);

@@ -11,7 +11,8 @@ GameObject:
   - component: {fileID: 6051367823274949800}
   - component: {fileID: 4121354536060431610}
   - component: {fileID: 6781124061112069744}
-  m_Layer: 0
+  - component: {fileID: 312041967080035424}
+  m_Layer: 7
   m_Name: StoneWoodBridge
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -26,9 +27,9 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1507937630169134484}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0.25881907, z: 0, w: 0.9659259}
-  m_LocalPosition: {x: 0, y: 0.08, z: 0}
-  m_LocalScale: {x: 0.95, y: 0.92, z: 0.96}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 2216118988761898782}
@@ -40,7 +41,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1507937630169134484}
-  m_Mesh: {fileID: 3180930257860296753, guid: 995818482130d3d438aae59d6050cd46, type: 3}
+  m_Mesh: {fileID: 1155840165841236831, guid: 0795c56158c85844ba6eefc656ef6bec, type: 3}
 --- !u!23 &6781124061112069744
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -90,6 +91,28 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
+--- !u!64 &312041967080035424
+MeshCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1507937630169134484}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 5
+  m_Convex: 0
+  m_CookingOptions: 30
+  m_Mesh: {fileID: 1155840165841236831, guid: 0795c56158c85844ba6eefc656ef6bec, type: 3}
 --- !u!1001 &1822696743332739317
 PrefabInstance:
   m_ObjectHideFlags: 0

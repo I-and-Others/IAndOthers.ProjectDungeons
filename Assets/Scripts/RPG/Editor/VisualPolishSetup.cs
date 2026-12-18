@@ -26,6 +26,7 @@ namespace ProjectDungeons.RPG.EditorTools
         [MenuItem("Tools/Project Dungeons/Apply URP Visual & Audio Polish")]
         public static void ApplyAll()
         {
+            HexTileCatalogBuilder.RebuildCatalog();
             var terrainMat = HexTileCatalogBuilder.GetOrCreateLushTerrainMaterial();
             var waterMat = HexTileCatalogBuilder.GetOrCreateWaterMaterial();
             var profile = ConfigureVolumeProfile(VolumeProfilePath);
@@ -408,7 +409,8 @@ namespace ProjectDungeons.RPG.EditorTools
                 if (camData != null)
                 {
                     camData.renderPostProcessing = true;
-                    camData.antialiasing = AntialiasingMode.SubpixelMorphologicalAntiAliasing;
+                    // Avoid double-AA blur with 4x MSAA so silhouettes & hex edges stay razor sharp
+                    camData.antialiasing = AntialiasingMode.None;
                     EditorUtility.SetDirty(camData);
                 }
             }
@@ -417,11 +419,12 @@ namespace ProjectDungeons.RPG.EditorTools
             if (worldGen != null)
             {
                 worldGen.useRandomSeed = true;
+                worldGen.mapRadius = 12;
                 worldGen.hexSize = 1.1547f;
                 EditorUtility.SetDirty(worldGen);
             }
 
-            // Tune Battle CameraController defaults for tactical 3/4 isometric framing
+            // Tune Battle CameraController defaults for grand 3/4 diorama framing
             var camCtrl = Object.FindAnyObjectByType<CameraController>();
             if (camCtrl != null)
             {
@@ -429,9 +432,9 @@ namespace ProjectDungeons.RPG.EditorTools
                 var pDist = so.FindProperty("cameraDistance");
                 var pAngle = so.FindProperty("cameraAngle");
                 var pYaw = so.FindProperty("cameraYaw");
-                if (pDist != null) pDist.floatValue = 11f;
-                if (pAngle != null) pAngle.floatValue = 37f;
-                if (pYaw != null) pYaw.floatValue = 18f;
+                if (pDist != null) pDist.floatValue = 15f;
+                if (pAngle != null) pAngle.floatValue = 40f;
+                if (pYaw != null) pYaw.floatValue = 22f;
                 so.ApplyModifiedPropertiesWithoutUndo();
                 EditorUtility.SetDirty(camCtrl);
             }
@@ -468,10 +471,10 @@ namespace ProjectDungeons.RPG.EditorTools
                 }
             }
 
-            // Custom painted StylizedSky_URP skybox with matching atmospheric horizon fog
+            // Custom painted StylizedSky_URP skybox with sunlit airy horizon fog (felixturner diorama clarity!)
             Color horizonCol = isTown
-                ? new Color(0.42f, 0.56f, 0.68f, 1f)
-                : new Color(0.32f, 0.45f, 0.58f, 1f);
+                ? new Color(0.62f, 0.72f, 0.80f, 1f)
+                : new Color(0.60f, 0.68f, 0.76f, 1f);
 
             var skyMat = GetOrCreateStylizedSky(isTown, horizonCol);
             if (skyMat != null)
@@ -479,20 +482,20 @@ namespace ProjectDungeons.RPG.EditorTools
 
             RenderSettings.ambientMode = AmbientMode.Trilight;
             RenderSettings.ambientSkyColor = isTown
-                ? new Color(0.38f, 0.50f, 0.66f)
-                : new Color(0.32f, 0.43f, 0.58f);
+                ? new Color(0.56f, 0.66f, 0.78f)
+                : new Color(0.52f, 0.62f, 0.74f);
             RenderSettings.ambientEquatorColor = isTown
-                ? new Color(0.28f, 0.34f, 0.38f)
-                : new Color(0.24f, 0.29f, 0.35f);
-            RenderSettings.ambientGroundColor = new Color(0.11f, 0.14f, 0.16f);
+                ? new Color(0.42f, 0.46f, 0.48f)
+                : new Color(0.38f, 0.42f, 0.46f);
+            RenderSettings.ambientGroundColor = new Color(0.18f, 0.21f, 0.22f);
 
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.ExponentialSquared;
             RenderSettings.fogColor = horizonCol;
-            RenderSettings.fogDensity = isTown ? 0.0085f : 0.0072f;
+            RenderSettings.fogDensity = isTown ? 0.0068f : 0.0055f;
 
             if (isTown)
-                PolishTownDiorama(terrainMat, waterMat);
+                SanctuaryDioramaBuilder.Build(terrainMat, waterMat);
 
             if (Object.FindAnyObjectByType<SoundEffectsManager>() == null)
                 new GameObject("SoundEffectsManager").AddComponent<SoundEffectsManager>();
@@ -632,13 +635,13 @@ namespace ProjectDungeons.RPG.EditorTools
 
             if (shader.name == "ProjectDungeons/StylizedSky_URP")
             {
-                mat.SetColor("_ZenithColor", isTown ? new Color(0.08f, 0.19f, 0.38f, 1f) : new Color(0.07f, 0.14f, 0.29f, 1f));
-                mat.SetColor("_MidSkyColor", isTown ? new Color(0.20f, 0.38f, 0.58f, 1f) : new Color(0.16f, 0.30f, 0.48f, 1f));
+                mat.SetColor("_ZenithColor", isTown ? new Color(0.24f, 0.42f, 0.66f, 1f) : new Color(0.20f, 0.36f, 0.58f, 1f));
+                mat.SetColor("_MidSkyColor", isTown ? new Color(0.42f, 0.58f, 0.76f, 1f) : new Color(0.38f, 0.52f, 0.68f, 1f));
                 mat.SetColor("_HorizonColor", horizonCol);
-                mat.SetColor("_GroundColor", isTown ? new Color(0.10f, 0.24f, 0.38f, 1f) : new Color(0.08f, 0.18f, 0.30f, 1f));
-                mat.SetColor("_SunGlowColor", new Color(1.0f, 0.86f, 0.60f, 1f));
+                mat.SetColor("_GroundColor", isTown ? new Color(0.46f, 0.52f, 0.58f, 1f) : new Color(0.44f, 0.49f, 0.55f, 1f));
+                mat.SetColor("_SunGlowColor", new Color(1.0f, 0.90f, 0.70f, 1f));
                 mat.SetFloat("_SunGlowSize", 16f);
-                mat.SetColor("_CloudTint", new Color(0.92f, 0.94f, 0.98f, 0.32f));
+                mat.SetColor("_CloudTint", new Color(0.95f, 0.96f, 0.99f, 0.38f));
             }
             EditorUtility.SetDirty(mat);
             return mat;

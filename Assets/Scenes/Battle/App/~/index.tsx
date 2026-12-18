@@ -32,8 +32,8 @@ function BattleApp() {
             {/* Top Turn Order Bar */}
             <TurnOrderBar state={state} />
 
-            {/* Middle Flanking Columns: Left Party, Right Enemies + Tactical Inspector */}
-            <View className="flex-row justify-between px-4 flex-1 items-start mt-2" pickingMode="Ignore">
+            {/* Middle Flanking Columns: Compact Party (Left) + Enemies & Inspector (Right) */}
+            <View className="flex-row justify-between px-3 flex-1 items-start mt-1.5" pickingMode="Ignore">
                 <View pickingMode="Ignore">
                     {state.party.map((c, i) => (
                         <PortraitCard key={`party-${c.name}-${i}`} c={c} />

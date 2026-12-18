@@ -38,18 +38,34 @@ public class HexCell : MonoBehaviour
     {
         get
         {
-            if (terrain == TerrainType.Water) return transform.position.y - 0.2f;
+            if (terrain == TerrainType.Water) return transform.position.y - 0.18f;
             if (!cachedColliderTopY.HasValue)
             {
-                var col = GetComponentInChildren<Collider>();
-                if (col != null)
+                // Prefer bridge deck height on river-crossing tiles
+                if (isRiver && isRoad)
                 {
-                    var ray = new Ray(new Vector3(transform.position.x, transform.position.y + 3f, transform.position.z), Vector3.down);
-                    if (col.Raycast(ray, out var hit, 6f))
-                        cachedColliderTopY = hit.point.y;
+                    var bridge = transform.Find("StoneWoodBridge");
+                    if (bridge != null)
+                    {
+                        var bCol = bridge.GetComponentInChildren<Collider>();
+                        if (bCol != null && bCol.Raycast(new Ray(new Vector3(transform.position.x, transform.position.y + 3f, transform.position.z), Vector3.down), out var bHit, 6f))
+                            cachedColliderTopY = bHit.point.y;
+                        else
+                            cachedColliderTopY = transform.position.y + 0.18f;
+                    }
                 }
                 if (!cachedColliderTopY.HasValue)
-                    cachedColliderTopY = isSlope ? transform.position.y + 0.35f : transform.position.y;
+                {
+                    var col = GetComponent<Collider>();
+                    if (col != null)
+                    {
+                        var ray = new Ray(new Vector3(transform.position.x, transform.position.y + 3f, transform.position.z), Vector3.down);
+                        if (col.Raycast(ray, out var hit, 6f) && hit.point.y >= -0.05f)
+                            cachedColliderTopY = hit.point.y;
+                    }
+                }
+                if (!cachedColliderTopY.HasValue)
+                    cachedColliderTopY = isSlope ? transform.position.y + 0.30f : transform.position.y;
             }
             return cachedColliderTopY.Value;
         }

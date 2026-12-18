@@ -407,7 +407,9 @@ namespace ProjectDungeons.RPG.EditorTools
                 ? EditorSceneManager.OpenScene(ProjectDungeonsOneJSSetup.TownScenePath, OpenSceneMode.Single)
                 : EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects, NewSceneMode.Single);
 
-            BuildTownEnvironment();
+            var terrainMat = HexTileCatalogBuilder.GetOrCreateLushTerrainMaterial();
+            var waterMat = HexTileCatalogBuilder.GetOrCreateWaterMaterial();
+            SanctuaryDioramaBuilder.Build(terrainMat, waterMat);
 
             var townManager = Object.FindAnyObjectByType<TownManager>();
             if (townManager == null)
