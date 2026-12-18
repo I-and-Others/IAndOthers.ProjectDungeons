@@ -655,6 +655,12 @@ namespace ProjectDungeons.UI
             MarkDirty();
         }
 
+        public void ApplyFullSettings(float sfxVol, float musicVol, bool muted, int qualityIdx, int resIdx, int displayMode, int msaaLevel, float renderScale, bool vsync)
+        {
+            GameSettingsHelper.ApplyFullSettings(sfxVol, musicVol, muted, qualityIdx, resIdx, displayMode, msaaLevel, renderScale, vsync);
+            MarkDirty();
+        }
+
         public void OpenMainMenu()
         {
             SoundEffectsManager.Instance?.PlayUiClick();

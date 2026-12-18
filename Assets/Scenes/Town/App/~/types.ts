@@ -5,8 +5,27 @@ export type ItemInfo = {
     iconKey: string
     value: number
     sellValue: number
+    upgradeLevel: number
+    forgeCost: number
+    reforgeCost: number
+    slotName: string
+    baseStats: string
     kind: string
     modifiers: string
+}
+
+export type QuestInfo = {
+    id: string
+    title: string
+    description: string
+    progress: number
+    targetCount: number
+    goldReward: number
+    rewardQuality: string
+    rewardColor: string
+    accepted: boolean
+    completed: boolean
+    claimed: boolean
 }
 
 export type SkillInfo = {
@@ -39,6 +58,12 @@ export type MemberInfo = {
     level: number
     xp: number
     xpToNext: number
+    hp: number
+    maxHp: number
+    physArmor: number
+    magicArmor: number
+    attackPower: number
+    critPct: number
     attributePoints: number
     skillPoints: number
     maxEquippedSkills: number
@@ -59,6 +84,9 @@ export type TownState = {
     party: MemberInfo[]
     inventory: ItemInfo[]
     stock: ItemInfo[]
+    armoryStock: ItemInfo[]
+    apothecaryStock: ItemInfo[]
+    quests: QuestInfo[]
 }
 
 export type GameSettings = {
@@ -69,6 +97,11 @@ export type GameSettings = {
     qualityNames: string[]
     fullscreen: boolean
     resolutionIndex: number
+    resolutionLabels: string[]
+    displayMode: number
+    msaaLevel: number
+    renderScale: number
+    vsync: boolean
 }
 
 export const ATTR_NAMES = ["STR", "FIN", "INT", "CON", "MEM", "WIT"]

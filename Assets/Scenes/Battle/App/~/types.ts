@@ -80,6 +80,11 @@ export type GameSettings = {
     qualityNames: string[]
     fullscreen: boolean
     resolutionIndex: number
+    resolutionLabels?: string[]
+    displayMode: number
+    msaaLevel: number
+    renderScale: number
+    vsync: boolean
 }
 
 export type HoveredHex = {
